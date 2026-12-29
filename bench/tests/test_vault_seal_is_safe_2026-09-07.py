@@ -91,7 +91,10 @@ def _codec_bin(tmp_path: Path, mode: str) -> Path:
 
 
 def _run(args, conf, tmp_path, mode="passthrough", expect_ok=True):
-    env = dict(os.environ, CDSFL_SCORING_CONF=str(conf),
+    # A HOME OF ITS OWN, 2026-12-28. Sealing copies its list of keys to ~/Desktop, so every run of these
+    # tests wrote the 5 invented keys of a test over the operator's own list.
+    (tmp_path / "home" / "Desktop").mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, HOME=str(tmp_path / "home"), CDSFL_SCORING_CONF=str(conf),
                PATH=f"{_codec_bin(tmp_path, mode)}:{os.environ['PATH']}")
     r = subprocess.run(["bash", str(SCRIPT), *args], capture_output=True,
                        text=True, env=env)
@@ -338,6 +341,8 @@ def test_every_name_shape_in_the_real_store_is_described(tmp_path):
     r = _run(["register"], c["conf"], tmp_path)
     reg = Path(str(c["vault"]) + ".register")
     assert reg.is_file(), r.stdout + r.stderr
+    on_desktop = tmp_path / "home" / "Desktop" / "CDSFL_sealed_key_register.txt"
+    assert on_desktop.read_bytes() == reg.read_bytes(), "the operator's copy is not the list beside the archive"
     text = reg.read_text()
     bad = [ln for ln in text.splitlines() if "UNCLASSIFIED" in ln]
     assert not bad, (

@@ -1,8 +1,9 @@
-"""Findings that no reader of the answers has ever read, because they are not declared with the field FINDING_ID on a line of its own.
+"""Findings that no reader of the answers had read until 28 December 2026, because they are not declared with the field FINDING_ID on a line of its own.
 
 Asked of every stored answer: does a name with a severity stand in 1 of the forms below, and does the reader give a finding of that name? The published
-reader (commit 13831b8f) and the present one lose the same ones. Found on 27 December 2026, after the reader had been repaired and checked for this
-batch; the repair belongs to the next batch, before a paid experiment (ticket, anchor `#head-lines-whose-name-is-not-seen`).
+reader (commit 13831b8f) lost 57, and so did the reader of commit 0798b448. Found on 27 December 2026 (ticket, anchor
+`#head-lines-whose-name-is-not-seen`). The present reader reads them (../the_cells_2026-12-28/heads_read_again.py), so a finding that is printed
+here now has been lost again.
 Then the run's own watch on the reviewers is asked about each of these answers, as a run asks it: does anybody learn that something is missing?
 At the end: how many answers give neither a finding nor a verdict and still write FIND, with neither a name nor a severity.
 Run from the project folder; 4 processes, a few seconds. Nothing is written into the project."""

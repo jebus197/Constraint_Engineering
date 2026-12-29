@@ -23,6 +23,7 @@ Run with:
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from types import SimpleNamespace
@@ -382,7 +383,7 @@ class TestVerdictReaderHygiene:
 # ── Post-convergence sweep (founder-approved 2026-07-28) ─────────────────────
 
 class TestPostConvergenceSweep:
-    def _run(self, monkeypatch, reg, response, sweep_rounds=2, reverify="CONFIRMED"):
+    def _run(self, monkeypatch, reg, response, sweep_rounds=2, reverify="CONFIRMED", **more):
         import bench.reference_runner_v3 as rv2
         import bench.falsifier_verify as fv
         calls = []
@@ -395,7 +396,7 @@ class TestPostConvergenceSweep:
         cfg = RunnerConfig(post_convergence_sweep_rounds=sweep_rounds,
                            test_article="bench/dm/_memory.py")
         exp_config = SimpleNamespace(models=[SimpleNamespace(label="CC2")])
-        stats = rv2._post_convergence_sweep(reg, exp_config, cfg, 5)
+        stats = rv2._post_convergence_sweep(reg, exp_config, cfg, 5, **more)
         return stats, calls
 
     def test_disabled_is_noop(self, monkeypatch):
@@ -457,6 +458,33 @@ class TestPostConvergenceSweep:
                                  sweep_rounds=2)
         assert stats["rounds"] == 2 and stats["remaining"] == 1
         assert len(calls) == 2  # one model, two bounded rounds
+
+    @pytest.mark.parametrize("verdict", ["CONFIRMED", "REFUTED"])
+    def test_a_finding_names_the_answer_that_settled_it(self, monkeypatch, tmp_path, verdict):
+        """The answers of the sweep were kept nowhere until 2026-12-28 (pf:4fa4de06d0f3), and the
+        test by which it REFUTES a finding stands on no entry."""
+        reg = FindingRegistry()
+        cid = _register(reg, "F036", 0.4, "OPEN")
+        reg.entries[cid]["falsifier_answer_file"] = "ladder_r1_C0001_codex_x.json"    # of an earlier test
+        response = f"It holds.\nFALSIFIER: {cid}\n```python\nimport os\nassert False\n```"
+        self._run(monkeypatch, reg, response, reverify=verdict, logs_dir=tmp_path)
+        entry = reg.entries[cid]
+        assert entry["status"] == verdict
+        assert entry["falsifier_answer_file"].startswith("sweep_r5_1_cc2_")
+        answer = json.loads((tmp_path / entry["falsifier_answer_file"]).read_text())
+        assert (answer["model_label"], answer["response"]) == ("CC2", response)
+        assert "test finding F036" in answer["metadata"]["question"]
+
+    def test_an_answer_that_settles_nothing_is_kept_too(self, monkeypatch, tmp_path):
+        import bench.reference_runner_v3 as rv2
+        kept, save = [], rv2.save_output
+        monkeypatch.setattr(rv2, "save_output", lambda *a, **k: kept.append(save(*a, **k)) or kept[-1])
+        reg = FindingRegistry()
+        cid = _register(reg, "F037", 0.4, "OPEN")
+        self._run(monkeypatch, reg, "I can show nothing.", sweep_rounds=2, logs_dir=tmp_path)
+        assert [f.name.rsplit("_", 1)[0] for f in kept] == ["sweep_r5_1_cc2", "sweep_r5_2_cc2"]
+        assert {json.loads(f.read_text())["response"] for f in kept} == {"I can show nothing."}
+        assert "falsifier_answer_file" not in reg.entries[cid]
 
     def test_launcher_passthrough(self):
         from bench.launcher_core import build_runner_config_from_dict

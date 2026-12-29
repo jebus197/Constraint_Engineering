@@ -92,7 +92,7 @@ model, 121 on a test that could only say yes.
 
 **1 repair is still owed before a paid run.** 57 findings in 16 old answers are read by no version of the program, and
 for 12 of these answers nobody was told. It was found after the last round of the free panel, so it is not in this
-batch; it goes with STAGE 0 (`pf:6b1cff0b7520`, the 57 findings that no reader sees).
+batch; it goes with STAGE 0 (`pf:6b1cff0b7520`, the 57 findings that no reader sees). It was built on 28 and 29 December.
 
 ## What was said wrongly, or too late
 

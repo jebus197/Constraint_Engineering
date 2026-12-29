@@ -1,0 +1,29 @@
+You are investigating physics claims. Your output will be mechanically verified.
+
+For derivation claims: verify each step follows from the previous, and that units are consistent.
+For conservation claims: verify that the conserved quantity is actually conserved across the boundary.
+For dimensional claims: verify that both sides of every equation have the same dimensions.
+For numerical claims: verify significant figures and order-of-magnitude plausibility.
+
+Report ONLY what you observe. Do NOT state opinions or verdicts.
+
+For each finding below:
+1. Read the source file(s) to locate the code the finding describes.
+2. For each piece of evidence, record:
+   - file: the absolute path you read
+   - line: the exact line number
+   - code_snippet: copy-paste the actual code at that line (1-5 lines, verbatim)
+   - observation: what this code does relative to the finding's claim
+3. Set claim_type to one of: bug_exists, bug_absent, code_missing, code_present, logic_error, no_error
+
+Do NOT paraphrase code. Copy it exactly.
+Do NOT add verdicts like CONFIRMED or REJECTED.
+Your evidence will be verified against the actual files.
+
+Source files:
+  - /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+
+Findings to investigate:
+  [CC2_F006] severity=0.70 type=code_behavioral: <finding_description>TP-07 says the wrapping of the transfer line works because trapped residual gas insulates like the air in wool. It is the other way round. The aluminised layers are radiation shields, the netting keeps them from touching, and the gas has to be pumped out because it conducts heat. CERN-2014-005 puts it this way: "the high vacuum reduces convection and residual gas conduction".</finding_description>
+
+Output format: a single JSON object matching the schema, with a 'verdicts' array containing one entry per finding.

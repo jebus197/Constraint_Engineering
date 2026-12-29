@@ -93,6 +93,7 @@ class TestTheOffSwitchesAreRecorded:
         "d9_single_model_with_agents.json",
         "d9_multi_model_panel.json",
         "d11_seat_contrast_diversity_arm.json",
+        "d9_same_model_five_instances.json",
     ])
     def test_sk_is_ON_in_every_arm_of_the_next_run(self, mod, arm):
         """TURNED ON 2026-09-10 on the founder's explicit instruction.
@@ -117,6 +118,7 @@ class TestTheOffSwitchesAreRecorded:
         "d9_single_model_with_agents.json",
         "d9_multi_model_panel.json",
         "d11_seat_contrast_diversity_arm.json",
+        "d9_same_model_five_instances.json",
     ])
     def test_every_arm_is_a_python_target_so_the_gate_is_defined_there(self, mod, arm):
         """The one case where S_k is HARMFUL is a non-Python target.
@@ -137,7 +139,7 @@ class TestTheOffSwitchesAreRecorded:
         """A flipped switch with no recorded reason is the defect this file finds."""
         import json
         for a in ("d9_single_model_with_agents.json", "d9_multi_model_panel.json",
-                  "d11_seat_contrast_diversity_arm.json"):
+                  "d11_seat_contrast_diversity_arm.json", "d9_same_model_five_instances.json"):
             f = ROOT / "bench" / "exp56_configs" / a
             if not f.is_file():
                 pytest.skip(f"{a} not present")
@@ -199,7 +201,7 @@ class TestTheDefinitionIsNarrowEnoughToBeActionable:
 
 A18 = ROOT / "scripts" / "config_fields_are_read_2026-09-11.py"
 ARMS = ("d9_single_model_with_agents.json", "d9_multi_model_panel.json",
-        "d11_seat_contrast_diversity_arm.json")
+        "d11_seat_contrast_diversity_arm.json", "d9_same_model_five_instances.json")
 
 
 @pytest.fixture(scope="module")
@@ -266,12 +268,13 @@ class TestTheClassificationIsPinned:
                     "the block's intent")
 
     def test_the_counts_the_script_prints(self, surveyed):
-        """12 off-switches, 9 read. Pinned so a config edit cannot move the
-        figure without this going red, which is what happened on 2026-09-10, and on
-        2026-12-27 (15 and 12 before), when the stricter stop gate was switched on."""
+        """16 off-switches, 12 read. Pinned so a config edit cannot move the
+        figure without this going red, which is what happened on 2026-09-10, on 2026-12-27
+        (15 and 12 before), when the stricter stop gate was switched on, and on 2026-12-28
+        (12 and 9 before), when the 4th arm came: 4 switches a file, 3 of them read."""
         rows = self._exp56(surveyed)
-        assert len(rows) == 12, len(rows)
-        assert sum(r["read"] for r in rows) == 9
+        assert len(rows) == 16, len(rows)
+        assert sum(r["read"] for r in rows) == 12
 
     def test_no_off_switch_has_neither_a_note_nor_a_cited_record(self, surveyed):
         rows = self._exp56(surveyed)

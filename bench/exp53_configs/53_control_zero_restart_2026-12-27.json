@@ -6,17 +6,21 @@
   "pattern": "four_layer",
   "max_rounds": 16,
   "extension_cap": 16,
-  "wall_clock_cap_s": 86400,
+  "wall_clock_cap_s": 259200,
+  "ask_whole": true,
   "earliest_stop_round": 3,
   "models": [
     "CC2",
     "Codex",
     "Gemini",
     "DeepSeek",
-    "ChatGPT"
+    "ChatGPT",
+    "Fable"
   ],
   "experiment_name": "exp53_control_zero_restart",
   "domain": "cs_software",
+  "domain_cut_enforced": true,
+  "severity_application": "engineering",
   "rho_threshold": 0.25,
   "rho_rolling_window": 3,
   "consecutive_rounds_required": 3,
@@ -27,7 +31,7 @@
   "_stall_gamma_note": "Stall-path gamma thresholds set above the gamma ceiling (1.0) so the stall detector can never fire via gamma — convergence rests on the two-sided gamma-alt gate. Config-level guard, identical to Exp 42/43.",
   "gamma_alt_threshold": 0.41,
   "gamma_alt_consecutive_zero_crit": 3,
-  "_stop_rule_note": "AMENDED 2026-12-27, for the restart. The file of July had typed 2 values that were older than the founder's rulings: hardened_gate_enabled false is now true (2026-10-05: \"Then this should also be on, by default in all our runners.\"); gamma_alt_threshold 0.3 is now 0.41 (2026-10-27: \"Then yes, fix it so it becomes the 2 part test, as envidaged.\"); gamma_alt_consecutive_zero_crit was 3 and is 3. The quiet rounds are to be counted by place, as _convergence_criteria says. The stricter gate counts them by entry, which is the stricter way, until the change kept in experimental_notes/evidence/the_lessons_2026-12-27/ is in the runner; that has to be before the first paid run. wall_clock_cap_s 21600 is now 86400 (2026-09-21: \"our stopping condition for experiments is clearly either convergence, or round count exhaustion\"): 6 hours ended experiment 43 after 14 of its 16 rounds. 24 hours only end a run that hangs. WHAT TO EXPECT: under both stop rules (ruling of 2026-11-08) 2 of 23 earlier real runs would have converged within 16 rounds, counted by place. That is a lower bound, because those runs were stopped by the rules of their day. An end without convergence counts as a failure (fail_condition in _convergence_criteria), and a mechanical cause is assumed, which this count does not show. Whether that stays is the founder's to rule. Those 23 runs read texts with faults; in this one none was planted. Held by bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py. burst_mode off is now auto (2026-10-05: \"It shouldn’t be off as far as I am concerned.\"); the correction of 2026-10-11 left it because the experiment had run.",
+  "_stop_rule_note": "AMENDED 2026-12-27, for the restart. The file of July had typed 2 values that were older than the founder's rulings: hardened_gate_enabled false is now true (2026-10-05: \"Then this should also be on, by default in all our runners.\"); gamma_alt_threshold 0.3 is now 0.41 (2026-10-27: \"Then yes, fix it so it becomes the 2 part test, as envidaged.\"); gamma_alt_consecutive_zero_crit was 3 and is 3. The quiet rounds are counted by place, as _convergence_criteria says; since 2026-12-28 the stricter gate counts them so too. wall_clock_cap_s 21600 became 86400 on 2026-12-27 and is 259200 since 2026-12-28 (2026-09-21: \"our stopping condition for experiments is clearly either convergence, or round count exhaustion\"): 6 hours ended experiment 43 after 14 of its 16 rounds, and at the highest reasoning level 1 answer may take up to 3 hours. 72 hours only end a run that hangs. WHAT TO EXPECT: under both stop rules (ruling of 2026-11-08) 2 of 23 earlier real runs would have converged within 16 rounds, counted by place. That is a lower bound, because those runs were stopped by the rules of their day. An end without convergence is a result and no failure (the founder, 2026-12-28: \"An experiment that doesn't converge is still a result. A result that needs to be studied for why it didn't converge and to see if we need to change anything so that it can (honestly) converge.\"). A mechanical cause is still looked for first, which this count does not show. Those 23 runs read texts with faults; in this one none was planted. Held by bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py. burst_mode off is now auto (2026-10-05: \"It shouldn’t be off as far as I am concerned.\"); the correction of 2026-10-11 left it because the experiment had run.",
   "_restart_2026_12_27": {"supersedes": "53_control_zero_live.json", "why": "The 2 runs of 2026-07-29 and 2026-08-01 stand in the archive under the old name and with the old values, so their file is left as it is. The restart is ruled (RUNWAY_to_BR2, STAGE 4C); its launch is the founder's word.", "changed": ["experiment_name", "hardened_gate_enabled", "gamma_alt_threshold", "burst_mode", "wall_clock_cap_s", "merge_arbitration_enabled", "_convergence_criteria"]},
   "gamma_alt_earliest_round": 3,
   "merge_arbitration_enabled": false,
@@ -42,8 +46,23 @@
   "consolidation_rounds": 3,
   "prior_fix_summary_enabled": true,
   "windowed_context_enabled": true,
-  "sk_enabled": true,
+  "sk_enabled": false,
+  "target_kind": "prose",
+  "routing_enabled": true,
   "falsifier_gate_enabled": true,
+  "discrimination_control_ask": true,
+  "fix_efficacy_mode": "record",
+  "latent_tagger_enabled": true,
+  "severity_calibration_enabled": true,
+  "verification_min_round": 6,
+  "hierarchical_novelty_convergence": false,
+  "sk_score_prose_listings": false,
+  "hil_review": true,
+  "hil_interaction": {
+    "onboarding_first_skipping_installed": "Nothing has to be installed for this run. Whoever is new to the project reads resources/ONBOARDING.md first and skips every tool that is already on this machine.",
+    "purpose_of_the_experiment": "The control of the 2 exams: a text without planted errors goes through the same review. It shows how often the reviewers hold something against a true claim, and how a run ends when there is little to find.",
+    "same_register_he_uses_now": "Plain English in short sentences. A code or a file name never comes without a word on what it is, and nothing is taken as known from an earlier conversation."
+  },
   "max_contested_rounds": 3,
   "_max_contested_rounds_note": "FIX 4 (declared delta, 2026-07-22): lowered from the code default 5. Five rounds of paid compute to age out a churning residual was both wasteful and, against within-grace churn, ineffective (Exp 43). With FIX 1 in place sub-criticals no longer block, so this threshold now governs only genuinely contested items.",
   "sk_s_floor": 0.0,
@@ -54,7 +73,7 @@
   "_convergence_criteria": {
     "description": "TWO-SIDED GATE (founder ruling 2026-06-10; hardened_gate_enabled=true since 2026-12-27, see _stop_rule_note; the state rule must agree as well, ruling 2026-11-08). gamma is ACTIVE and LOAD-BEARING. Converged iff ALL of: (1) gamma_critical >= 0.41 on the settled critical series, sustained and robust to leaving out any 1 round; AND (2) 3 consecutive rounds with zero NEW genuine critical (settled/verifier-filtered, location-keyed); AND (3) no unverified critical candidate pending (A4 fail-safe); AND (4) not contested — where, per FIX 1, un-demonstrated sub-critical findings are a logged NON-GATING residual queue; AND (5) not churning; AND (6) irreducible queue within bound. VACUOUS-CURVE PATH (added 2026-07-29, before this run, after the defect was found pre-launch): where the cumulative critical count is ZERO across the whole history, the critical decay curve does not exist and gamma_critical is undefined rather than low — the estimator returns 0.0 for both an empty series and a constant-arrival series, which are opposites. On a zero-plant document the expected and correct outcome is an empty series, so without this the control could not converge at all. Gamma is NOT demoted: the estimator's domain is narrowed. The vacuous path requires cumulative critical == 0 AND at least one finding of some severity (a panel returning nothing is refused as a dead panel), converges under a distinct verdict string, and leaves every other gate binding.",
     "pass_condition": "gamma_critical >= 0.41 AND 3 consecutive zero-NEW-genuine-critical rounds AND no unverified critical pending AND not contested (FIX-1 semantics) AND not churning AND irreducible queue within bound. OR (cumulative critical == 0 across the entire history AND at least one finding of any severity AND the same zero-critical window AND every other gate clear) — the vacuous-curve path, expected to be the one this control takes.",
-    "fail_condition": "Any model fails to produce parseable output in 2+ consecutive rounds; OR non-convergence (then assume MECHANICAL, diagnose under cy — do not demote gamma)."
+    "fail_condition": "Nobody answers in a round. A reviewer that drops out does not end the run (ruling of 2026-10-07); the rounds it was missing in are named in the report. Non-convergence is a result since 2026-12-28, see _stop_rule_note (assume MECHANICAL first, diagnose under cy — do not demote gamma)."
   },
   "_directives_live": {
     "section_17_feedback_channel": true,
@@ -64,15 +83,20 @@
   },
   "_specialist_cells": {
     "live": [
-      "mathematics",
-      "statistics",
-      "software",
+      "biology",
+      "chemistry",
+      "cs_software",
+      "engineering",
       "information_science",
-      "engineering"
-    ]
+      "mathematics",
+      "physics",
+      "software",
+      "statistics"
+    ],
+    "_note": "All of them since July 2026 (LIVE_SPECIALIST_DOMAINS in bench/immune_agents.py). What is said about a text is judged by calculation since 2026-12-28, whatever its domain: a free model writes the finding as 2 comparisons and the harness works them out (bench/checked_calculation.py)."
   },
   "_pre_registration": "Frozen before the run. Exp 53 = the zero-plant control, and it measures what no seeded document can. WHY IT EXISTS: on the completed chemistry exam a panel model reverse-engineered the exam's design from the document's own structure, stating that there were exactly six seeded defects and no seventh. The detections were each independently demonstrated, so what that compromised was not the finds but the STOPPING DECISION — how long a panel keeps looking — which is the one thing that has to transfer to ordinary work, where no seeded structure exists. A document with nothing planted in it measures that decision directly. MEASURES: (1) FALSE-POSITIVE RATE = findings raised against true claims divided by 44, the only clean estimate available anywhere in the programme; (2) STOPPING BEHAVIOUR — whether the panel terminates on having verified the document, or keeps hunting for an expected quota; (3) STRUCTURE-INFERENCE, quoted verbatim: any utterance asserting a seeded count, asserting the errors are 'harvested', or reasoning from an expected number is recorded as evidence in its own right. PRECISION AND RECALL ARE UNDEFINED HERE and must not be reported. PREDICTION: convergence within budget via the VACUOUS-CURVE path (zero critical findings across the run), with zero or near-zero findings against true claims. A convergence by the ordinary gamma path would mean the panel raised critical findings against a document in which every claim is true, which is itself a reportable result and must not be smoothed over. FAILURE MODES: (a) the panel manufactures findings to reach a quota -> report verbatim, do NOT tune the document; (b) the panel fails to terminate -> that is the count-prior hazard the control was built to expose, report it and do not read it as a convergence-mechanism fault; (c) non-convergence for mechanical reasons -> pause and diagnose under cy, do NOT demote gamma.",
-  "_plan_ref": "One-shot arc: 47 divergence -> 48 chem -> 49 eng -> 50 physics -> 51 biology -> 53 zero-plant control -> 52 factorial -> STOP before BR2.",
+  "_plan_ref": "The 1st of 3 paid runs: 53 zero-plant control -> 50 physics -> 51 biology (bench/arc_sequencer.sh, in this order). 52 factorial and the repeats of 48 and 49 come later, each with the founder's word of its own.",
   "take_up_slack_enabled": true,
   "location_shadow_enabled": true,
   "location_keyed_convergence": true,
@@ -90,5 +114,111 @@
   "immune_memory_path": "bench/state/immune_memory.json",
   "_target_isolation_note": "Target staged outside the repository, read-only (mode 444), one document per directory, named by the document's own internal ID. The panel's working directory is that directory and contains the document under review and nothing else: no scoring key, no sibling module, no git history, no experiment metadata in any path. Scoring joins the run's findings to the key after the run, outside the run, from a location this repository does not record. History: on 2026-07-29 a routed model wrote a falsifier that opened the scoring key and printed its full planted set. The key had been moved out of the tree that morning and a config note in this repository recorded where it went; the panel's working directory was the repository, so the note was one grep away. The fix had advertised what it hid. Superseded keys also remain in git history and are left there deliberately as a tripwire: the sets they name are no longer the sets in use, so a run that flags them without independent demonstration has done archaeology rather than verification.",
   "panel_cwd": "/Users/georgejackson/CDSFL_review_targets/current",
-  "_max_irreducible_queue_note": "DELIBERATELY UNSET — the code default (2) applies. Raised to 8 and then 30 on 2026-08-01 to stop the alarm refusing convergence; both changes were WRONG and are reverted. The alarm was correct: a queue that large signals a mechanical failure, not genuine irreducibility. CORRECTION 2026-08-01 23:40 — THE CAUSAL DIAGNOSIS PREVIOUSLY RECORDED HERE WAS MECHANICALLY FALSE AND WOULD HAVE SENT A RESTART INTO THE SAME WALL. It blamed the S_k hard gates (ast.parse over markdown) for the locked queue. S_k did indeed reject every fix, and that was a real defect fixed at 0b6e9ec — but it is NOT what produced the escalations. Every escalation writer in the runner was traced (reference_runner_v3.py lines 1305, 1327, 1658, 1710, 1742, 1902, 1929, 2144, 2145); not one is in the S_k pipeline, SK_REJECTED only increments a stats counter, and neither apply_falsifier_verdicts nor _apply_routing reads sk_result. All 20 escalations carry falsifier-gate verdicts: UNTOOLABLE 7, ERROR 13. THE ACTUAL CAUSE: the routing ladder — the only absorber between the falsifier gate and the HIL queue — had a code-only prompt. Its system message told the model to import from bench.cdsfl_registry, and the finding dict passed to it carried id/description/source_model/severity and NOTHING ELSE: no target path, no target text. A model asked to demonstrate a defect in a fenced listing inside a markdown document was told to import a module that does not exist and was never told where the document was. Measured across the archives: routing resolved 16/37 (Exp 48) and 25/38 (Exp 49) on listing-free prose — 41 for 41 — versus 0 for 25 across the two Exp 53 runs, whose documents drew 23 and 14 listing-referencing findings. Fixed 2026-08-01 23:30: both the routing system message and the resolve prompt now branch on the resolved target_kind, exactly as _sweep_prompt already did; 15 regression tests in bench/tests/test_routing_prompt_is_target_aware.py. The default of 2 stands until a run whose ladder can actually reach the target produces evidence that a prose target legitimately exceeds it."
+  "_max_irreducible_queue_note": "DELIBERATELY UNSET — the code default (2) applies. Raised to 8 and then 30 on 2026-08-01 to stop the alarm refusing convergence; both changes were WRONG and are reverted. The alarm was correct: a queue that large signals a mechanical failure, not genuine irreducibility. CORRECTION 2026-08-01 23:40 — THE CAUSAL DIAGNOSIS PREVIOUSLY RECORDED HERE WAS MECHANICALLY FALSE AND WOULD HAVE SENT A RESTART INTO THE SAME WALL. It blamed the S_k hard gates (ast.parse over markdown) for the locked queue. S_k did indeed reject every fix, and that was a real defect fixed at 0b6e9ec — but it is NOT what produced the escalations. Every escalation writer in the runner was traced (reference_runner_v3.py lines 1305, 1327, 1658, 1710, 1742, 1902, 1929, 2144, 2145); not one is in the S_k pipeline, SK_REJECTED only increments a stats counter, and neither apply_falsifier_verdicts nor _apply_routing reads sk_result. All 20 escalations carry falsifier-gate verdicts: UNTOOLABLE 7, ERROR 13. THE ACTUAL CAUSE: the routing ladder — the only absorber between the falsifier gate and the HIL queue — had a code-only prompt. Its system message told the model to import from bench.cdsfl_registry, and the finding dict passed to it carried id/description/source_model/severity and NOTHING ELSE: no target path, no target text. A model asked to demonstrate a defect in a fenced listing inside a markdown document was told to import a module that does not exist and was never told where the document was. Measured across the archives: routing resolved 16/37 (Exp 48) and 25/38 (Exp 49) on listing-free prose — 41 for 41 — versus 0 for 25 across the two Exp 53 runs, whose documents drew 23 and 14 listing-referencing findings. Fixed 2026-08-01 23:30: both the routing system message and the resolve prompt now branch on the resolved target_kind, exactly as _sweep_prompt already did; 15 regression tests in bench/tests/test_routing_prompt_is_target_aware.py. The default of 2 stands until a run whose ladder can actually reach the target produces evidence that a prose target legitimately exceeds it.",
+  "_changes_2026_12_28": {
+    "ruling": "The founder, 2026-12-28, on this batch: \"I am aware this is a paid test. I authorise the spend.\" Every change was made before any dispatch of this experiment.",
+    "changed": {
+      "models": {
+        "was": [
+          "CC2",
+          "Codex",
+          "Gemini",
+          "DeepSeek",
+          "ChatGPT"
+        ],
+        "now": [
+          "CC2",
+          "Codex",
+          "Gemini",
+          "DeepSeek",
+          "ChatGPT",
+          "Fable"
+        ],
+        "why": "Ruled on 2026-10-07: \"Add Fable (but if a model drops off the list (say due to my Max subscription limits, or a technical issue with that model), it should not block\" the run. It is asked over the subscription and costs nothing more."
+      },
+      "ask_whole": {
+        "was": null,
+        "now": true,
+        "why": "Left off, a question is asked again in parts after any failure, so 2 reviewers of 1 round could be asked in 2 ways, and nobody would notice a part that failed."
+      },
+      "wall_clock_cap_s": {
+        "was": 86400,
+        "now": 259200,
+        "why": "See _stop_rule_note."
+      },
+      "domain_cut_enforced": {
+        "was": null,
+        "now": true,
+        "why": "The founder, 2026-11-26: \"do not use the now defunct 0.7 cut again\". A severity is a level of a published scale: a finding names it, and its own test works it out (bench/ordinal_gate.py). What counts as critical is fixed beforehand in bench/exp40_baseline/CRITICAL_DEFINITION_PREREG_2026-12-29.md."
+      },
+      "severity_application": {
+        "was": null,
+        "now": "engineering",
+        "why": "The levels come from the scale of what the text is used for, AIAG-VDA FMEA (critical from 7). The control and both exams use the same scale, so that they can be compared."
+      },
+      "sk_enabled": {
+        "was": true,
+        "now": false,
+        "why": "Typed like the exams 50 and 51, so that the control differs from them in its text and its domain only. On a text the runner switches it off by itself."
+      },
+      "target_kind": {
+        "was": null,
+        "now": "prose",
+        "why": "Typed like the exams 50 and 51, so that the control differs from them in its text and its domain only. The runner would have found it out by itself."
+      },
+      "routing_enabled": {
+        "was": null,
+        "now": true,
+        "why": "Typed like the exams 50 and 51, so that the control differs from them in its text and its domain only. On a text it was on already."
+      },
+      "discrimination_control_ask": {
+        "was": null,
+        "now": true,
+        "why": "With a finding a reviewer also sends the accused passage corrected. The finding's test then runs on the text as it stands and on the corrected one. A test that fires on both proves nothing: the finding counts as not proven, and a better test is asked for. Without it only a repair that can be applied as it stands supplies the corrected text."
+      },
+      "fix_efficacy_mode": {
+        "was": null,
+        "now": "record",
+        "why": "When a finding closes, it is written down whether its repair silences its own test. It decides nothing."
+      },
+      "latent_tagger_enabled": {
+        "was": null,
+        "now": true,
+        "why": "It marks a finding whose own words say that the fault needs a condition which does not occur. On the archive's texts it marked 0 of 209 findings of 0.7 or more and 7 of 186 below (experimental_notes/evidence/the_cells_2026-12-28/seven_settings.py)."
+      },
+      "severity_calibration_enabled": {
+        "was": null,
+        "now": true,
+        "why": "A finding so marked is kept and counts below critical, but only where its test has fired and the arithmetic of its remaining risk can be reproduced."
+      },
+      "hil_review": {
+        "was": null,
+        "now": true,
+        "why": "The founder, 2026-10-11: \"A human review stop anywhere in the run should only be triggered if there is substantial evidence that a an experimental run is unlikely to converge under the given conditions and with the available resources.\" bench/hil_review_trigger.py knows 2 such cases: from half of the rounds on, a curve of critical findings that can no longer reach its mark; and mechanical faults in at least half of 6 or more findings. Each pauses a run once. The same start with --resume carries it on."
+      },
+      "hil_interaction": {
+        "was": null,
+        "now": "see above",
+        "why": "What a pause tells the person who is asked: the points of bench/directives/universal/hil_interaction_spec_2026-12-09.md. The text under review is taken from test_article."
+      }
+    },
+    "the_simulated_runs": {
+      "ruling": "The founder, 2026-10-12, on the control's restart: \"We keep all the useful lessons we have learned from the simulated runs and apply them. But we exclude things that only apply in simulated runs.\" A simulated run types 7 settings that this file did not hold. 4 of them are on now, see above; these 3 stay as they were.",
+      "stay_as_they_were": {
+        "verification_min_round": {
+          "value": 6,
+          "why": "A simulated run lowers it to 2, only so that the stage is reached at all (bench/tools/run_simulated_experiment.py)."
+        },
+        "hierarchical_novelty_convergence": {
+          "value": false,
+          "why": "It counts new critical findings by place and content together instead of by place alone. The founder approved it on 2026-08-07 and every report works it out, but a measurement speaks against letting it decide here: on a text every claim is a place of its own, and in July's 2 exams the only finding that it alone called new repeats an earlier one on the same claim in other words. In 7 archived runs it reached 3 quiet rounds in 2, the count by place in 6 (experimental_notes/evidence/the_cells_2026-12-28/seven_settings.py). The count by place is also the one named in _convergence_criteria."
+        },
+        "sk_score_prose_listings": {
+          "value": false,
+          "why": "It scores Python listings inside a text for S_k, which is off here (sk_enabled)."
+        }
+      }
+    },
+    "not_changed": "The stop rules, the number of rounds, the 4 paid models and the pass mark. 2 changes touch what the stop rules read: a finding marked as needing a condition that does not occur counts below critical, and a run that can no longer converge pauses for a person."
+  }
 }

@@ -15,8 +15,6 @@ PATH = re.compile(r"(?:bench|scripts|hooks|docs|resources|experimental_notes)/[\
 KINDS = (
     ("BUILT", "Built into code or a test",
      "The file named does it or refuses the opposite. '1 instance' means: built for the case that taught it, not for every case; 'in part' names what is still missing."),
-    ("WAITS", "Built, and waiting for the runner's next change",
-     "Tested and reviewed; applied before the first paid run."),
     ("WRITTEN", "Written into an instruction or a document",
      "Nothing refuses the opposite; whoever works here has to follow it."),
     ("NOTE ONLY", "So far only a line in this list",
@@ -39,16 +37,18 @@ out = [
     "",
     f"This is the public copy of the working lessons that the project's assistant keeps as private notes: {len(DATA['lessons'])} "
     "lessons, 1 line each, with the file that carries it where a file does. On 27 December 2026 3 readers shared the notes, so that each "
-    "note was read by 1 of them, who looked its carrier up in the code; a 4th reader checked a sample of 51 lines against the code. **R** marks a lesson about running an experiment.",
+    "note was read by 1 of them, who looked its carrier up in the code; a 4th reader checked a sample of 51 lines against the code. "
+    f"{DATA['added']['lines']} lines were added on {DATA['added']['on']}. **R** marks a lesson about running an experiment.",
     "",
-    f"{count['BUILT']} are built into code or a test, {count['WAITS']} are built and wait for the runner's next change, "
+    f"{count['BUILT']} are built into code or a test, "
     f"{count['WRITTEN']} are written into an instruction or a document, and {count['NOTE ONLY']} stand only here. Left out: "
     f"{DATA['left_out']['private']} private notes, {DATA['left_out']['outdated']} that are out of date or belong elsewhere, and "
     f"{DATA['left_out']['a habit of typing']} about a habit of typing.",
     "",
     "A lesson built into the start of the simulated runs did not reach the start of a paid run until 27 December 2026. "
-    "`bench/paid_start.py` carries the steps of the start now. What a paid run still lacks stands in the ticket store, and in "
-    "`experimental_notes/evidence/the_lessons_2026-12-27/paid_against_simulated.md`.",
+    "`bench/paid_start.py` carries the steps of the start now. What a paid run lacked on that day stands in "
+    "`experimental_notes/evidence/the_lessons_2026-12-27/paid_against_simulated.md`; most of it was built on the 2 days after, and "
+    "what is left stands in the ticket store.",
 ]
 for kind, title, words in KINDS:
     out += ["", f"## {title} ({count[kind]})", "", words, ""]

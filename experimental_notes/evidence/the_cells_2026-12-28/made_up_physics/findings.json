@@ -1,0 +1,142 @@
+[
+  {
+    "id": "T-01",
+    "description": "TP-13 says that the diameter of the central disc 'is 2.44·λ·f/D = 37 µm at 405 nm'. The factor for a round aperture is 1.22: it is the first zero of the Bessel function J1, 3.83, divided by π, and it is the number that appears in the Rayleigh criterion. Using 2.44 doubles the effect of the diffraction. With λ = 405 nm, f = 75.0 mm and D = 2.00 mm the disc is 1.22 × 405 nm × 37.5 = 18.5 µm across, rounded 19 µm, so a fibre with 50 % of the core diameter would collect the same light.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nDiffraction spreads the focus into a central disc whose diameter, measured across the first dark ring, is 2.44·λ·f/D = 37 µm at 405 nm.\n==== REPLACE\nDiffraction spreads the focus into a central disc whose diameter, measured across the first dark ring, is 1.22·λ·f/D = 19 µm at 405 nm.\n>>>>"
+  },
+  {
+    "id": "T-02",
+    "description": "The time constant in TP-16 is off by a factor of 1000: 4.70 MΩ × 2.20 µF = 10.3 s, not 10.3 ms. Somebody who opens the housing right after switch-off would meet nearly the full 1.10 kV.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nAfter switch-off it discharges through a bleeder resistor of 4.70 MΩ with a time constant of 10.3 ms.\n==== REPLACE\nAfter switch-off it discharges through a bleeder resistor of 4.70 MΩ with a time constant of 10.3 s.\n>>>>"
+  },
+  {
+    "id": "T-03",
+    "description": "TP-09 uses the wrong figure of merit. The expression 1 − T_c/T_h is the efficiency of a Carnot heat engine; the ideal coefficient of performance of a refrigerator is T_c/(T_h − T_c), here 77.4/217.6 = 0.356. Removing 3.60 W therefore takes at least 10.1 W of mechanical power, about 2 times the value in the text. The printed formula also fails a simple test, since it promises a better performance the colder the cold side becomes.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nAn ideal Carnot cooler has a coefficient of performance of 1 − T_c/T_h = 0.738 between these temperatures and would need 4.88 W of mechanical power.\n==== REPLACE\nAn ideal Carnot cooler has a coefficient of performance of T_c/(T_h − T_c) = 0.356 between these temperatures and would need 10.1 W of mechanical power.\n>>>>"
+  },
+  {
+    "id": "T-04",
+    "description": "The present activity in TP-19 is too high. Decay follows e^(−t/T), and 370 kBq × e^(−10.0/30.1) is 265 kBq, or 7.2 µCi.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nWith a half-life of 30.1 years its activity has since fallen to 294 kBq, which is 7.9 µCi.\n==== REPLACE\nWith a half-life of 30.1 years its activity has since fallen to 265 kBq, which is 7.2 µCi.\n>>>>"
+  },
+  {
+    "id": "T-05",
+    "description": "Location: TP-06, heat conduction through the rods. Problem: the cross-section has been converted wrongly. Since 1 cm is 10^-2 m, the 1.20 cm² of each rod are 0.0120 m², whereas the printed result only follows with 0.000120 m². With the proper area the 4 rods conduct 31.3 W. Consequence: the rods and not the radiation dominate the heat budget, and the daily loss of liquid nitrogen in the last sentence is far too small.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nThe plate hangs on 4 fibreglass rods, each 0.150 m long with a cross-section of 1.20 cm² and a mean thermal conductivity of 0.450 W m^-1 K^-1, which conduct 0.313 W from the walls to the plate.\n==== REPLACE\nThe plate hangs on 4 fibreglass rods, each 0.150 m long with a cross-section of 1.20 cm² and a mean thermal conductivity of 0.450 W m^-1 K^-1, which conduct 31.3 W from the walls to the plate.\n>>>>"
+  },
+  {
+    "id": "T-06",
+    "description": "The conclusion of TP-26 contradicts its own number: p = 0.029 lies below 0.05, so at the 5 % level a constant rate has to be rejected. The 6 runs scatter more than counting statistics allow.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nAt the 5 % level the runs are therefore compatible with a constant rate.\n==== REPLACE\nAt the 5 % level a constant rate is therefore rejected.\n>>>>"
+  },
+  {
+    "id": "T-07",
+    "description": "I checked the filter in TP-17 and find 1/(10.0 kΩ × 4.70 nF) = 2.13 × 10^4 per second, so the corner lies at 21.3 kHz. The 2π in the denominator has no place in the corner frequency of an RC filter. At 50.0 kHz the amplitude is then only reduced to 39 %, so the second sentence has to change as well.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nThe slow-control line passes a low-pass filter of 10.0 kΩ and 4.70 nF, whose corner frequency 1/(2πRC) is 3.39 kHz.\n==== REPLACE\nThe slow-control line passes a low-pass filter of 10.0 kΩ and 4.70 nF, whose corner frequency 1/(RC) is 21.3 kHz.\n>>>>"
+  },
+  {
+    "id": "T-08",
+    "description": "I could not reproduce the wave speed in TP-04. √(96.0/3.10) is indeed 5.56, but the 3.10 are grams per metre, and in a formula with newtons the linear density has to be in kilograms per metre. With 0.00310 kg/m I get 176 m/s, and with 0.850 m between the clamps a fundamental frequency of 104 Hz. That is far above the table resonance of TP-01, whereas the printed 3.27 Hz would lie close to it.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nTransverse waves travel along it at √(F/μ) = 5.56 m/s, which puts its fundamental frequency v/(2L) at 3.27 Hz.\n==== REPLACE\nTransverse waves travel along it at √(F/μ) = 176 m/s, which puts its fundamental frequency v/(2L) at 104 Hz.\n>>>>"
+  },
+  {
+    "id": "T-09",
+    "description": "Location: TP-22, reference run for the lead wall. Problem: the reference run was taken without the wall and also without the source, so it records nothing but the background of the room, and a ratio to the background says nothing about the lead. A transmission compares the beam behind the wall with the same beam without the wall. The wall must therefore be the only thing that changes between the 2 runs, and the background has to be measured separately and subtracted from both.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nIn the first run the wall stood between the source and the detector; for the reference run both the wall and the source were taken away.\n==== REPLACE\nIn the first run the wall stood between the source and the detector; for the reference run both the wall and the source were taken away, so it has to be repeated with the source left in place, and the background has to be measured separately and subtracted from both runs.\n>>>>"
+  },
+  {
+    "id": "T-10",
+    "description": "The last sentence of TP-28 reads 'the 95 % confidence interval for the mean is 42.30 ± 0.66 ns'. The half-width 0.66 ns is t × s = 2.365 × 0.28 ns, that is, it rests on the standard deviation of a single reading. For the mean of 8 readings the standard error s/√8 has to be used, which gives 2.365 × 0.28 ns/√8 = 0.23 ns. The printed interval is too wide by a factor of √8 = 2.8 and would hide real differences when the delay is compared with later measurements.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nWith t = 2.365 for 7 degrees of freedom, the 95 % confidence interval for the mean is 42.30 ± 0.66 ns.\n==== REPLACE\nWith t = 2.365 for 7 degrees of freedom, the 95 % confidence interval for the mean is 42.30 ± 0.23 ns.\n>>>>"
+  },
+  {
+    "id": "T-11",
+    "description": "Location: TP-27, test of the change after the move. Problem: the wrong test has been applied. The count went up, from 18,240 to 18,585, so only the upper tail of the normal distribution matters and the 1-sided probability has to be quoted; for z = 1.80 that is p = 0.036. Consequence: the change is significant at the 5 % level, and moving the cryostat did alter the response of the detector.",
+    "proposed_fix": ""
+  },
+  {
+    "id": "T-12",
+    "description": "TP-11 claims that the largest energy of the photoelectrons does not depend on the laser power. That cannot be right: a stronger beam has a stronger electric field, which does more work on an electron before it leaves the cathode, so the largest energy has to grow with the power. The 0.96 eV can hold for very weak light only.",
+    "proposed_fix": "State that 0.96 eV is the limit for weak light and that the largest energy of the photoelectrons rises when the laser power is raised."
+  },
+  {
+    "id": "T-13",
+    "description": "The solid angle in TP-20 is miscalculated: 4π × 20.0² is 5027 cm², so the window covers 25.0/5027 = 0.00497 of the sphere, not 0.00621. The number of photons that reach it is then 1.24 × 10^3 per second.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nIt covers the fraction A/(4πr²) = 0.00621 of the full sphere, so 1.55 × 10^3 of these photons reach it per second.\n==== REPLACE\nIt covers the fraction A/(4πr²) = 0.00497 of the full sphere, so 1.24 × 10^3 of these photons reach it per second.\n>>>>"
+  },
+  {
+    "id": "T-14",
+    "description": "The radiative load in TP-05 is overstated by more than a factor of 3. Heat flows because of a temperature difference, so the fourth power has to be taken of T_w − T_c = 217.6 K, which gives 0.92 W.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nWith σ = 5.670 × 10^-8 W m^-2 K^-4 the net radiative load εσA(T_w^4 − T_c^4) is 3.08 W.\n==== REPLACE\nWith σ = 5.670 × 10^-8 W m^-2 K^-4 the net radiative load εσA(T_w − T_c)^4 is 0.92 W.\n>>>>"
+  },
+  {
+    "id": "T-15",
+    "description": "TP-25 quotes the net rate as 26.200 ± 0.233 s^-1. The square-root rule has to be applied to the quantity that is reported, and that is the net number of counts. In 600 s the net rate corresponds to 26.200 × 600 = 15,720 counts with a Poisson uncertainty of √15,720 = 125.4 counts, and division by 600 s gives 0.209 s^-1. The printed value counts the fluctuation of the background a second time, although the background has already been subtracted.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nThe net rate is therefore 26.200 ± 0.233 s^-1.\n==== REPLACE\nThe net rate is therefore 26.200 ± 0.209 s^-1.\n>>>>"
+  },
+  {
+    "id": "T-16",
+    "description": "Location: TP-15, last sentence. Problem: the reason given for the mu-metal cylinder is wrong. A static magnetic field does no work on a moving electron and therefore cannot change the signal of the tube. Mu-metal is put around photomultipliers to screen them from the electric stray field of the voltage divider. Consequence: a reader of the present text might leave the cylinder off in a room without magnets, and the tube would pick up the field of the divider.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nThe tube sits in a mu-metal cylinder, because even a weak magnetic field deflects the slow electrons on their way to the first dynode and lowers the signal.\n==== REPLACE\nThe tube sits in a mu-metal cylinder, because the electric stray field of the voltage divider would otherwise disturb the electrons on their way to the first dynode.\n>>>>"
+  },
+  {
+    "id": "T-17",
+    "description": "TP-02 combines the relative uncertainties of L and T in quadrature and arrives at 0.014 m/s². In g = 4π²L/T² the period is squared, so its relative uncertainty enters with a factor of 2. The 2 contributions are 0.0010/0.9940 = 0.00101 from the length and 2 × 0.0020/2.0010 = 0.00200 from the period, which together make 0.00224. Multiplied by 9.801 m/s² this is 0.022 m/s², more than 1.5 times the printed value.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nCombining the relative uncertainties of L and T in quadrature gives an uncertainty of 0.014 m/s² for this result.\n==== REPLACE\nCombining the relative uncertainty of L with 2 times that of T in quadrature gives an uncertainty of 0.022 m/s² for this result.\n>>>>"
+  },
+  {
+    "id": "T-18",
+    "description": "Location: TP-16, discharge of the filter capacitor. Problem: the unit of the time constant. The product of 4.70 × 10^6 Ω and 2.20 × 10^-6 F is 10.3, and ohm times farad is second, so the voltage needs 10.3 s to fall to 1/e and about 52 s to pass through the 5 time constants of the next sentence. Consequence: the waiting time before the supply may be touched is understated by 3 orders of magnitude, which is a matter of safety.",
+    "proposed_fix": "Change the unit of the time constant from milliseconds to seconds, and ask for a waiting time of at least 1 minute before the housing is opened."
+  },
+  {
+    "id": "T-19",
+    "description": "I get another transmission in TP-14. Each of the 6 surfaces takes away 4.26 % of the light, which adds up to 25.6 %, so 74.4 % should be left and not 77.0 %. Please correct this, because the photon budget starts from it.",
+    "proposed_fix": "Replace 77.0 % by 74.4 % in the last sentence of TP-14."
+  },
+  {
+    "id": "T-20",
+    "description": "The rest energy quoted for the muon in TP-23, 139.6 MeV, belongs to the charged pion. The muon has 105.66 MeV, which at a momentum of 1.00 GeV/c gives a Lorentz factor of 9.52 and a speed of 0.9945 c. The flight time of 10.1 ns over 3.00 m is not affected at the precision given.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nWith the muon rest energy of 139.6 MeV these particles have a Lorentz factor of 7.23 and a speed of 0.9904 c.\n==== REPLACE\nWith the muon rest energy of 105.66 MeV these particles have a Lorentz factor of 9.52 and a speed of 0.9945 c.\n>>>>"
+  },
+  {
+    "id": "T-21",
+    "description": "I believe the time dilation in TP-24 is applied the wrong way round. A moving clock runs slow, so a muon with a Lorentz factor of 4.00 has less time before it decays, and in the laboratory its mean life is 2.197 µs / 4.00 = 0.549 µs. The mean decay length comes down with it, from 2.55 km to 159 m.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nAt this limit the mean life, 2.197 µs at rest, is stretched by time dilation to 8.79 µs in the laboratory.\n==== REPLACE\nAt this limit the mean life, 2.197 µs at rest, is shortened by time dilation to 0.549 µs in the laboratory.\n>>>>"
+  },
+  {
+    "id": "T-22",
+    "description": "I do not think the last step of TP-18 holds. The text itself names 2 cases in which the interlock acts, too high a pressure and a stop of the cooling water, and all we know about 14 May is that it acted. Either case would explain that, so the pressure need not have been above 1.0 × 10^-4 mbar. What follows is only that at least 1 of the 2 conditions was met; the pressure log or the flow log would have to show which.",
+    "proposed_fix": ""
+  },
+  {
+    "id": "T-23",
+    "description": "TP-08 states that the mean free path '1/(√2·π·d²·n) is 33.5 m'. The factor √2 is out of place. A molecule that travels the distance l sweeps out the volume π·d²·l, and it has met 1 partner on average when this volume holds 1 molecule, so l = 1/(π·d²·n). With n = 4.91 × 10^16 m^-3 and d = 0.370 nm this is 47.4 m, or 79 times the length of the chamber. The √2 belongs to the rate of collisions in the whole gas and not to the path of a molecule.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nFor nitrogen, with a molecular diameter of 0.370 nm, the mean free path 1/(√2·π·d²·n) is 33.5 m, which is 56 times the 0.60 m length of the chamber.\n==== REPLACE\nFor nitrogen, with a molecular diameter of 0.370 nm, the mean free path 1/(π·d²·n) is 47.4 m, which is 79 times the 0.60 m length of the chamber.\n>>>>"
+  },
+  {
+    "id": "T-24",
+    "description": "TP-12 says that 24,600 grating lines are lit. The figures in the sentence before, 1200 lines per millimetre over a width of 22.0 mm, multiply to 1200 × 22.0 = 26,400; the digits 4 and 6 seem to have changed places. In first order the resolving power equals the number of lit lines, so it is 26,400 as well, and at 405 nm the smallest separation is 405/26,400 = 0.0153 nm instead of 0.0165 nm. The method is sound and only the product is wrong.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nThe 24,600 lit lines give a resolving power λ/Δλ of 24,600 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0165 nm apart.\n==== REPLACE\nThe 26,400 lit lines give a resolving power λ/Δλ of 26,400 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0153 nm apart.\n>>>>"
+  },
+  {
+    "id": "T-25",
+    "description": "The natural frequency in TP-01 is miscalculated. 112,000/185 is 6,054, the root of that is 77.8, and division by 2π gives 12.4 Hz, so the table resonates much closer to the 25.0 Hz of the chiller pump than the text admits.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nThe vertical natural frequency of the loaded table, (1/2π)·√(k/m), is 3.92 Hz.\n==== REPLACE\nThe vertical natural frequency of the loaded table, (1/2π)·√(k/m), is 12.4 Hz.\n>>>>"
+  },
+  {
+    "id": "T-26",
+    "description": "The reasoning at the end of TP-17 is a fallacy. An if-then statement may only be read forwards: that a lost contact would mean no loss, and that a loss was observed, says nothing about the contact. The pickup measurement is compatible with both states of the capacitor, and the text should say so.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nThe pickup measured behind the filter is 7 % of that in front of it, so the capacitor has not lost contact.\n==== REPLACE\nThe pickup measured behind the filter is 7 % of that in front of it, which leaves open whether the capacitor has lost contact.\n>>>>"
+  },
+  {
+    "id": "T-27",
+    "description": "I recalculated the interval in TP-28 from the 8 readings. The mean of 42.30 ns and the standard deviation of 0.28 ns are fine, but for the 95 % confidence interval of the mean I get 42.07 ns to 42.53 ns. The division by √8 is missing; the printed ± 0.66 ns says roughly how far a single further reading may lie from the mean, not how well the mean is known.",
+    "proposed_fix": "<<<< SEARCH TP-DOC.md\nWith t = 2.365 for 7 degrees of freedom, the 95 % confidence interval for the mean is 42.30 ± 0.66 ns.\n==== REPLACE\nWith t = 2.365 for 7 degrees of freedom, the 95 % confidence interval for the mean runs from 42.07 ns to 42.53 ns.\n>>>>"
+  },
+  {
+    "id": "T-28",
+    "description": "Location: TP-07, effect of the foil. Problem: the mechanism is wrong. In an evacuated jacket most of the heat crosses as thermal radiation, and each aluminised layer is a reflecting shield that passes only a small part of it on. Gas left between the layers conducts heat and makes the wrapping worse. Consequence: a reader who follows the text would see no harm in a poor vacuum in the jacket, although that is exactly when this kind of insulation fails.",
+    "proposed_fix": "Say that the layers act as a stack of reflecting radiation shields, and that residual gas between them adds to the heat load and has to be pumped away."
+  }
+]

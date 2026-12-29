@@ -21,11 +21,11 @@ MUTATIONS = [
      '    "Codex": "GPT-5.5 (OpenAI)",',
      "2 seats would share one description, which his 2026-09-20 ruling corrected"),
     ("Fable removed from the roster again",
-     '    "Fable": "Fable 5.1 (Anthropic)",\n',
+     '    "Fable": "Claude Fable (Anthropic)",\n',
      '',
      "a dispatchable seat would describe itself in a report"),
     ("Fable present but described as the bare label",
-     '    "Fable": "Fable 5.1 (Anthropic)",',
+     '    "Fable": "Claude Fable (Anthropic)",',
      '    "Fable": "Fable",',
      "a simulated stand-in would name no model it stood in for"),
 ]

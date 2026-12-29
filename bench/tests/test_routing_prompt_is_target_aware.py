@@ -32,13 +32,16 @@ That is what this file is for.
 
 from __future__ import annotations
 
+import re
 import sys
+import types
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from bench import reference_runner_v3 as rr  # noqa: E402
 from bench.reference_runner_v3 import (  # noqa: E402
     TARGET_KIND_PROSE,
     TARGET_KIND_PYTHON,
@@ -191,6 +194,18 @@ class TestTheReasonStringSaysOnlyWhatWasObserved:
         assert "rung(s) reached a model" in src
 
 
+class TestTheOtherTextsKnowAProseTargetToo:
+    """5 more texts told the reviewer of a prose text to import, read or test "the REAL module". Since 2026-12-28 the
+    project is closed to the reviewers of an exam, so whoever obeys is refused."""
+
+    def test_each_names_the_document_and_the_module(self):
+        from bench import decomposed_dispatch as parts, experiment_11_orchestrator as seats, reference_runner_v3 as run
+        for text in (run._runnable_falsifier_s2(), parts._RUNNABLE_FALSIFIER_OVERRIDE, parts._MISSING_TESTS_PROMPT):
+            assert re.search("REAL target module.{0,120}? document", text, re.DOTALL), text
+        assert "to read the real target" in run._SWEEP_SYSTEM
+        assert "If the target belongs to the repository" in seats.EXECUTE_PYTHON_TOOL["function"]["description"]
+
+
 class TestTheTwoPromptsAgree:
     """The sweep prompt was made prose-aware and this one was not. That asymmetry
     WAS the defect, so it is now pinned: both must branch on target kind."""
@@ -205,3 +220,37 @@ class TestTheTwoPromptsAgree:
             assert "SW-21-REF-04.md" in prompt, f"{name} lost the target path"
             assert "class TokenBucket" in prompt, f"{name} lost the target text"
             assert "PROSE DOCUMENT" in prompt, f"{name} lost the prose label"
+
+
+@pytest.mark.parametrize("left_out", [(), ("feedback",)])
+def test_a_call_beside_the_review_carries_the_whole_text(monkeypatch, left_out):
+    """Each is asked here. In a paid run the ladder, the closing sweep and the check of a finding had 1 line of system text
+    or none, while a simulated run has given them all of it since 2026-12-25. What a run leaves out on purpose, it leaves
+    out here too."""
+    from bench.dm import _directive_sections as sections
+    asked = []
+    monkeypatch.setattr(rr, "dispatch_to_model", lambda mc, prompt, system, *_, **__: asked.append((prompt, system)) or ("", 0.0))
+    monkeypatch.setitem(rr._DIRECTIVE_OMISSION, "factors", left_out)
+    seats = types.SimpleNamespace(models=[types.SimpleNamespace(label="CC2", timeout=1)])
+    entry = {"canonical_id": "C0001", "status": "UNCONFIRMED", "severity": 0.9, "description": "4 is wrong", "verdicts": [],
+             "falsifier_code": "", "falsifier_verdict": "ERROR", "verified": False, "escalated": True, "source_model": "Codex",
+             "source_aliases": [], "open_since_round": 0, "last_status_change_round": 0, "flaw_class": 1,
+             "origin_type": "model", "proposed_fix": ""}
+
+    def registry(**other):
+        reg = rr.FindingRegistry()
+        reg.entries["C0001"] = {**entry, **other}
+        return reg
+    rr._apply_routing(registry(), 1, seats, repo_root=str(rr.REPO_ROOT), cfg=types.SimpleNamespace(
+        routing_enabled=True, test_article="bench/ordinal_gate.py", models=["CC2"]))
+    ladder = len(asked)
+    rr._post_convergence_sweep(registry(status="OPEN"), seats, types.SimpleNamespace(
+        post_convergence_sweep_rounds=1, test_article="bench/ordinal_gate.py", models=["CC2"]), 5, repo_root=str(rr.REPO_ROOT))
+    swept = len(asked)
+    rr._verification_step(registry(status="OPEN"), 9, "x = 1\n", seats.models, rr.RunnerConfig())
+    assert 0 < ladder < swept < len(asked), "1 of the 3 was not asked"
+    whole, _ = rr.under_cdsfl("", "")
+    expected = sections.omit_directive_sections(whole, left_out, strict=True) if left_out else whole
+    assert len(whole) > 80_000 and {system for _, system in asked} == {expected}
+    assert (len(expected) < len(whole)) == bool(left_out)
+    assert asked[0][0].startswith(rr._ROUTING_SYSTEM_PYTHON) and asked[ladder][0].startswith(rr._SWEEP_SYSTEM)

@@ -44,8 +44,10 @@ from typing import Any, Sequence
 # Import shared logging and circuit breaker from orchestrator
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
+from cost_ledger import keep, kept, note
 from experiment_11_orchestrator import (
-    _confine_seat_command, _log, CircuitBreakerTripped, CLAUDE_CLI, get_panel_cwd, WOLFRAM_ARGS, seat_environment)
+    _answer_in_full, _stop_at_a_filter, notice_of_a_filter, _confine_seat_command, _log, as_written, CircuitBreakerTripped, CLAUDE_CLI, get_panel_cwd, WOLFRAM_ARGS,
+    seat_environment)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -72,7 +74,8 @@ _RUNNABLE_FALSIFIER_OVERRIDE = (
     "RUNNABLE code block, never prose. Write the literal line 'FALSIFIER:' on its "
     "own line, then a fenced ```python block that:\n"
     "  1. imports the REAL target module (e.g. 'from bench.cdsfl_registry.composer "
-    "import compose') -- never a retyped copy of the code under review;\n"
+    "import compose'; for a prose target, opens the REAL document) -- never a "
+    "retyped copy of what is under review;\n"
     "  2. raises AssertionError, or prints the token FALSIFIED, IF AND ONLY IF the "
     "claimed defect is genuinely present; exits cleanly if the claim is false.\n"
     "Run it with the execute_python tool first to confirm it behaves. The runner "
@@ -303,52 +306,61 @@ def _synthesis_analyses_text(per_chunk_analyses: list[dict]) -> str:
 # attach its falsifier in a non-runnable form — DeepSeek-v4-pro ignores the §2
 # runnable instruction and writes the legacy prose "FALSIFIER: <prose> / ATTEMPT:
 # ```python ...```" shape, so the runner's extractor finds no runnable block and
-# the finding cannot be tool-adjudicated. This re-prompts ONCE for the strict
-# runnable form. It fires only when a response HAS findings but NO extractable
-# runnable falsifier, so the tool-loop routes (which already emit runnable
-# falsifiers via execute_python) are untouched. The repair is accepted only if it
-# actually produced a runnable falsifier; otherwise the original is kept. The
-# prompt explicitly forbids inventing defects / inflating severity (no faking).
-_RUNNABLE_FALSIFIER_RE = re.compile(r"FALSIFIER:\s*\n?\s*```python", re.IGNORECASE)
+# the finding cannot be tool-adjudicated. It is asked ONCE for the tests that are
+# missing. The tool-loop routes do not come here.
+#
+# THE REVIEW STAYS SINCE 2026-12-28. The question used to ask for the whole review
+# again as id, severity, find and test, and that answer took its place: of the 63
+# paid DeepSeek answers with findings since exp43, 36 hold nothing else, 83 findings
+# without their repair (experimental_notes/evidence/the_cells_2026-12-28/
+# repaired_answers.py). It also went out without the text under review.
 _FINDING_PRESENT_RE = re.compile(r"(?im)FINDING_ID|^###\s+Finding\b|^\**F\d{2,3}\b")
-_FORMAT_REPAIR_PROMPT = (
-    "Your prior review (below) found real issues but did NOT attach RUNNABLE "
-    "falsifiers — it used prose or an ATTEMPT/RESULT shape. Rewrite it so EACH "
-    "finding carries a runnable falsifier. Output each finding EXACTLY as:\n"
-    "FINDING_ID: Fxxx\nSEVERITY: <0.0-1.0, your HONEST rating — do not inflate>\n"
-    "FIND: <one line>\nFALSIFIER:\n```python\n"
-    "# standalone script: import the REAL target module, reproduce the defect,\n"
-    "# raise AssertionError or print FALSIFIED IF AND ONLY IF the defect is present;\n"
-    "# exit cleanly (returncode 0, no AssertionError, no FALSIFIED) otherwise.\n"
-    "```\n"
-    "Rules: the FALSIFIER section contains ONLY the fenced python block — no prose, "
-    "no ATTEMPT/RESULT. The python MUST import the real module and run as-is. Do NOT "
-    "invent defects and do NOT change your honest severities. Output ONLY the "
-    "findings.\n\n=== YOUR PRIOR REVIEW ===\n"
+_MISSING_TESTS_PROMPT = (
+    "These findings of your review carry no test that can be run: {ids}. Write the missing tests and nothing else: "
+    "your review stands as it is. For each of them the line FALSIFIER: with the finding's own id, then 1 fenced "
+    "python block:\n"
+    "FALSIFIER: {first}\n```python\n"
+    "# stands alone; imports the REAL target module, or opens a prose document by its path and checks its text\n"
+    "# or a value worked out from it; raises AssertionError or prints FALSIFIED if and only if the fault is there,\n"
+    "# and ends quietly otherwise\n```\n"
+    "What your instructions say on the lines such a block prints about SEVERITY holds here too."
 )
 
 
 def _falsifier_format_repair(
     client, model_id: str, response: str, max_tokens: int, timeout: int,
-    extra_body: dict | None = None,
+    extra_body: dict | None = None, asked: list | None = None,
 ) -> str:
-    """Re-prompt ONCE for runnable falsifiers when a response has findings but no
-    extractable runnable falsifier block. No-op otherwise; original kept unless
-    the repair genuinely yields a runnable block. See module comment above."""
-    if not response:
+    """Ask ONCE for the runnable tests that findings of ``response`` lack, and put them behind it.
+
+    ``asked`` is the conversation that led to the review; with it the model has the text under review before it.
+    The review comes back unchanged where nothing is missing and where no test came.
+    """
+    if not response or not _FINDING_PRESENT_RE.search(response):
         return response
-    if _RUNNABLE_FALSIFIER_RE.search(response) or not _FINDING_PRESENT_RE.search(response):
+    from runner_core import parse_findings
+
+    def found(text: str) -> dict[str, str]:
+        tests: dict[str, str] = {}
+        for f in parse_findings(model_id, 0, text):
+            name = f.finding_id.removeprefix(f"{model_id}_")
+            tests[name] = tests.get(name) or f.falsifier_code
+        return tests
+    missing = [name for name, test in found(response).items() if not test and name != "UNSTRUCTURED"]
+    if not missing:
         return response
+    question = _MISSING_TESTS_PROMPT.format(ids=", ".join(missing), first=missing[0])
     kwargs = dict(
         model=model_id,
-        messages=[{"role": "user", "content": _FORMAT_REPAIR_PROMPT + response[:12000]}],
+        messages=[*asked, {"role": "assistant", "content": response}, {"role": "user", "content": question}]
+        if asked else [{"role": "user", "content": f"{question}\n\n=== YOUR REVIEW ===\n{response}"}],
         max_tokens=max_tokens, temperature=0.0, timeout=timeout,
     )
     if extra_body:
         kwargs["extra_body"] = extra_body
     try:
         r = client.chat.completions.create(**kwargs)
-        repaired = (r.choices[0].message.content or "").strip() if r.choices else ""
+        reply = (r.choices[0].message.content or "").strip() if r.choices else ""
     except Exception as exc:  # noqa: BLE001
         # SAY SO (task 3.2). Returning the original silently made a failed repair
         # indistinguishable from a repair that was never needed, and for the
@@ -357,18 +369,18 @@ def _falsifier_format_repair(
         _log(f"  [{model_id}] falsifier format-repair FAILED to dispatch: "
              f"{type(exc).__name__}: {exc}; returning the unrepaired response")
         return response
-    if repaired and _RUNNABLE_FALSIFIER_RE.search(repaired):
-        _log(f"  [{model_id}] falsifier format-repair applied "
-             f"({len(response):,} -> {len(repaired):,} chars)")
-        return repaired
+    # An empty line above each label: a closing fence directly above 1 is read as the fence the label stands in.
+    now = found(response + "\n\n" + re.sub(r"(?m)^(?=\W*FALSIFIER\b)", "\n", reply))
+    tests = {name: now[name] for name in missing if now.get(name)}
+    if tests:
+        _log(f"  [{model_id}] falsifier format-repair applied ({len(tests)} of {len(missing)} missing tests came)")
+        return response + "".join(f"\n\nFALSIFIER: {name}\n```python\n{test}\n```" for name, test in tests.items())
     # THE LAST SILENT OUTCOME (task 3.2). The repair dispatched, returned
-    # something, and that something still carried no runnable block. Keeping the
-    # original is right -- the guard above exists so a worse reply cannot
-    # replace a better one -- but saying nothing left 3 different endings
-    # indistinguishable in the record: not needed, dispatched and useless, and
-    # never attempted. Only the success path spoke.
+    # something, and that something still carried no runnable block. Saying nothing
+    # left 3 different endings indistinguishable in the record: not needed,
+    # dispatched and useless, and never attempted. Only the success path spoke.
     _log(f"  [{model_id}] falsifier format-repair returned no runnable block "
-         f"({len(repaired):,} chars back); keeping the original response")
+         f"({len(reply):,} chars back); keeping the original response")
     return response
 
 
@@ -529,11 +541,11 @@ def _decomposed_openrouter(
     except ImportError:
         http_timeout = timeout
 
-    client = openai.OpenAI(
+    client = kept(as_written(openai.OpenAI(
         base_url="https://openrouter.ai/api/v1",
         api_key=api_key,
         timeout=http_timeout,
-    )
+    )))
 
     total = len(chunks) + 1
     total_chars = sum(c.chars for c in chunks) + len(final_instruction)
@@ -607,7 +619,7 @@ def _decomposed_openrouter(
                 f"API returned no choices after chunk {n} "
                 f"(possible upstream 500 error)"
             )
-        resp_text = _extract_message_text(response.choices[0].message)
+        resp_text = _answer_in_full(client, _p1_kwargs, response) or _extract_message_text(response.choices[0].message)
         # Empty resp_text propagates honestly — runner-level ITC will
         # classify it as TRANSIENT_FAILURE on round close and adapt.
         wait_responses.append(resp_text)
@@ -750,11 +762,11 @@ def _decomposed_deepseek(
     if not api_key:
         raise RuntimeError("DEEPSEEK_API_KEY not set")
 
-    client = openai.OpenAI(
+    client = kept(as_written(openai.OpenAI(
         base_url="https://api.deepseek.com",
         api_key=api_key,
         timeout=timeout,
-    )
+    )))
 
     total = len(chunks) + 1
     total_chars = sum(c.chars for c in chunks) + len(final_instruction)
@@ -904,7 +916,7 @@ def _decomposed_deepseek(
         # instruction; re-prompt once for the runnable form so its findings can be
         # tool-adjudicated (the runner re-runs the block). No-op if already runnable.
         result_text = _falsifier_format_repair(
-            client, model_id, result_text, synth_tokens, timeout)
+            client, model_id, result_text, synth_tokens, timeout, asked=synthesis_messages)
     elapsed = time.monotonic() - t0
 
     # 2026-05-20 (founder-directed): synthesis-layer chunk-analyses
@@ -1013,14 +1025,13 @@ def _decomposed_claude_cli(
                 env=seat_environment(),
             )
 
+            note("request", model=model_id, ended=result.returncode, said=keep(result.stdout))
+            _stop_at_a_filter(model_id, notice_of_a_filter(result.returncode, result.stdout, result.stderr))
             if result.returncode != 0:
                 stderr = result.stderr.strip()[:200]
                 _log(f"  [claude-cli] chunk {n} failed (rc={result.returncode}): {stderr}")
-                wait_responses.append(f"FAILED: {stderr}")
-                turns.append({"role": "user", "content": f"[chunk {n}: {chunk.chars} chars]"})
-                turns.append({"role": "assistant", "content": f"FAILED: {stderr}"})
-                # Session may be broken — can't continue
-                break
+                # A review of a text of which a part never arrived is not a review of the text.
+                raise RuntimeError(f"part {n} of {total} could not be handed over (exit code {result.returncode}): {stderr}")
 
             resp_text = result.stdout.strip()
             wait_responses.append(resp_text)
@@ -1033,10 +1044,7 @@ def _decomposed_claude_cli(
 
         except subprocess.TimeoutExpired:
             _log(f"  [claude-cli] chunk {n} timed out after {timeout}s")
-            wait_responses.append(f"TIMEOUT ({timeout}s)")
-            turns.append({"role": "user", "content": f"[chunk {n}: {chunk.chars} chars]"})
-            turns.append({"role": "assistant", "content": f"TIMEOUT after {timeout}s"})
-            break
+            raise
 
     # Final instruction — trigger synthesis via --resume
     final_msg = _format_final(
@@ -1070,9 +1078,12 @@ def _decomposed_claude_cli(
 
         if result.returncode != 0:
             stderr = result.stderr.strip()[:200]
+            _stop_at_a_filter(model_id, notice_of_a_filter(result.returncode, result.stdout, result.stderr))
             raise RuntimeError(f"claude CLI final turn failed (rc={result.returncode}): {stderr}")
 
+        note("request", model=model_id, ended=result.returncode, said=keep(result.stdout))
         result_text = result.stdout.strip()
+        _stop_at_a_filter(model_id, notice_of_a_filter(0, result_text))
         if not result_text:
             raise CircuitBreakerTripped(
                 "empty_response", "Claude CLI", "dispatch",

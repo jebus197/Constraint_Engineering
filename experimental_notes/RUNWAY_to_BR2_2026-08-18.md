@@ -1005,7 +1005,7 @@ for the free panel.
 |---|---|---|
 | `software`, `cs_software`, `code` | CVSS v4.0 base score | High, which begins at 7.0 |
 | `engineering` | AIAG-VDA FMEA severity 1-10 | 7 |
-| `biology` | CTCAE v5.0 grade | Grade 3 |
+| `biology` | CTCAE v5.0 grade (v6.0 since 27 December 2026) | Grade 3 |
 | `chemistry` | GHS health hazard category | Category 2 |
 | `statistics` | none, and it says why | **absent** |
 | `physics` | none, and it says why | **absent** |
@@ -1044,5 +1044,13 @@ Lines 1 to 849 of this file are byte-frozen, so the corrections stand here. At S
 - **Experiment 52** has the share of all 12 planted faults as its main measure, instead of the 4 hardest, with its test named. The switch that asks all 4 cells in the same way waits in the runner's patch.
 - **Experiment 56** gets a 4th arm, 5 instances of the same model. It waits in the runner's patch. The comparison as approved on 2026-09-04 also has differently framed briefs for the agents; that half is not built (`pf:5f76900533e2`, the differently framed briefs).
 - **Every reviewer will be asked for every fault**, small ones too, from the commit that puts the runner's patch in. Runs on either side of that commit are given different instructions.
+
+**Added on 29 December 2026, with the batch that prepares the experiments 53, 50 and 51** (`experimental_notes/Before_The_3_Paid_Runs_2026-12-29.md`):
+
+- **STAGE 0, its 1st half, is built.** A domain without a scale takes that of the field its text serves (`severity_application`, `scale_domain` in `bench/ordinal_gate.py`), a severity is worked out by the finding's own test and played by the harness, and a paid run that names no scale does not start. The table above gives the scales; the 3 runs take the one for engineering, on which 7 of 10 is critical. The level was fixed beforehand in `bench/exp40_baseline/CRITICAL_DEFINITION_PREREG_2026-12-29.md`. Its 2nd half, the exams of the B-cell stage, closes when the experiments 50 and 51 have run and are read (`fr:a3882e39c6b1`, the severity protocols). The task list has no entry of its own for this stage; the ticket carries it.
+- **The runner's patch is in.** What stands above about its waiting is settled.
+- **Experiment 52 (rows 3.3 to 3.6) and experiment 56** are refused at the start until their settings name a scale. 52 also gets Fable as its 6th reviewer, and both get the hours and the switches that 53 has now, before they run.
+- **The restart of experiment 53** stood under a condition of 1 November, that all outstanding work be complete first. The founder ordered these experiments on 28 December 2026: *"you might as well finish that work off too. I am aware this is a paid test. I authorise the spend."* This is read as lifting that condition for these 3 runs.
+- **An end without convergence is a result** in every experiment, not a failed run, on his words of the same day. The chain of paid runs stops after 1 so that it is studied before the next one starts.
 
 Written under CDSFL note standard v2.0 (26 November 2026).

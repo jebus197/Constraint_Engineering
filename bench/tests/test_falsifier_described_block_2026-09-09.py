@@ -178,6 +178,13 @@ class TestEveryTestReachesItsOwnFinding:
         reply = _section("F001", head=head) + _section("F002", "assert B2", label="FALSIFIER (run):", head=head)
         assert _given(reply) == {"F001": "", "F002": "assert B2"}
 
+    @pytest.mark.parametrize("head", ["**FINDING {0}**\n", "### {0} \u2014 a title\n\n", "**{0}: a title**\n"])
+    def test_a_finding_that_its_heading_alone_names_gets_its_test(self, head):
+        """2026-12-28: such a finding was read by no reader, and its test went to the one above it
+        (experimental_notes/evidence/the_cells_2026-12-28/heads_read_again.py)."""
+        reply = _section("F001") + _section("F002", "assert B2", head=head)
+        assert _given(reply) == {"F001": "", "F002": "assert B2"}
+
     @pytest.mark.parametrize("last", ["FINDING_ID id={0}", "FALSIFICATION id={0}_RECAL"])
     def test_a_finding_written_in_field_envelopes_gets_its_test(self, last):
         """The form of the newest runs. An id with an addition is still the same finding."""

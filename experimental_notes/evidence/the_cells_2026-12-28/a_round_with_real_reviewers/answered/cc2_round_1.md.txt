@@ -1,0 +1,117 @@
+**I file no new findings in this round.** I recalculated or re-read all 12 registered findings, and they hold. I challenge none. Each concerns a different point of the document, so there is nothing to merge. C0003 gets an addition, because putting the source back is not a complete repair.
+
+No entry is open, and the registry does not show me the proposed repair texts. Each verdict therefore names every value a complete repair has to change. I applied those 12 repairs together to a copy in memory, and no wrong or outdated number was left. Leaving out any one of them brought the fault back in exactly that point. For TP-07, TP-18 and TP-22, which contain no result to recalculate, the script only checks that the faulty sentence is gone.
+
+## Verdicts
+
+<<<CDSFL_FIELD field=VERDICT id=C0001>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0001>>>
+TP-16: 4.70 MΩ × 2.20 µF = 10.3 s, not 10.3 ms. To change: the unit of the time constant. The sentence on 5 time constants stays true, but they now last 52 s.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0002>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0002>>>
+TP-26: chi-square 12.49 is above the 5 % limit of 11.07, and p = 0.029 is below 0.05, so a constant rate is rejected. To change: the last sentence only. Consequence: the 6 runs scatter 1.58 times as much as √N allows. If the gain causes this, the √N uncertainties in TP-25 are too small. The conclusion of TP-27 still holds, because extra scatter only lowers its z.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0003>>>EXTEND<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0003>>>
+TP-22: the finding holds. New: leaving the source in place for the reference run is not enough. The background must also be subtracted from both runs. With the document's values, and the window fraction corrected as in C0008, 1243 photons per second reach the window without the wall and 2.4 with it. The background in TP-25 is 4.2 counts per second. Even if every photon were counted, the ratio without subtraction would be 0.0053, which is 2.7 times the transmission of 0.00193 in TP-21. At a detection efficiency of 20 % it would be 9.6 times. This assumes that TP-25 gives the background of the same detector.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0004>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0004>>>
+TP-18: the text names 2 causes that trip the interlock. A trip shows that at least 1 of them occurred, not which one. To change: the last sentence, which must name both causes or cite a pressure reading from 14 May.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0005>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0005>>>
+TP-09: the ideal coefficient of performance of a cooler is T_c/(T_h − T_c) = 77.4/217.6 = 0.356, which means 3.60/0.356 = 10.1 W. To change: the formula, 0.738 and 4.88 W.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0006>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0006>>>
+TP-07: the foil layers work as radiation shields. With no gas at all, 20 ideal shields cut the radiated heat to 1/21, while residual gas adds heat by conduction. To change: the sentence with "because residual gas is trapped". The first and last sentences are right.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0007>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0007>>>
+TP-04: √(96.0 N / 0.00310 kg/m) = 176 m/s, and 176/(2 × 0.850 m) = 104 Hz. To change: 5.56 m/s and 3.27 Hz.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0008>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0008>>>
+TP-20: 25.0/(4π × 20.0²) = 0.00497, and 2.50 × 10^5 × 0.00497 = 1.24 × 10^3 per second. To change: 0.00621 and 1.55 × 10^3.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0009>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0009>>>
+TP-23: the CODATA rest energy of the muon is 105.66 MeV. At 1.00 GeV/c this gives a Lorentz factor of 9.52 and a speed of 0.9945 c. To change: 139.6 MeV, 7.23 and 0.9904 c. The flight time of 10.1 ns stays.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0010>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0010>>>
+TP-28: 2.365 × 0.278/√8 = 0.23 ns. To change: ± 0.66 ns becomes ± 0.23 ns. The mean, the standard deviation and t are right.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0011>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0011>>>
+TP-02: 9.801 × √((0.0010/0.9940)² + (2 × 0.0020/2.0010)²) = 0.022 m/s². To change: 0.014 m/s². The value of g is right.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0012>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0012>>>
+TP-12: 1200 × 22.0 = 26,400 lines, so the resolving power is 26,400 and the smallest separation is 405/26,400 = 0.0153 nm. To change: 24,600 in both places, and 0.0165 nm.
+<<<CDSFL_FIELD_END>>>
+
+## Why I file nothing new
+
+These 16 points have no entry: TP-01, 03, 05, 06, 08, 10, 11, 13, 14, 15, 17, 19, 21, 24, 25 and 27. I checked them in 4 ways:
+
+- **Results:** every stated result follows from its inputs to the last digit given. For the 14 points with physical units, a second calculation that carries the units along agrees. For TP-27 an exact binomial test gives p = 0.073, which supports "not significant".
+- **Input values:** these agree with outside sources.
+  - NIST data give 1.251 cm⁻¹ for lead at this line, against 1.25 in the text.
+  - The IAEA lists the line at 661.657 keV and 85.1 %, with a half-life of 30.08 years.
+  - The muon mean life of 2.197 µs follows from CODATA constants.
+  - The fibreglass value of 0.450 W/(m·K) lies between NIST's averages for the 2 fibre directions, 0.43 and 0.64.
+- **Reasoning:** I read every inference and cross-reference. The conclusion of TP-17 is valid, and the shielding argument in TP-15 matches the Photonis guide.
+- **Neglected effects:** heat conduction by residual gas adds at most 0.006 W to the 3.60 W of TP-06.
+
+To see whether my script could have found a fault, I planted 300 single-number errors in these 16 points, one at a time, in the copy. It caught 274. The other 26 sit in printed formulas, in the name 137Cs, in words such as "2-sided", and in the measured 7 % of TP-17. I checked those by reading. This test covers numbers only; for reasoning and mechanisms the result rests on my reading and the sources.
+
+## Schema feedback: R_k of CC2_F002, CC2_F003, CC2_F004 and CC2_F006
+
+My round 0 inputs are not shown to me, so I cannot trace the difference of 0.01. I recalculated all 4 from this round's inputs, and these values replace 0.26:
+
+- **CC2_F002 (C0002) and CC2_F003 (C0003):** R_old=0.50, η=1.00, d=0.80, p=0.80, S_k=1.00, ν_b=0.05, ν_f=0.15
+  - q = 1.00×0.80×0.80 = 0.640
+  - R_det = 0.50×(1 − 0.640)/(1 − 0.640×0.50) = 0.2647
+  - R_base = 1.00×0.2647 = 0.2647
+  - ν_eff = 0.050
+  - R_k = 0.2647×(1 − 0.05) + 0.05 = 0.301
+- **CC2_F004 (C0004) and CC2_F006 (C0006):** the same inputs except d=0.75
+  - q = 1.00×0.75×0.80 = 0.600
+  - R_det = 0.50×(1 − 0.600)/(1 − 0.600×0.50) = 0.2857
+  - R_base = 1.00×0.2857 = 0.2857
+  - ν_eff = 0.050
+  - R_k = 0.2857×(1 − 0.05) + 0.05 = 0.321
+
+The inputs come from these places:
+- **η** is the panel's measured novelty rate for round 0 (12 of 12).
+- **d** comes from separate checks of each fault. For TP-26 and TP-22, 3 of 3 caught it, which I count cautiously as 4/5. For TP-18 and TP-07, 2 of 2 caught it, counted as 3/4.
+- **S_k** is 1.00 because all these checks fell silent on the corrected copy.
+- **p, ν_b and ν_f** are my own estimates.
+
+## Convergence
+
+I declare the search converged. This round brought no new fault, no entry is open, and I cannot name a specific place where a critical fault could still hide. This does not clear the document for use: all 12 faults are still in the file, and 6 of them (C0001 to C0006) are critical.
+
+## Sources
+
+I opened the first 3; the last 2 I saw only as search results.
+
+- [NIST: mass attenuation of lead](https://pml.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z82.html)
+- [IAEA: decay data for 137Cs](https://nds.iaea.org/relnsd/v1/data?fields=decay_rads&nuclides=137cs&rad_types=g)
+- [NIST: G-10 CR fibreglass at low temperature](https://trc.nist.gov/cryogenics/materials/G-10%20CR%20Fiberglass%20Epoxy/G10CRFiberglassEpoxy_rev.htm)
+- [Photonis: photomultiplier basics](https://psec.uchicago.edu/library/photomultipliers/Photonis_PMT_basics.pdf)
+- [Cryostat Design, CERN-2014-005](https://arxiv.org/pdf/1501.07154)

@@ -29,11 +29,12 @@ from __future__ import annotations
 
 import glob
 import json
+import math
 import re
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 REPO = Path(__file__).resolve().parents[1]
 RUNNER = REPO / "bench" / "reference_runner_v3.py"
@@ -51,10 +52,10 @@ def load_shipped_namespace() -> dict:
     """
     lines = RUNNER.read_text().splitlines(keepends=True)
     start = next(i for i, ln in enumerate(lines)
-                 if "_RK_RE_R_OLD = re.compile" in ln)
+                 if ln.startswith("def _rk_label("))     # the reader's first line since 2026-12-29
     end = next(i for i, ln in enumerate(lines)
                if ln.startswith("def validate_round_rk"))
-    ns = {"re": re, "Tuple": Tuple, "Optional": Optional, "List": List}
+    ns = {"re": re, "math": math, "Tuple": Tuple, "Optional": Optional, "List": List, "Dict": Dict}
     exec("".join(lines[start:end]), ns)
     return ns
 

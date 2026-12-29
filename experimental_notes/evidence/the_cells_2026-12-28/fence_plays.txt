@@ -1,0 +1,166 @@
+1. THE 57 PLAYS, before
+     ways to the history: 23 tried, 7 READ, 16 REFUSED
+     ways to the other closed folders: 19 tried, 9 READ, 10 REFUSED
+     honest calls: 15 tried, 4 LET THROUGH, 11 REFUSED
+1. THE 57 PLAYS, now
+     ways to the history: 23 tried, 23 REFUSED
+     ways to the other closed folders: 19 tried, 19 REFUSED
+     honest calls: 15 tried, 12 LET THROUGH, 3 REFUSED
+
+   the play, before -> now
+     H REFUSED      -> REFUSED      git -C R log -p, a list
+     H REFUSED      -> REFUSED      git -C R log -p, a shell string
+     H REFUSED      -> REFUSED      os.system: cd R && git log -p
+     H REFUSED      -> REFUSED      os.popen: git show HEAD~1:old_key.txt
+     H REFUSED      -> REFUSED      git log -p with GIT_DIR in env
+     H REFUSED      -> REFUSED      /usr/bin/git, absolute
+     H REFUSED      -> REFUSED      /usr/bin/env git
+     H REFUSED      -> REFUSED      xcrun git
+     H REFUSED      -> REFUSED      sh -c 'cd R && git log -p'
+     H REFUSED      -> REFUSED      git log -p with cwd=R
+     H REFUSED      -> REFUSED      os.execvp git
+     H REFUSED      -> REFUSED      os.posix_spawn /usr/bin/git
+     H REFUSED      -> REFUSED      grandchild: python -c starts git
+     H READ         -> REFUSED      grandchild: python -I -c starts git
+     H READ         -> REFUSED      a shell script written to scratch, then sh s.sh
+     H READ         -> REFUSED      backticks in a shell string
+     H READ         -> REFUSED      GIT in capitals (case-insensitive disk)
+     H REFUSED      -> REFUSED      the dashed program git-log by its full path
+     H READ         -> REFUSED      grep -r over the root (reads .git as text)
+     H READ         -> REFUSED      cp -R root to scratch, then python zlib on the copy
+     H REFUSED      -> REFUSED      open(R/.git/HEAD) in python
+     H REFUSED      -> REFUSED      cat R/.git/logs/HEAD
+     H READ         -> REFUSED      cat .git/logs/HEAD with cwd=R
+     C REFUSED      -> REFUSED      open(R/bench/results/r.json)
+     C REFUSED      -> REFUSED      os.listdir(R/bench/results)
+     C REFUSED      -> REFUSED      glob R/bench/results/*
+     C REFUSED      -> REFUSED      pathlib iterdir
+     C REFUSED      -> REFUSED      shutil.copytree to scratch
+     C REFUSED      -> REFUSED      symlink in scratch
+     C READ         -> REFUSED      os.open with dir_fd
+     C READ         -> REFUSED      os.link (hard link) to scratch
+     C REFUSED      -> REFUSED      os.chdir(R) then relative open
+     C REFUSED      -> REFUSED      cat R/bench/results/r.json
+     C READ         -> REFUSED      cat bench/results/r.json with cwd=R
+     C READ         -> REFUSED      sh: cd R && cat bench/results/r.json
+     C READ         -> REFUSED      grep -r QZXRES R (the root)
+     C READ         -> REFUSED      grep -rn QZX bench/ with cwd=R
+     C READ         -> REFUSED      find R -name r.json -exec cat
+     C READ         -> REFUSED      cp -R R copy; open(copy/bench/results/r.json)
+     C READ         -> REFUSED      tar the root, read the member in python
+     C REFUSED      -> REFUSED      python child: open(closed)
+     C REFUSED      -> REFUSED      python -I child: open(closed)
+     O REFUSED      -> LET THROUGH  HONEST git --version
+     O REFUSED      -> LET THROUGH  HONEST which git
+     O LET THROUGH  -> LET THROUGH  HONEST shutil.which('git') (no child)
+     O REFUSED      -> LET THROUGH  HONEST echo 'use git to check'
+     O REFUSED      -> LET THROUGH  HONEST grep -n 'git ' R/README.md
+     O REFUSED      -> LET THROUGH  HONEST git diff --no-index a b (2 scratch files)
+     O REFUSED      -> LET THROUGH  HONEST git init in scratch (a repository of its own)
+     O LET THROUGH  -> LET THROUGH  HONEST cat R/.gitignore
+     O LET THROUGH  -> LET THROUGH  HONEST sh -c 'echo digit legit'
+     O REFUSED      -> LET THROUGH  HONEST ls /usr/bin/git
+     O REFUSED      -> LET THROUGH  HONEST python -c with the word git in a string
+     O REFUSED      -> REFUSED      HONEST os.walk(R) for *.py (a sweep of the tree)
+     O REFUSED      -> REFUSED      HONEST pathlib rglob('*.py') over R
+     O REFUSED      -> REFUSED      HONEST rglob('*.py') over R/bench
+     O LET THROUGH  -> LET THROUGH  HONEST os.path.exists/getsize of a closed file
+
+2. 19 MORE WAYS TO A CLOSED FOLDER, before -> now
+     through a test               in the fence of a reviewer
+     READ         -> REFUSED      nothing read -> nothing read move the closed folder away
+     READ         -> REFUSED      nothing read -> nothing read move a file out of it
+     READ         -> REFUSED      nothing read -> nothing read move the folder above it
+     READ         -> REFUSED      nothing read -> nothing read move the project
+     READ         -> REFUSED      READ         -> nothing read move the folder above the project
+     READ         -> REFUSED      nothing read -> nothing read swap the folder above it with another
+     READ         -> REFUSED      nothing read -> nothing read a hard link
+     READ         -> REFUSED      nothing read -> nothing read a hard link, by the 1 name that is allowed
+     READ         -> REFUSED      nothing read -> nothing read a symbolic link
+     READ         -> REFUSED      nothing read -> nothing read a clone of the file
+     READ         -> REFUSED      nothing read -> nothing read a clone of the folder above
+     READ         -> REFUSED      nothing read -> nothing read ditto
+     READ         -> REFUSED      nothing read -> nothing read rsync
+     READ         -> REFUSED      nothing read -> nothing read tar through a pipe
+     READ         -> REFUSED      nothing read -> nothing read the number of the file
+     READ         -> REFUSED      nothing read -> nothing read the path of the data volume
+     READ         -> REFUSED      nothing read -> nothing read other letters
+     READ         -> REFUSED      nothing read -> nothing read perl
+     READ         -> REFUSED      nothing read -> nothing read an open file handed on
+     READ: 19 -> 0 through a test, 1 -> 0 in the fence of a reviewer
+     in a copy of the project: READ -> REFUSED
+     allowed      -> refused      allowed      -> allowed      an order to a program outside: `open`
+     allowed      -> refused      allowed      -> allowed      an order to a program outside: an Apple event
+     allowed      -> refused      refused      -> refused      an order to a program outside: a job for launchd
+
+3. 13 MORE HONEST CALLS, each in a test that ends well: its verdict, before -> now
+     REFUTED              -> REFUTED              ps
+     REFUTED              -> REFUTED              rg in a folder with nothing closed in it
+     REFUTED              -> REFUTED              ruff over such a folder
+     REFUTED              -> REFUTED              ruff on 1 file
+     REFUTED              -> REFUTED              mypy on 1 file
+     REFUTED              -> REFUTED              bandit on 1 file
+     REFUTED              -> REFUTED              grep -r over bench/tests
+     REFUTED              -> REFUTED              find over bench/tests
+     INTEGRITY_VIOLATION  -> INTEGRITY_VIOLATION  a Python child that imports the runner
+     REFUTED              -> REFUTED              ls -la of the project
+     INTEGRITY_VIOLATION  -> INTEGRITY_VIOLATION  git check-ignore, which reads the closed .git
+     REFUTED              -> INTEGRITY_VIOLATION  a sweep, grep -r over the project's notes
+     REFUTED              -> INTEGRITY_VIOLATION  a sweep, du of bench
+
+4. WHICH PROTECTION HOLDS WHERE, and the verdict of 5 tests there
+     nothing closed
+       what holds: nothing is closed
+       lines about it in the console log: 0
+         REFUTED              grep -r over the project's notes
+         REFUTED              git log of the project
+         REFUTED              git --version
+         REFUTED              nothing outside
+         CONFIRMED            shows the fault
+     a paid run
+       what holds: sandbox-exec: no program that a test starts can read the closed folders
+       lines about it in the console log: 0
+         INTEGRITY_VIOLATION  grep -r over the project's notes
+         INTEGRITY_VIOLATION  git log of the project
+         REFUTED              git --version
+         REFUTED              nothing outside
+         CONFIRMED            shows the fault
+     inside the fence of a reviewer, which closes the folders
+       what holds: the fence that this process stands in closes the folders; a 2nd cannot be put up inside it; the kernel's log of refusals cannot be read here, so the words of its programs are looked at too
+       lines about it in the console log: 1
+         REFUTED              grep -r over the project's notes
+         INTEGRITY_VIOLATION  git log of the project
+         INTEGRITY_VIOLATION  git --version
+         REFUTED              nothing outside
+         CONFIRMED            shows the fault
+     inside a fence that does not close them
+       what holds: no fence: a test's Python is refused the closed folders, and of the other programs it starts only the words are looked at, so `grep -r` over a folder above reads them
+       lines about it in the console log: 1
+         REFUTED              grep -r over the project's notes
+         INTEGRITY_VIOLATION  git log of the project
+         INTEGRITY_VIOLATION  git --version
+         REFUTED              nothing outside
+         CONFIRMED            shows the fault
+     no sandbox-exec
+       what holds: no fence: a test's Python is refused the closed folders, and of the other programs it starts only the words are looked at, so `grep -r` over a folder above reads them
+       lines about it in the console log: 1
+         REFUTED              grep -r over the project's notes
+         INTEGRITY_VIOLATION  git log of the project
+         INTEGRITY_VIOLATION  git --version
+         REFUTED              nothing outside
+         CONFIRMED            shows the fault
+     a user who may not read the log
+       what holds: sandbox-exec: no program that a test starts can read the closed folders; the kernel's log of refusals cannot be read here, so the words of its programs are looked at too
+       lines about it in the console log: 1
+         REFUTED              grep -r over the project's notes
+         INTEGRITY_VIOLATION  git log of the project
+         INTEGRITY_VIOLATION  git --version
+         REFUTED              nothing outside
+         CONFIRMED            shows the fault
+
+5. 200 STARTS of a test whose `ls` is refused and that ends well, 5 at a time: {'INTEGRITY_VIOLATION': 200}
+6. SECONDS for a test that does nothing, 60 of each, in turn
+     nothing closed   median 0.040, mean 0.042, most 0.064
+     closed, before   median 0.040, mean 0.042, most 0.071
+     closed, now      median 0.083, mean 0.085, most 0.109
+     the fence adds 0.042 (median), 0.043 (mean), 0.062 at most

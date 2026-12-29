@@ -15,6 +15,10 @@ Deliberately NOT a rejection of the finding. A defect reported without a proof m
 still be a real defect; what it may not do is carry an unrecomputable severity that
 moves a gate. So the finding stays, keeps blocking at its claimed severity, and the
 model is asked for the arithmetic, without which only its own test can settle it.
+
+THE WORDS SENT SPEAK OF R_k SINCE 2026-12-29, the risk that remains (the CORROBORATION block). They asked for a "SEVERITY
+PROOF", and the runs with a severity scale ask for that as well: the 2 lines that a finding's test prints
+(`reference_runner_v3._severity_lines`). A reviewer that had printed them was told that its severity was not proven.
 """
 from __future__ import annotations
 
@@ -25,8 +29,8 @@ ProofRequest = Tuple[str, str, Optional[float], Optional[float]]
 
 _EXPLAIN = {
     "FAIL": ("your stated parameters do not reproduce your stated R_k"),
-    "SKIP": ("no recomputable CORROBORATION block was found -- the parameters "
-             "were absent, or the working stated a formula but never its result"),
+    "SKIP": ("no recomputable CORROBORATION block was found -- 1 or more of the "
+             "parameters is absent, or a formula is stated and never its result"),
     "ABSENT": ("no CORROBORATION block was recorded for this finding at all"),
 }
 
@@ -36,7 +40,7 @@ def build_proof_requests(
     max_entries: int = 10,
     max_chars: int = 2200,
 ) -> str:
-    """Build the next round's severity-proof request section.
+    """Build the next round's request for the arithmetic of R_k.
 
     Returns the empty string when nothing needs a proof, so the caller can inject
     it unconditionally.
@@ -45,11 +49,12 @@ def build_proof_requests(
         return ""
 
     lines = [
-        "SEVERITY PROOF REQUIRED — these findings cannot be acted on as scored",
+        "THE ARITHMETIC OF R_k IS MISSING, OR DOES NOT REPRODUCE, in the findings below",
         "",
-        "A severity that cannot be recomputed from its own stated inputs is an",
-        "assertion, not a measurement, and this system does not decide anything by",
-        "assertion. Each finding below is RETAINED and still counts at the severity",
+        "R_k is the risk that remains, worked out in a finding's CORROBORATION block. An",
+        "R_k that cannot be recomputed from its own stated inputs is an assertion, not a",
+        "measurement, and this system does not decide anything by assertion. This is not",
+        "about the severity: each finding below is RETAINED and still counts at the one",
         "you gave it. Until the arithmetic reproduces, only its own test can settle it.",
         "",
         "Re-emit a CORROBORATION block for each, stating every value you used:",
@@ -75,7 +80,7 @@ def build_proof_requests(
         shown += 1
     remaining = len(requests) - shown
     if remaining > 0:
-        lines.append(f"  ... and {remaining} further finding(s) awaiting a severity proof.")
+        lines.append(f"  ... and {remaining} further finding(s) awaiting this arithmetic.")
 
     out = "\n".join(lines)
     if len(out) > max_chars:

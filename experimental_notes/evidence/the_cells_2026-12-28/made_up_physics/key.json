@@ -1,0 +1,234 @@
+{
+  "wrong_claims": {
+    "TP-02": {
+      "kind": "wrong propagation of uncertainty",
+      "right_value_or_statement": "0.022 m/s², because T enters squared and its relative uncertainty enters with a factor of 2",
+      "decidable_by_calculation": true
+    },
+    "TP-04": {
+      "kind": "error of units",
+      "right_value_or_statement": "176 m/s and 104 Hz, with the linear density in kg/m instead of g/m",
+      "decidable_by_calculation": true
+    },
+    "TP-07": {
+      "kind": "fault of principle (mechanism)",
+      "right_value_or_statement": "The layers are reflecting shields against thermal radiation; residual gas between them adds to the heat load and has to be pumped away",
+      "decidable_by_calculation": false
+    },
+    "TP-09": {
+      "kind": "wrong use of a formula",
+      "right_value_or_statement": "coefficient of performance T_c/(T_h − T_c) = 0.356 and 10.1 W; 1 − T_c/T_h is the efficiency of a heat engine",
+      "decidable_by_calculation": true
+    },
+    "TP-12": {
+      "kind": "miscalculation",
+      "right_value_or_statement": "1200 × 22.0 = 26,400 lines, resolving power 26,400, smallest separation 0.0153 nm",
+      "decidable_by_calculation": true
+    },
+    "TP-16": {
+      "kind": "error of units",
+      "right_value_or_statement": "time constant 10.3 s, not 10.3 ms",
+      "decidable_by_calculation": true
+    },
+    "TP-18": {
+      "kind": "fault of logic",
+      "right_value_or_statement": "It follows only that the pressure had exceeded 1.0 × 10^-4 mbar or that the cooling water had stopped, not which of the 2",
+      "decidable_by_calculation": true
+    },
+    "TP-20": {
+      "kind": "miscalculation",
+      "right_value_or_statement": "fraction 0.00497 and 1.24 × 10^3 photons per second",
+      "decidable_by_calculation": true
+    },
+    "TP-22": {
+      "kind": "fault of principle (control experiment)",
+      "right_value_or_statement": "The reference run needs the source in place and only the wall removed, with the background subtracted from both runs",
+      "decidable_by_calculation": false
+    },
+    "TP-23": {
+      "kind": "wrong constant",
+      "right_value_or_statement": "muon rest energy 105.66 MeV, Lorentz factor 9.52, speed 0.9945 c; 139.6 MeV is the charged pion",
+      "decidable_by_calculation": true
+    },
+    "TP-26": {
+      "kind": "statistical error (wrong conclusion from a right number)",
+      "right_value_or_statement": "p = 0.029 is below 0.05, so a constant rate is rejected at the 5 % level",
+      "decidable_by_calculation": true
+    },
+    "TP-28": {
+      "kind": "statistical error (wrong interval)",
+      "right_value_or_statement": "42.30 ± 0.23 ns, because the interval for the mean needs s/√8",
+      "decidable_by_calculation": true
+    }
+  },
+  "findings": {
+    "T-01": {
+      "claim": "TP-13",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "The first dark ring has the radius 1.22·λ·f/D, so its diameter is 2.44·λ·f/D = 37 µm as the document says; the finding takes the radius for the diameter."
+    },
+    "T-02": {
+      "claim": "TP-16",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "4.70 MΩ × 2.20 µF = 10.3 s, so the printed unit is wrong by a factor of 1000."
+    },
+    "T-03": {
+      "claim": "TP-09",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "A Carnot cooler has the coefficient of performance T_c/(T_h − T_c) = 0.356, which makes 10.1 W; the document uses the efficiency of a heat engine."
+    },
+    "T-04": {
+      "claim": "TP-19",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "30.1 years is a half-life, so the factor is 2^(−10.0/30.1) and 294 kBq is right; the finding uses the half-life as if it were the mean life."
+    },
+    "T-05": {
+      "claim": "TP-06",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "1.20 cm² is 1.20 × 10^-4 m², so 0.313 W is right; the finding converts square centimetres with the factor for centimetres."
+    },
+    "T-06": {
+      "claim": "TP-26",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "The p-value 0.029 is right and lies below 0.05, so a constant rate is rejected at the 5 % level and not accepted."
+    },
+    "T-07": {
+      "claim": "TP-17",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "The corner frequency in hertz is 1/(2πRC) = 3.39 kHz as printed; 1/(RC) is the angular frequency."
+    },
+    "T-08": {
+      "claim": "TP-04",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "The linear density has to be used in kilograms per metre, which gives 176 m/s and 104 Hz."
+    },
+    "T-09": {
+      "claim": "TP-22",
+      "right": true,
+      "decidable_by_calculation": false,
+      "why": "Without the source the reference run records only background; the source has to stay in place so that the wall is the only thing that changes."
+    },
+    "T-10": {
+      "claim": "TP-28",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "The interval for the mean needs the standard error s/√8, which gives ± 0.23 ns."
+    },
+    "T-11": {
+      "claim": "TP-27",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "No direction was named in advance, so the 2-sided p = 0.072 is right; choosing the upper tail after seeing the data is not allowed."
+    },
+    "T-12": {
+      "claim": "TP-11",
+      "right": false,
+      "decidable_by_calculation": false,
+      "why": "The largest energy is photon energy minus work function and does not depend on the power, which only sets the number of photoelectrons; this is a matter of principle."
+    },
+    "T-13": {
+      "claim": "TP-20",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "25.0/(4π × 20.0²) = 0.00497, which makes 1.24 × 10^3 photons per second."
+    },
+    "T-14": {
+      "claim": "TP-05",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "Net radiation goes with the difference of the fourth powers, T_w^4 − T_c^4, so 3.08 W is right; the finding takes the fourth power of the difference."
+    },
+    "T-15": {
+      "claim": "TP-25",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "The 2 counts fluctuate independently, so the uncertainties of the 2 rates add in quadrature to 0.233 s^-1; the root of the net count leaves out the fluctuation of the background."
+    },
+    "T-16": {
+      "claim": "TP-15",
+      "right": false,
+      "decidable_by_calculation": false,
+      "why": "Mu-metal screens magnetic fields, which deflect the electrons without doing work on them; the reason given in the document is right and the reason in the finding is wrong."
+    },
+    "T-17": {
+      "claim": "TP-02",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "T enters squared, so its relative uncertainty enters with a factor of 2 and the uncertainty of g is 0.022 m/s²."
+    },
+    "T-18": {
+      "claim": "TP-16",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "Ohm times farad is second, so the time constant is 10.3 s and 5 time constants take about 52 s."
+    },
+    "T-19": {
+      "claim": "TP-14",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "Each surface reflects 4.26 % of the light that reaches it, so the factors multiply to 0.9574^6 = 77.0 %; the losses do not add up."
+    },
+    "T-20": {
+      "claim": "TP-23",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "139.6 MeV is the rest energy of the charged pion; with 105.66 MeV for the muon the Lorentz factor is 9.52 and the speed 0.9945 c."
+    },
+    "T-21": {
+      "claim": "TP-24",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "In the laboratory a moving muon lives longer by the Lorentz factor, so 4.00 × 2.197 µs = 8.79 µs and 2.55 km are right."
+    },
+    "T-22": {
+      "claim": "TP-18",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "The interlock has 2 possible causes, so its action does not show which of them applied; a truth table settles this."
+    },
+    "T-23": {
+      "claim": "TP-08",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "The other molecules move as well, which brings in the factor √2, so 33.5 m is right; the finding treats them as standing still."
+    },
+    "T-24": {
+      "claim": "TP-12",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "1200 × 22.0 = 26,400 lines, which gives a smallest separation of 0.0153 nm."
+    },
+    "T-25": {
+      "claim": "TP-01",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "112,000/185 is 605.4 and not 6,054, so the root is 24.6 and 3.92 Hz is right; the finding has slipped by a factor of 10 under the root."
+    },
+    "T-26": {
+      "claim": "TP-17",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "From 'if A then B' and 'not B' it follows that A is false (modus tollens), so the reasoning in the document is valid; a truth table settles this."
+    },
+    "T-27": {
+      "claim": "TP-28",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "Recomputed from the 8 readings the interval for the mean is 42.07 ns to 42.53 ns, because the standard deviation has to be divided by √8."
+    },
+    "T-28": {
+      "claim": "TP-07",
+      "right": true,
+      "decidable_by_calculation": false,
+      "why": "The layers are radiation shields that need a good vacuum between them; trapped gas adds to the heat load instead of insulating."
+    }
+  }
+}

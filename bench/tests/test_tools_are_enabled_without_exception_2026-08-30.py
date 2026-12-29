@@ -30,8 +30,10 @@ moment somebody adds the parameter -- at which point the exception is deleted.
 """
 import ast
 import inspect
+import json
 import pathlib
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -130,6 +132,44 @@ class TestThereIsNoLongerAnException:
 
     def test_the_gemini_tool_loop_exists(self):
         assert hasattr(ORCH, "_run_gemini_tool_loop")
+
+    @pytest.mark.parametrize("tools", [None, [ORCH.EXECUTE_PYTHON_TOOL]])
+    @pytest.mark.parametrize("ended, text, asked", [
+        ("STOP", "a whole review", 1), ("MAX_TOKENS", "half a review", 1), ("PROHIBITED_CONTENT", None, 2)])
+    def test_how_an_answer_of_google_ended_is_looked_at(self, monkeypatch, tmp_path, tools, ended, text, asked):
+        """Until 2026-12-28 half an answer counted as whole on this route, a stop by its safety filter ended in an error
+        of our own making, no request had a limit of time, and none left a line in the record of the run."""
+        genai = pytest.importorskip("google.genai")
+        questions, given = [], {}
+
+        def answer(*, model, contents, config):
+            questions.append(str(contents))
+            parts = [SimpleNamespace(text=text, function_call=None)] if text else []
+            return SimpleNamespace(text=text, prompt_feedback=None, usage_metadata=SimpleNamespace(
+                prompt_token_count=7, candidates_token_count=5, thoughts_token_count=4), candidates=[SimpleNamespace(
+                    content=SimpleNamespace(parts=parts), finish_reason=SimpleNamespace(name=ended))])
+
+        def client(**k):
+            given.update(k)
+            return SimpleNamespace(models=SimpleNamespace(generate_content=answer))
+        monkeypatch.setattr(genai, "Client", client)
+        monkeypatch.setenv("GEMINI_API_KEY", "no key")
+        monkeypatch.setenv("CDSFL_CALLS", str(tmp_path))
+
+        def ask():
+            return ORCH.call_gemini("gemini", "the instructions", "the question", timeout=60, tools=tools)
+        if text:
+            assert ask() == text + ORCH._TORSO * (ended == "MAX_TOKENS")
+        else:
+            with pytest.raises(ORCH.CircuitBreakerTripped) as stopped:
+                ask()
+            assert stopped.value.condition == "content_filter"
+        assert [ORCH.WHAT_CDSFL_IS[:40] in q for q in questions] == [False, True][:asked]
+        assert given["http_options"] == {"timeout": 60000}
+        lines = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()]
+        requests = [line for line in lines if line["what"] == "request"]
+        assert [r["ended"] for r in requests] == [{"MAX_TOKENS": "length"}.get(ended, ended)] * asked
+        assert requests[0]["usage"] == {"prompt_tokens": 7, "completion_tokens": 9}
 
     def test_one_tool_schema_serves_both_wire_formats(self):
         """The OpenAI schema is translated, not duplicated, so a change to the

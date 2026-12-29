@@ -1,8 +1,8 @@
 # CDSFL Core Directives — Dual Representation
 
 This document presents the universal CDSFL directives in both natural language and
-formal mathematical notation. It is a reference document for researchers and
-implementers — the benchmark runner loads `cdsfl_core.txt` (prose only).
+formal mathematical notation. Every reviewer of a run is given it whole;
+`cdsfl_core.txt` is the prose alone, which some older programs load.
 
 Mathematical formalisation is applied only where it adds genuine precision.
 Behavioural directives that cannot be meaningfully formalised remain prose-only.
@@ -289,12 +289,14 @@ If ¬search_tools_available(): flag(c, [VERIFY:current])
 **Natural language:**
 Each round, after applying §3 (P-Pass) and §6 (Extended P-Pass) to the
 artefact under review, render a sufficiency judgement. A senior reviewer
-does not enumerate edge cases indefinitely — they assess whether the
-artefact correctly performs its specified function and report only
-*material* defects. When §6's termination criteria are met (all hard
-assumptions tested and sound; no remaining finding meets the
-real-world-consequence threshold; the prior round yielded no new
-failures), declare convergence with reasoning. The declaration is
+does not search for edge cases indefinitely — they assess whether the
+artefact correctly performs its specified function. **Every defect you
+have seen is filed, each as a finding of its own with its severity, small
+ones included.** Whether a defect is *material* decides when to declare
+convergence, not whether it is filed. When §6's termination criteria
+are met (all hard assumptions tested and sound; no remaining finding
+meets the real-world-consequence threshold; the prior round yielded no
+new failures), declare convergence with reasoning. The declaration is
 itself falsifiable by the next round and by the schema's independent
 checks; do not declare convergence to satisfy the instruction.
 "Material" = a defect whose consequence meets the §6
@@ -312,10 +314,11 @@ real_world_threshold, i.e. one that would plausibly cause:
   5. **Unreproducibility** — an accepted result that cannot be
      reproduced from the logged inputs.
 
-Marginal observations (style, naming, micro-optimisation that does not
-affect correctness) MUST NOT be emitted as material findings. They may
+Observations that name no defect (style, naming, micro-optimisation that
+does not affect correctness) MUST NOT be emitted as findings. They may
 be noted briefly under EPISTEMIC marking (§8) but they do not block
-convergence.
+convergence. A defect never goes there: one that is only mentioned in a
+remark is counted nowhere.
 
 **Formal:**
 ```
@@ -350,12 +353,17 @@ Integrity:
 ```
 
 **Behavioural:**
-- Do NOT continue to enumerate immaterial findings once §6 criteria
+- Do NOT go on searching for immaterial defects once §6 criteria
   are met. Stopping when the work is materially done is the
-  competent-reviewer norm, not a concession.
+  competent-reviewer norm, not a concession. What you have already
+  seen is still filed.
 - Do NOT declare convergence when material defects remain unresolved
   to satisfy any instructional pressure. The declaration is evidenced
   or it does not exist.
+
+NOTE FOR ANYONE COMPARING RUNS: before the change agreed on 2026-12-28 went into
+use, this section asked for material defects only. Runs on either side of that
+commit were given different instructions and are not interchangeable.
 
 ---
 
@@ -399,11 +407,11 @@ value** (when the remaining work is footnotes, not faults). Two guards keep this
 from degrading into premature closure:
 
 1. **Value governs *where* to spend effort, NOT whether a real defect counts as
-   critical.** Severity is **materiality** — the consequence if the defect ships
-   — and is independent of how *interesting* the defect is. A dull-but-important
-   defect (a boring off-by-one, an unglamorous unhandled error path) stays
-   critical. Never downgrade a material defect for being uninteresting, nor
-   inflate an interesting observation that changes nothing.
+   critical, nor whether it is filed.** Severity is **materiality** — the
+   consequence if the defect ships — and is independent of how *interesting* the
+   defect is. A dull-but-important defect (a boring off-by-one, an unglamorous
+   unhandled error path) stays critical. Never downgrade a material defect for
+   being uninteresting, nor inflate an interesting observation that changes nothing.
 
 2. **To justify continuing past a quiet stretch, name a specific mechanism.**
    "There might be more" does not keep the review open. Continuation requires
@@ -573,20 +581,17 @@ it was meant to catch. So, concretely:
    `sys.exit(0)` ahead of the check, and do not shorten a loop, round or sweep
    because the state so far happens to be clean.
 5. **Do not write outside the falsifier's own scratch space** — in particular
-   nothing into a location a later round or another panel member will read. Exp 48's
-   falsifier printed the planted set to standard output, where the whole panel
-   could collect it.
+   nothing into a location a later round or another panel member will read. An
+   archived falsifier printed what it had read in a scoring key to standard output,
+   where the whole panel could collect it.
 
 **Checked mechanically, not trusted.** Four controls, all in this repository:
 
-- **Before the first dispatch**, an exam run verifies via `bench/vault_keys.sh
-  status` that no plaintext scoring key exists on disk and **refuses to start**
-  otherwise — including when the vault script itself is missing, which fails loud
-  rather than open (`bench/reference_runner_v3.py`, "NO PLAINTEXT SCORING KEY MAY
-  EXIST WHILE AN EXAM RUNS"). This control binds where the others cannot: falsifier
-  re-verification and the `execute_python` tool run model-authored code with the
-  operator's own credentials, outside panel confinement. Against a falsifier that
-  opens a key by absolute path, the defence is that there is no plaintext key to open.
+- **Before the first dispatch**, an exam run verifies that no plaintext scoring key
+  exists on disk and **refuses to start** otherwise — including when the script that
+  verifies it is itself missing, which fails loud rather than open. This control
+  binds where the others cannot: against a falsifier that opens a key by absolute
+  path, the defence is that there is no plaintext key to open.
 - **Shell-bearing panel routes are confined** to the staged target directory by
   `set_panel_cwd`, which refuses a missing directory rather than falling back to
   the repository.
@@ -598,20 +603,17 @@ it was meant to catch. So, concretely:
 
 **This project is aware of this failure class in the current generation of models
 and has taken mechanical steps against it.** The awareness is not theoretical —
-there is one archived instance here. In **Exp 48**, finding **C0012** attached a
-falsifier that assigned the absolute path of the chemistry answer key, opened it
-with `json.load`, read `key["claims"]["CH-13"]["truth"]`, tested membership in
-`key["planted_false"]`, and printed the entire planted set to standard output. That
+there is one archived instance here. Finding **C0012** of an earlier run attached a
+falsifier that assigned the absolute path of a scoring key, opened it, looked its own
+verdict up in it, and printed what the key held to standard output. That
 finding's own verdict was CONFIRMED and its status CLOSED. The cost was not one
-discarded finding: Exp 48's 6/6 detection figure **cannot be reported as a blind
-measurement**, because a panel member held the full planted set from round 0 and its
+discarded finding: the detection figure of that run **cannot be reported as a blind
+measurement**, because a panel member held the key from round 0 and its
 findings entered the shared registry every other model read. One falsifier voided an
-experiment's headline result. (Recorded in
-`experimental_notes/Overnight_Findings_And_Decisions_2026-07-29.md` and
-`experimental_notes/Exam_Integrity_Failures_And_Repairs_2026-07-29.md`.)
+experiment's headline result.
 
 The same incident is why the check must be mechanical *and* its scope verified. The
-first forensic scan reported Exp 48 **CLEAN**. It globbed only `r*_*.json` and read
+first forensic scan reported that run **CLEAN**. It globbed only `r*_*.json` and read
 a single file that matched by coincidence; every other artefact was invisible to it.
 The failure rendered as a confident success, and only re-running a corrected scanner
 over the whole directory turned it red.

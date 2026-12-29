@@ -62,13 +62,14 @@ class FakeMessage:
 
 
 class FakeChoice:
-    def __init__(self, message):
+    def __init__(self, message, ended=None):
         self.message = message
+        self.finish_reason = ended
 
 
 class FakeResponse:
-    def __init__(self, message):
-        self.choices = [FakeChoice(message)]
+    def __init__(self, message, ended=None):
+        self.choices = [FakeChoice(message, ended)]
 
 
 class FakeCompletions:
@@ -89,7 +90,9 @@ class FakeCompletions:
         if not self.script:
             return FakeResponse(FakeMessage(content="fallback"))
         item = self.script.pop(0)
-        return FakeResponse(item)
+        if isinstance(item, Exception):
+            raise item
+        return FakeResponse(*item) if isinstance(item, tuple) else FakeResponse(item)
 
 
 class FakeClient:
@@ -230,3 +233,33 @@ def test_default_callers_still_send_zero(monkeypatch):
     )
     temps = [c.get("temperature") for c in client.chat.completions.calls]
     assert temps and all(t == 0.0 for t in temps), f"default seat drifted: {temps}"
+
+
+# ============================================== an answer that breaks off, 2026-12-28
+
+CUT, LONGER = ("half a review", "length"), ("half a review, and a little more of it", "length")
+
+
+@pytest.mark.parametrize("second, kept", [
+    (("the whole review", "stop"), "the whole review"),
+    (LONGER, LONGER[0]), (("half", "length"), CUT[0]),               # both break off: the longer one stays
+    (RuntimeError("the service is down"), CUT[0]), ((None, "stop"), CUT[0])])
+def test_an_answer_that_broke_off_is_asked_for_once_more_in_full(second, kept):
+    """The founder, 2026-10-17: "where a genuinely truncated response was detected, that our models should be instructed
+    to try solving the problem again and to complete their work in full". Until 2026-12-28 no run looked at it.
+    What stays although it is not whole says so at its end."""
+    import bench.experiment_11_orchestrator as orch
+    script = [item if isinstance(item, Exception) else (FakeMessage(content=item[0]), item[1]) for item in (CUT, second)]
+    client = FakeClient([*script, FakeMessage(content="never asked for")])
+    got = orch._run_openai_tool_loop(client, "m", [{"role": "user", "content": "q"}], [{"type": "function"}],
+                                     lambda *a: "", max_tokens=1000)
+    first, again = client.chat.completions.calls
+    assert got == kept + ("" if kept == "the whole review" else orch._TORSO)
+    assert again["max_tokens"] == 65536 and "tools" not in again
+    assert [m["content"] for m in again["messages"]] == ["q", CUT[0], orch._BROKE_OFF]
+
+
+@pytest.mark.parametrize("words", ["No new findings.", "NO FINDINGS", "**NO NEW FINDINGS**"])
+def test_a_short_answer_that_has_nothing_to_report_counts(words):
+    from bench.experiment_11_orchestrator import verdict_is_substantive
+    assert verdict_is_substantive(words) is None and verdict_is_substantive("I will look at it.") is not None

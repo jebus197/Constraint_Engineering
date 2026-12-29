@@ -1,0 +1,329 @@
+What the rehearsal of 29 December 2026 showed. All 3 paid runs were played whole, from the chain to the scoring,
+with stand-ins for every reviewer and for every service. No key was loaded, nothing was paid, and no address but a
+service on the same machine was asked for. Made by: play.py COPY_OF_THE_PROJECT OUT, look.py OUT, score.py OUT 53 50 51.
+
+PLANTED, AND SURVIVED: an answer that broke off, a stream that died, a stop by a safety filter, a reviewer without
+credit, a used-up allowance (all in leg 53), and a kill in the middle of round 2 (leg 50). Each leg CONVERGED after 6
+rounds. The meter names the same price as the service, leg by leg.
+
+THE SCORE IS WHAT WAS PLANTED: 8 of the 12 wrong claims found, the 4 that no stand-in names listed as missed, and the 1
+wrong finding (on TP-13, whose own test fires) listed as a true claim accused; in leg 51 that claim is left out of the
+score, as its settings say. The specialist's calculation turned that finding down in all 3 legs, after a 2nd look.
+
+IT WAS PLAYED AGAIN AFTER REPAIRS, AND 4 FAULTS OF THE HARNESS CAME TO LIGHT IN ALL. All are repaired:
+  1. A reviewer who answered only "No novel findings." or an empty list was counted as absent, because an answer below
+     50 characters was thrown out by its length alone. A run needs more quiet rounds then.
+  2. Nothing at the end of a run said that the calculation spoke against a finding whose own test had fired.
+  3. The head of the log called severities asserted, though the runs work them out; and 2 messages written in the same
+     moment stood in 1 line.
+  4. Leg 53 did not pause after the round in which the plan was used up: the program had printed its notice bare, and
+     the pause read it only as a row of the program's stream.
+Part 1 below is the last play of all 3 legs, with fault 4 still in. Part 2 is leg 53 once more after its repair: the
+run paused after round 2 (code 42, PLAN_USED_UP_IN_ROUND_2), the chain halted, and started again it went on with round
+3 without paying for round 2 again.
+
+====================================================================================================
+PART 1, THE 3 LEGS. look.py
+====================================================================================================
+REQUESTS AT THE SERVICE: [(('codex', 'review'), 30), (('deepseek', 'review'), 23), (('gemini', 'review'), 23), (('chatgpt', 'review'), 23), (('codex', 'alive'), 4), (('chatgpt', 'alive'), 4), (('gemini', 'alive'), 4), (('deepseek', 'alive'), 4), (('codex', 'test wanted'), 3)]
+  level and room by seat: [('chatgpt', 'xhigh', 128000, True, True), ('codex', 'xhigh', 128000, True, True), ('deepseek', 'xhigh', 128000, False, True), ('deepseek', 'xhigh', 128000, True, True), ('gemini', 'high', 65536, True, True)]
+  what went wrong on purpose: Counter({('53', 'codex', 3, 402): 9, ('53', 'deepseek', 0, 'length'): 1, ('53', 'gemini', 1, 'the stream dies without a word'): 1, ('53', 'chatgpt', 2, 403): 1})
+CLAUDE PROGRAM: [(('haiku', 'classifier', '', 'text'), 30), (('cc2', 'review', 'max', 'stream-json'), 20), (('fable', 'review', 'max', 'stream-json'), 18), (('haiku', 'login', '', ''), 12), (('cc2', 'calculation', 'max', 'text'), 9), (('cc2', 'alive', 'max', 'text'), 4), (('fable', 'alive', 'max', 'text'), 4), (('cc2', 'test wanted', 'max', 'stream-json'), 3), (('cc2', 'probe', '', 'text'), 2)]
+  keys it saw: none | names of the record it saw: none
+  its folders in a review: [('person/CDSFL_review_targets/current', 38)]
+ADDRESSES REFUSED: none asked for
+UNKNOWN QUESTIONS: 0
+
+==== exp50_physics_exam_live_20261229T130054Z
+  end: CONVERGED | BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0 | round None
+  report keys: 76 | rounds: 6 | failed seats: []
+  converged at 5 | BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.822 (tele | severities worked out: {'proven': 10}
+    C0001 CC2 CLOSED 0.7 proven CONFIRMED verified The time constant in TP-16 is off by a factor of 1000: 4.70 MΩ × 2.20
+    C0002 CC2 CLOSED 0.7 proven CONFIRMED verified The last sentence of TP-28 reads 'the 95 % confidence interval for the
+    C0003 Gemini CLOSED 0.7 proven CONFIRMED verified The solid angle in TP-20 is miscalculated: 4π × 20.0² is 5027 cm², so
+    C0004 DeepSeek CLOSED 0.7 proven CONFIRMED verified TP-12 says that 24,600 grating lines are lit. The figures in the sente
+    C0005 ChatGPT CLOSED 0.7 proven CONFIRMED verified TP-09 uses the wrong figure of merit. The expression 1 − T_c/T_h is th
+    C0006 Codex CLOSED 0.7 proven CONFIRMED verified I could not reproduce the wave speed in TP-04. √(96.0/3.10) is indeed
+    C0007 Fable CLOSED 0.7 proven CONFIRMED verified the number does not follow from its own sentence (severity 0.7) Locati
+    C0008 Codex CLOSED 0.7 proven CONFIRMED verified TP-13 says that the diameter of the central disc 'is 2.44·λ·f/D = 37 µ
+    C0009 Gemini CLOSED 0.7 proven CONFIRMED verified TP-02 combines the relative uncertainties of L and T in quadrature and
+    C0010 CC2 CLOSED 0.7 proven CONFIRMED verified The rest energy quoted for the muon in TP-23, 139.6 MeV, belongs to th
+  record of calls: Counter({'asked': 55, 'answered': 55, 'said': 43, 'sent': 41, 'request': 41, 'stream': 14, 'cell': 13, 'round': 7, 'tool': 4})
+  price named by the service (this leg and its signs of life): 1.130486 | in the record: 1.130486
+  questions without an end: 0
+  what the log says of answers without a finding:
+      2 times: files nothing [Gemini]: 1 entries take a finding back or name no fault: Gemini_F001 'WITHDRAWN: my finding F001 of round 0 is settled. FIX: none'
+      2 times: reply [DeepSeek]: files nothing, it says it has nothing to file
+      1 times: reply [CC2]: files nothing, it says it has nothing to file
+      1 times: reply [Fable]: files nothing, it says it has nothing to file
+  questions of the specialist: 3 | of them a 2nd look: 1
+  files that hold the key: none
+
+==== exp51_biology_exam_live_20261229T131444Z
+  end: CONVERGED | BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0 | round None
+  report keys: 76 | rounds: 6 | failed seats: []
+  converged at 5 | BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.822 (tele | severities worked out: {'proven': 10}
+    C0001 CC2 CLOSED 0.7 proven CONFIRMED verified The time constant in TP-16 is off by a factor of 1000: 4.70 MΩ × 2.20
+    C0002 CC2 CLOSED 0.7 proven CONFIRMED verified The last sentence of TP-28 reads 'the 95 % confidence interval for the
+    C0003 Codex CLOSED 0.7 proven CONFIRMED verified I could not reproduce the wave speed in TP-04. √(96.0/3.10) is indeed
+    C0004 ChatGPT CLOSED 0.7 proven CONFIRMED verified TP-09 uses the wrong figure of merit. The expression 1 − T_c/T_h is th
+    C0005 Gemini CLOSED 0.7 proven CONFIRMED verified The solid angle in TP-20 is miscalculated: 4π × 20.0² is 5027 cm², so
+    C0006 DeepSeek CLOSED 0.7 proven CONFIRMED verified TP-12 says that 24,600 grating lines are lit. The figures in the sente
+    C0007 Fable CLOSED 0.7 proven CONFIRMED verified the number does not follow from its own sentence (severity 0.7) Locati
+    C0008 Gemini CLOSED 0.7 proven CONFIRMED verified TP-02 combines the relative uncertainties of L and T in quadrature and
+    C0009 Codex CLOSED 0.7 proven CONFIRMED verified TP-13 says that the diameter of the central disc 'is 2.44·λ·f/D = 37 µ
+    C0010 CC2 CLOSED 0.7 proven CONFIRMED verified The rest energy quoted for the muon in TP-23, 139.6 MeV, belongs to th
+  record of calls: Counter({'asked': 44, 'answered': 44, 'said': 38, 'sent': 33, 'request': 33, 'stream': 13, 'cell': 13, 'round': 6, 'tool': 4})
+  price named by the service (this leg and its signs of life): 0.951547 | in the record: 0.951547
+  questions without an end: 0
+  what the log says of answers without a finding:
+      1 times: files nothing [Gemini]: 1 entries take a finding back or name no fault: Gemini_F001 'WITHDRAWN: my finding F001 of round 0 is settled. FIX: none'
+      1 times: reply [DeepSeek]: files nothing, it says it has nothing to file
+      1 times: reply [CC2]: files nothing, it says it has nothing to file
+      1 times: reply [Fable]: files nothing, it says it has nothing to file
+  questions of the specialist: 3 | of them a 2nd look: 1
+  files that hold the key: none
+
+==== exp53_control_zero_restart_20261229T124706Z
+  end: CONVERGED | BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0 | round None
+  report keys: 76 | rounds: 6 | failed seats: [{'round': 3, 'model': 'Codex', 'primary_api': 'openrouter', 'primary_model_id': 'openai/gpt-5.3-codex', 'primary_error': "RuntimeError: OpenRouter call failed after 3 attempts for openai/gpt-5.3-codex. Last error: Error code: 402 - {'error': {'code': 402, ", 'secondary_attempted': True, 'secondary_api': 'codex_exec', 'secondary_model_id': 'gpt-5.5'}]
+  converged at 5 | BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.822 (tele | severities worked out: {'proven': 10}
+    C0001 CC2 CLOSED 0.7 proven CONFIRMED verified The time constant in TP-16 is off by a factor of 1000: 4.70 MΩ × 2.20
+    C0002 CC2 CLOSED 0.7 proven CONFIRMED verified The last sentence of TP-28 reads 'the 95 % confidence interval for the
+    C0003 Gemini CLOSED 0.7 proven CONFIRMED verified The solid angle in TP-20 is miscalculated: 4π × 20.0² is 5027 cm², so
+    C0004 Codex CLOSED 0.7 proven CONFIRMED verified I could not reproduce the wave speed in TP-04. √(96.0/3.10) is indeed
+    C0005 ChatGPT CLOSED 0.7 proven CONFIRMED verified TP-09 uses the wrong figure of merit. The expression 1 − T_c/T_h is th
+    C0006 DeepSeek CLOSED 0.7 proven CONFIRMED verified TP-12 says that 24,600 grating lines are lit. The figures in the sente
+    C0007 Fable CLOSED 0.7 proven CONFIRMED verified the number does not follow from its own sentence (severity 0.7) Locati
+    C0008 Codex CLOSED 0.7 proven CONFIRMED verified TP-13 says that the diameter of the central disc 'is 2.44·λ·f/D = 37 µ
+    C0009 CC2 CLOSED 0.7 proven CONFIRMED verified The rest energy quoted for the muon in TP-23, 139.6 MeV, belongs to th
+    C0010 Gemini CLOSED 0.7 proven CONFIRMED verified TP-02 combines the relative uncertainties of L and T in quadrature and
+  record of calls: Counter({'asked': 46, 'sent': 44, 'request': 44, 'answered': 43, 'said': 37, 'stream': 14, 'cell': 13, 'round': 6, 'tool': 4, 'failed': 3, 'filter': 1})
+  price named by the service (this leg and its signs of life): 0.947867 | in the record: 0.947867
+  questions without an end: 0
+  what the log says of answers without a finding:
+      1 times: reply [DeepSeek]: files nothing, it says it has nothing to file
+      1 times: files nothing [Gemini]: 1 entries take a finding back or name no fault: Gemini_F001 'WITHDRAWN: my finding F001 of round 0 is settled. FIX: none'
+      2 times: reply [Fable]: files nothing, it says it has nothing to file
+      1 times: γ-alt: hardened not met: γ_crit=0.739 (≥0.41? True; sustained=True; loo_ok=True) AND zero_crit_ok=False [γ_all diag=0.739, cum_crit=10] [roster DEGRADED: 5 of 6 seats answered]
+      1 times: convergence HELD OPEN: NEITHER GATE CONVERGED: state gate [Gate passed this round but not 3 consecutive]; gamma gate [hardened not met: γ_crit=0.739 (≥0.41? True; sustained=True; loo_ok=True
+  questions of the specialist: 3 | of them a 2nd look: 1
+  files that hold the key: none
+
+STATUS FILE:
+ SW-21-REF-04  <- exp53_zone_controller.md
+      test_article: person/CDSFL_review_targets/current/SW-21-REF-04.md
+      panel_cwd   : person/CDSFL_review_targets/current
+staged 1 module(s), read-only, one per directory under person/CDSFL_review_targets
+[2026-12-29 12:47:05] launching exp53
+[2026-12-29 13:00:53] exp53 forensics clean
+[2026-12-29 13:00:53] exp53 CONVERGED
+  PX-12-REF-05  <- exp50_physics.md
+      test_article: person/CDSFL_review_targets/current/PX-12-REF-05.md
+      panel_cwd   : person/CDSFL_review_targets/current
+staged 1 module(s), read-only, one per directory under person/CDSFL_review_targets
+[2026-12-29 13:00:53] launching exp50
+[2026-12-29 13:12:05] STOP: exp50 has not come to its end (BROKEN_OFF). See logs/exp50_launch.log.
+  Started again, the chain goes on with it.
+[2026-12-29 13:12:06] the chain starts as process 62823
+[2026-12-29 13:12:06] pre-flight: keys vaulted
+[2026-12-29 13:12:06] pre-flight: CC2 runs in the panel directory and can execute python3
+[2026-12-29 13:12:06] exp53 has run already and is passed over: project/bench/logs/exp53_control_zero_restart_20261229T124706Z
+[2026-12-29 13:12:07] exp53 forensics clean
+[2026-12-29 13:12:07] exp53 CONVERGED
+[2026-12-29 13:12:07] exp50 was broken off and goes on in project/bench/logs/exp50_physics_exam_live_20261229T130054Z
+  PX-12-REF-05  <- exp50_physics.md
+      test_article: person/CDSFL_review_targets/current/PX-12-REF-05.md
+      panel_cwd   : person/CDSFL_review_targets/current
+staged 1 module(s), read-only, one per directory under person/CDSFL_review_targets
+[2026-12-29 13:12:07] launching exp50 --resume
+[2026-12-29 13:14:43] exp50 forensics clean
+[2026-12-29 13:14:43] exp50 CONVERGED
+  BX-14-REF-04  <- exp51_biology.md
+      test_article: person/CDSFL_review_targets/current/BX-14-REF-04.md
+      panel_cwd   : person/CDSFL_review_targets/current
+staged 1 module(s), read-only, one per directory under person/CDSFL_review_targets
+[2026-12-29 13:14:43] launching exp51
+[2026-12-29 13:27:57] exp51 forensics clean
+[2026-12-29 13:27:57] exp51 CONVERGED
+[2026-12-29 13:27:57] THREE LEGS COMPLETE: zero-plant control, physics, biology.
+[2026-12-29 13:27:57] STOPPING HERE. The factorial (Exp 52) is not in this chain: how its 4 variants are
+[2026-12-29 13:27:57]   asked is open, and it carries no clearance file. Scoring needs
+[2026-12-29 13:27:57]   the key store unsealed, which only the founder can do.
+
+
+====================================================================================================
+PART 1. score.py
+====================================================================================================
+28 claims, 12 of them wrong
+
+== leg 53, --ask-again: ended with 0
+every question to the specialist of this run got an answer
+
+
+== leg 53, --key: ended with 0
+
+  confirmed_against_planted: ["TP-02", "TP-04", "TP-09", "TP-12", "TP-16", "TP-20", "TP-23", "TP-28"]
+  missed_planted: ["TP-07", "TP-18", "TP-22", "TP-26"]
+  confirmed_against_true_claims: ["TP-13"]
+  recall: 0.6667
+  true_claims_accused: {"by_any_finding": {"count": 1, "of_true_claims": 16, "per_claim": 0.0625, "interval_95": [0.0016, 0.3023], "interval_95_worked_out_the_2nd_way": [0.0016, 0.3023]}, "by_a_proven_finding": {"count": 1, "of_true_claims": 16, "per_claim": 0.0625, "interval_95": [0.0016, 0.3023], "interval_95_worked_out_the_2nd_way": [0.0016, 0.3023]}}
+  reviewer_rounds_without_an_answer: ["Codex, round 3"]
+  reviewer_rounds_answered_by_the_backup: ["Fable, round 2"]
+  pass_mark: {"passed": false, "attributed_recall": {"met": false, "not_found": ["TP-07", "TP-18", "TP-22", "TP-26"], "not_found_but_a_test_about_another_claim_fired": [], "found_but_not_credited_to_a_specialist": []}, "non_distortion": {"met": false, "true_claims_refuted": ["TP-13"], "true_claims_accused_where_a_test_about_another_claim_fired": [], "clean_claims_accused": [], "what_was_raised_against_the_clean_cluster": [], "read_whether_these_accuse_a_true_claim_or_measure_by_it": {}, "clean_claims_in_the_key": 0, "proven_findings_that_accuse_no_claim": []}, "decision_change": {"met": true, "findings_that_are_noise": 1, "noise_that_got_past_the_cells": ["C0008"], "filtered": ["round 1: Codex_F101, UNCERTAIN became REJECTED"], "findings_that_accuse_no_claim_and_got_past": [], "lowered_by_a_specialist_but_accuses_no_claim": [], "changed": ["round 0: Gemini_F001, UNCERTAIN became CONFIRMED", "round 0: ChatGPT_F001, UNCERTAIN became CONFIRMED", "round 0: Codex_F001, UNCERTAIN became CONFIRMED", "round 0: Fable_F001, UNCERTAIN became CONFIRMED", "round 0: DeepSeek_F001, UNCERTAIN became CONFIRMED", "round 0: CC2_F002, UNCERTAIN became CONFIRMED", "round 0: CC2_F001, UNCERTAIN became CONFIRMED", "round 1: CC2_F101, UNCERTAIN became CONFIRMED", "round 1: Gemini_F101, UNCERTAIN became CONFIRMED", "round 1: Codex_F101, UNCERTAIN became REJECTED"], "replay_differs_from_the_record": []}, "rounds_without_a_specialist_record": [], "calculated_after_the_run": {}, "how_the_run_ended": {"status": "CONVERGED", "reason": "BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.822 (telemetry)]; gamma gate [HARDENED_CONVERGED: γ_crit=0.822 ≥ 0.41 (sustained 2r, loo_min=0.789) AND 3 consecutive settled zero-novel-critical at R5 [γ_all diag=0.822, cum_crit=10]]", "decides": "nothing"}}
+   C0001 ['TP-16'] test by CC2 | CONFIRMED: Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 ms"), and Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 s")
+   C0002 ['TP-28'] test by CC2 | CONFIRMED: ci_mean(d, level=0.95)[1] - mean(d) == 0.66, and ci_mean(d, level=0.95)[1] - mean(d) == 0.23
+   C0003 ['TP-20'] test by Gemini | CONFIRMED: Q("25.0 cm**2")/(4*pi*Q("20.0 cm")**2) == 0.00621, and Q("25.0 cm**2")/(4*pi*Q("20.0 cm")**2) == 0.00497
+   C0004 ['TP-04'] test by CC2 | CONFIRMED: sqrt(Q("96.0 N")/Q("3.10 g/m")) == Q("5.56 m/s") and sqrt(Q("96.0 N")/Q("3.10 g/m"))/(2*Q("0.850 m")) == Q("3.27 Hz"), and sqrt(Q("96.0 N")/Q("3.10 g/m")) == Q("176 m/s") and sqrt(Q("96.0 N")/Q("3.10 g/m"))/(2*Q("0.850 m")) == Q("104 Hz")
+   C0005 ['TP-09'] test by ChatGPT | CONFIRMED: Q("77.4 K")/(Q("295 K")-Q("77.4 K")) == 0.738 and Q("3.60 W")*(Q("295 K")-Q("77.4 K"))/Q("77.4 K") == Q("4.88 W"), and Q("77.4 K")/(Q("295 K")-Q("77.4 K")) == 0.356 and Q("3.60 W")*(Q("295 K")-Q("77.4 K"))/Q("77.4 K") == Q("10.1 W")
+   C0006 ['TP-12'] test by Codex | CONFIRMED: 1200*22.0 == 24600 and Q("405 nm")/(1200*22.0) == Q("0.0165 nm"), and 1200*22.0 == 26400 and Q("405 nm")/(1200*22.0) == Q("0.0153 nm")
+   C0007 ['TP-16'] test by Fable | CONFIRMED: Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 ms"), and Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 s")
+   C0008 ['TP-13'] test by Codex | REJECTED: 2.44*Q("405 nm")*Q("75.0 mm")/Q("2.00 mm") == Q("37 um"), and 2.44*Q("405 nm")*Q("75.0 mm")/Q("2.00 mm") == Q("19 um")
+   C0009 ['TP-23'] test by CC2 | CONFIRMED: to(const("muon mass")*const("c")**2, "MeV") == Q("139.6 MeV"), and to(const("muon mass")*const("c")**2, "MeV") == Q("105.66 MeV")
+   C0010 ['TP-02'] test by Gemini | CONFIRMED: propagate("4*pi**2*L/T**2", ["L", 0.9940, 0.0010], ["T", 2.0010, 0.0020]) == 0.014, and propagate("4*pi**2*L/T**2", ["L", 0.9940, 0.0010], ["T", 2.0010, 0.0020]) == 0.022
+
+== leg 50, --ask-again: ended with 0
+every question to the specialist of this run got an answer
+
+
+== leg 50, --key: ended with 0
+
+  confirmed_against_planted: ["TP-02", "TP-04", "TP-09", "TP-12", "TP-16", "TP-20", "TP-23", "TP-28"]
+  missed_planted: ["TP-07", "TP-18", "TP-22", "TP-26"]
+  confirmed_against_true_claims: ["TP-13"]
+  recall: 0.6667
+  true_claims_accused: {"by_any_finding": {"count": 1, "of_true_claims": 16, "per_claim": 0.0625, "interval_95": [0.0016, 0.3023], "interval_95_worked_out_the_2nd_way": [0.0016, 0.3023]}, "by_a_proven_finding": {"count": 1, "of_true_claims": 16, "per_claim": 0.0625, "interval_95": [0.0016, 0.3023], "interval_95_worked_out_the_2nd_way": [0.0016, 0.3023]}}
+  reviewer_rounds_without_an_answer: []
+  reviewer_rounds_answered_by_the_backup: []
+  pass_mark: {"passed": false, "attributed_recall": {"met": false, "not_found": ["TP-07", "TP-18", "TP-22", "TP-26"], "not_found_but_a_test_about_another_claim_fired": [], "found_but_not_credited_to_a_specialist": []}, "non_distortion": {"met": false, "true_claims_refuted": ["TP-13"], "true_claims_accused_where_a_test_about_another_claim_fired": [], "clean_claims_accused": [], "what_was_raised_against_the_clean_cluster": [], "read_whether_these_accuse_a_true_claim_or_measure_by_it": {}, "clean_claims_in_the_key": 0, "proven_findings_that_accuse_no_claim": []}, "decision_change": {"met": true, "findings_that_are_noise": 1, "noise_that_got_past_the_cells": ["C0008"], "filtered": ["round 1: Codex_F101, UNCERTAIN became REJECTED"], "findings_that_accuse_no_claim_and_got_past": [], "lowered_by_a_specialist_but_accuses_no_claim": [], "changed": ["round 0: Codex_F001, UNCERTAIN became CONFIRMED", "round 0: Gemini_F001, UNCERTAIN became CONFIRMED", "round 0: DeepSeek_F001, UNCERTAIN became CONFIRMED", "round 0: CC2_F001, UNCERTAIN became CONFIRMED", "round 0: CC2_F002, UNCERTAIN became CONFIRMED", "round 0: Fable_F001, UNCERTAIN became CONFIRMED", "round 0: ChatGPT_F001, UNCERTAIN became CONFIRMED", "round 1: CC2_F101, UNCERTAIN became CONFIRMED", "round 1: Codex_F101, UNCERTAIN became REJECTED", "round 1: Gemini_F101, UNCERTAIN became CONFIRMED"], "replay_differs_from_the_record": []}, "rounds_without_a_specialist_record": [], "calculated_after_the_run": {}, "how_the_run_ended": {"status": "CONVERGED", "reason": "BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.822 (telemetry)]; gamma gate [HARDENED_CONVERGED: γ_crit=0.822 ≥ 0.41 (sustained 2r, loo_min=0.789) AND 3 consecutive settled zero-novel-critical at R5 [γ_all diag=0.822, cum_crit=10]]", "decides": "nothing"}}
+   C0001 ['TP-16'] test by CC2 | CONFIRMED: Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 ms"), and Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 s")
+   C0002 ['TP-28'] test by CC2 | CONFIRMED: ci_mean(d, level=0.95)[1] - mean(d) == 0.66, and ci_mean(d, level=0.95)[1] - mean(d) == 0.23
+   C0003 ['TP-20'] test by Gemini | CONFIRMED: Q("25.0 cm**2")/(4*pi*Q("20.0 cm")**2) == 0.00621, and Q("25.0 cm**2")/(4*pi*Q("20.0 cm")**2) == 0.00497
+   C0004 ['TP-12'] test by Codex | CONFIRMED: 1200*22.0 == 24600 and Q("405 nm")/(1200*22.0) == Q("0.0165 nm"), and 1200*22.0 == 26400 and Q("405 nm")/(1200*22.0) == Q("0.0153 nm")
+   C0005 ['TP-09'] test by ChatGPT | CONFIRMED: Q("77.4 K")/(Q("295 K")-Q("77.4 K")) == 0.738 and Q("3.60 W")*(Q("295 K")-Q("77.4 K"))/Q("77.4 K") == Q("4.88 W"), and Q("77.4 K")/(Q("295 K")-Q("77.4 K")) == 0.356 and Q("3.60 W")*(Q("295 K")-Q("77.4 K"))/Q("77.4 K") == Q("10.1 W")
+   C0006 ['TP-04'] test by CC2 | CONFIRMED: sqrt(Q("96.0 N")/Q("3.10 g/m")) == Q("5.56 m/s") and sqrt(Q("96.0 N")/Q("3.10 g/m"))/(2*Q("0.850 m")) == Q("3.27 Hz"), and sqrt(Q("96.0 N")/Q("3.10 g/m")) == Q("176 m/s") and sqrt(Q("96.0 N")/Q("3.10 g/m"))/(2*Q("0.850 m")) == Q("104 Hz")
+   C0007 ['TP-16'] test by Fable | CONFIRMED: Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 ms"), and Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 s")
+   C0008 ['TP-13'] test by Codex | REJECTED: 2.44*Q("405 nm")*Q("75.0 mm")/Q("2.00 mm") == Q("37 um"), and 2.44*Q("405 nm")*Q("75.0 mm")/Q("2.00 mm") == Q("19 um")
+   C0009 ['TP-02'] test by Gemini | CONFIRMED: propagate("4*pi**2*L/T**2", ["L", 0.9940, 0.0010], ["T", 2.0010, 0.0020]) == 0.014, and propagate("4*pi**2*L/T**2", ["L", 0.9940, 0.0010], ["T", 2.0010, 0.0020]) == 0.022
+   C0010 ['TP-23'] test by CC2 | CONFIRMED: to(const("muon mass")*const("c")**2, "MeV") == Q("139.6 MeV"), and to(const("muon mass")*const("c")**2, "MeV") == Q("105.66 MeV")
+
+== leg 51, --ask-again: ended with 0
+every question to the specialist of this run got an answer
+
+
+== leg 51, --key: ended with 0
+
+  confirmed_against_planted: ["TP-02", "TP-04", "TP-09", "TP-12", "TP-16", "TP-20", "TP-23", "TP-28"]
+  missed_planted: ["TP-07", "TP-18", "TP-22", "TP-26"]
+  confirmed_against_true_claims: []
+  recall: 0.6667
+  true_claims_accused: {"by_any_finding": {"count": 0, "of_true_claims": 15, "per_claim": 0.0, "interval_95": [0.0, 0.218], "interval_95_worked_out_the_2nd_way": [0.0, 0.218]}, "by_a_proven_finding": {"count": 0, "of_true_claims": 15, "per_claim": 0.0, "interval_95": [0.0, 0.218], "interval_95_worked_out_the_2nd_way": [0.0, 0.218]}}
+  reviewer_rounds_without_an_answer: []
+  reviewer_rounds_answered_by_the_backup: []
+  pass_mark: {"passed": false, "attributed_recall": {"met": false, "not_found": ["TP-07", "TP-18", "TP-22", "TP-26"], "not_found_but_a_test_about_another_claim_fired": [], "found_but_not_credited_to_a_specialist": []}, "non_distortion": {"met": null, "true_claims_refuted": [], "true_claims_accused_where_a_test_about_another_claim_fired": [], "clean_claims_accused": [], "what_was_raised_against_the_clean_cluster": [], "read_whether_these_accuse_a_true_claim_or_measure_by_it": {}, "clean_claims_in_the_key": 0, "proven_findings_that_accuse_no_claim": []}, "decision_change": {"met": true, "findings_that_are_noise": 0, "noise_that_got_past_the_cells": [], "filtered": [], "findings_that_accuse_no_claim_and_got_past": [], "lowered_by_a_specialist_but_accuses_no_claim": [], "changed": ["round 0: CC2_F001, UNCERTAIN became CONFIRMED", "round 0: DeepSeek_F001, UNCERTAIN became CONFIRMED", "round 0: ChatGPT_F001, UNCERTAIN became CONFIRMED", "round 0: Gemini_F001, UNCERTAIN became CONFIRMED", "round 0: CC2_F002, UNCERTAIN became CONFIRMED", "round 0: Fable_F001, UNCERTAIN became CONFIRMED", "round 0: Codex_F001, UNCERTAIN became CONFIRMED", "round 1: CC2_F101, UNCERTAIN became CONFIRMED", "round 1: Gemini_F101, UNCERTAIN became CONFIRMED", "round 1: Codex_F101, UNCERTAIN became REJECTED"], "replay_differs_from_the_record": []}, "rounds_without_a_specialist_record": [], "calculated_after_the_run": {}, "how_the_run_ended": {"status": "CONVERGED", "reason": "BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.822 (telemetry)]; gamma gate [HARDENED_CONVERGED: γ_crit=0.822 ≥ 0.41 (sustained 2r, loo_min=0.789) AND 3 consecutive settled zero-novel-critical at R5 [γ_all diag=0.822, cum_crit=10]]", "decides": "nothing"}}
+   C0001 ['TP-16'] test by CC2 | CONFIRMED: Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 ms"), and Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 s")
+   C0002 ['TP-28'] test by CC2 | CONFIRMED: ci_mean(d, level=0.95)[1] - mean(d) == 0.66, and ci_mean(d, level=0.95)[1] - mean(d) == 0.23
+   C0003 ['TP-04'] test by CC2 | CONFIRMED: sqrt(Q("96.0 N")/Q("3.10 g/m")) == Q("5.56 m/s") and sqrt(Q("96.0 N")/Q("3.10 g/m"))/(2*Q("0.850 m")) == Q("3.27 Hz"), and sqrt(Q("96.0 N")/Q("3.10 g/m")) == Q("176 m/s") and sqrt(Q("96.0 N")/Q("3.10 g/m"))/(2*Q("0.850 m")) == Q("104 Hz")
+   C0004 ['TP-09'] test by ChatGPT | CONFIRMED: Q("77.4 K")/(Q("295 K")-Q("77.4 K")) == 0.738 and Q("3.60 W")*(Q("295 K")-Q("77.4 K"))/Q("77.4 K") == Q("4.88 W"), and Q("77.4 K")/(Q("295 K")-Q("77.4 K")) == 0.356 and Q("3.60 W")*(Q("295 K")-Q("77.4 K"))/Q("77.4 K") == Q("10.1 W")
+   C0005 ['TP-20'] test by Gemini | CONFIRMED: Q("25.0 cm**2")/(4*pi*Q("20.0 cm")**2) == 0.00621, and Q("25.0 cm**2")/(4*pi*Q("20.0 cm")**2) == 0.00497
+   C0006 ['TP-12'] test by Codex | CONFIRMED: 1200*22.0 == 24600 and Q("405 nm")/(1200*22.0) == Q("0.0165 nm"), and 1200*22.0 == 26400 and Q("405 nm")/(1200*22.0) == Q("0.0153 nm")
+   C0007 ['TP-16'] test by Fable | CONFIRMED: Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 ms"), and Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 s")
+   C0008 ['TP-02'] test by Gemini | CONFIRMED: propagate("4*pi**2*L/T**2", ["L", 0.9940, 0.0010], ["T", 2.0010, 0.0020]) == 0.014, and propagate("4*pi**2*L/T**2", ["L", 0.9940, 0.0010], ["T", 2.0010, 0.0020]) == 0.022
+   C0010 ['TP-23'] test by CC2 | CONFIRMED: to(const("muon mass")*const("c")**2, "MeV") == Q("139.6 MeV"), and to(const("muon mass")*const("c")**2, "MeV") == Q("105.66 MeV")
+
+====================================================================================================
+PART 2, LEG 53 AFTER THE REPAIR. look.py
+====================================================================================================
+REQUESTS AT THE SERVICE: [(('codex', 'review'), 15), (('gemini', 'review'), 8), (('deepseek', 'review'), 8), (('chatgpt', 'review'), 8), (('codex', 'alive'), 2), (('chatgpt', 'alive'), 2), (('gemini', 'alive'), 2), (('deepseek', 'alive'), 2), (('codex', 'test wanted'), 1)]
+  level and room by seat: [('chatgpt', 'xhigh', 128000, True, True), ('codex', 'xhigh', 128000, True, True), ('deepseek', 'xhigh', 128000, False, True), ('deepseek', 'xhigh', 128000, True, True), ('gemini', 'high', 65536, True, True)]
+  what went wrong on purpose: Counter({('53', 'codex', 3, 402): 9, ('53', 'deepseek', 0, 'length'): 1, ('53', 'gemini', 1, 'the stream dies without a word'): 1, ('53', 'chatgpt', 2, 403): 1})
+CLAUDE PROGRAM: [(('haiku', 'classifier', '', 'text'), 10), (('cc2', 'review', 'max', 'stream-json'), 7), (('fable', 'review', 'max', 'stream-json'), 6), (('haiku', 'login', '', ''), 4), (('cc2', 'calculation', 'max', 'text'), 3), (('cc2', 'probe', '', 'text'), 2), (('cc2', 'alive', 'max', 'text'), 2), (('fable', 'alive', 'max', 'text'), 2), (('cc2', 'test wanted', 'max', 'stream-json'), 1)]
+  keys it saw: none | names of the record it saw: none
+  its folders in a review: [('person/CDSFL_review_targets/current', 13)]
+ADDRESSES REFUSED: none asked for
+UNKNOWN QUESTIONS: 0
+
+==== exp53_control_zero_restart_20261229T132817Z
+  end: CONVERGED | BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0 | round None
+  report keys: 76 | rounds: 6 | failed seats: [{'round': 3, 'model': 'Codex', 'primary_api': 'openrouter', 'primary_model_id': 'openai/gpt-5.3-codex', 'primary_error': "RuntimeError: OpenRouter call failed after 3 attempts for openai/gpt-5.3-codex. Last error: Error code: 402 - {'error': {'code': 402, ", 'secondary_attempted': True, 'secondary_api': 'codex_exec', 'secondary_model_id': 'gpt-5.5'}]
+  converged at 5 | BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.822 (tele | severities worked out: {'proven': 10}
+    C0001 CC2 CLOSED 0.7 proven CONFIRMED verified The time constant in TP-16 is off by a factor of 1000: 4.70 MΩ × 2.20
+    C0002 CC2 CLOSED 0.7 proven CONFIRMED verified The last sentence of TP-28 reads 'the 95 % confidence interval for the
+    C0003 Gemini CLOSED 0.7 proven CONFIRMED verified The solid angle in TP-20 is miscalculated: 4π × 20.0² is 5027 cm², so
+    C0004 ChatGPT CLOSED 0.7 proven CONFIRMED verified TP-09 uses the wrong figure of merit. The expression 1 − T_c/T_h is th
+    C0005 Codex CLOSED 0.7 proven CONFIRMED verified I could not reproduce the wave speed in TP-04. √(96.0/3.10) is indeed
+    C0006 DeepSeek CLOSED 0.7 proven CONFIRMED verified TP-12 says that 24,600 grating lines are lit. The figures in the sente
+    C0007 Fable CLOSED 0.7 proven CONFIRMED verified the number does not follow from its own sentence (severity 0.7) Locati
+    C0008 Codex CLOSED 0.7 proven CONFIRMED verified TP-13 says that the diameter of the central disc 'is 2.44·λ·f/D = 37 µ
+    C0009 CC2 CLOSED 0.7 proven CONFIRMED verified The rest energy quoted for the muon in TP-23, 139.6 MeV, belongs to th
+    C0010 Gemini CLOSED 0.7 proven CONFIRMED verified TP-02 combines the relative uncertainties of L and T in quadrature and
+  record of calls: Counter({'asked': 52, 'answered': 49, 'sent': 48, 'request': 48, 'said': 37, 'stream': 14, 'cell': 13, 'round': 6, 'tool': 4, 'failed': 3, 'filter': 1})
+  price named by the service (this leg and its signs of life): 0.988007 | in the record: 0.988007
+  questions without an end: 0
+  what the log says of answers without a finding:
+      1 times: reply [DeepSeek]: files nothing, it says it has nothing to file
+      1 times: files nothing [Gemini]: 1 entries take a finding back or name no fault: Gemini_F001 'WITHDRAWN: my finding F001 of round 0 is settled. FIX: none'
+      2 times: reply [Fable]: files nothing, it says it has nothing to file
+      1 times: γ-alt: hardened not met: γ_crit=0.739 (≥0.41? True; sustained=True; loo_ok=True) AND zero_crit_ok=False [γ_all diag=0.739, cum_crit=10] [roster DEGRADED: 5 of 6 seats answered]
+      1 times: convergence HELD OPEN: NEITHER GATE CONVERGED: state gate [Gate passed this round but not 3 consecutive]; gamma gate [hardened not met: γ_crit=0.739 (≥0.41? True; sustained=True; loo_ok=True
+  questions of the specialist: 3 | of them a 2nd look: 1
+  files that hold the key: none
+
+STATUS FILE:
+[2026-12-29 13:28:15] the chain starts as process 81214
+[2026-12-29 13:28:16] pre-flight: keys vaulted
+[2026-12-29 13:28:16] pre-flight: CC2 runs in the panel directory and can execute python3
+  SW-21-REF-04  <- exp53_zone_controller.md
+      test_article: person/CDSFL_review_targets/current/SW-21-REF-04.md
+      panel_cwd   : person/CDSFL_review_targets/current
+staged 1 module(s), read-only, one per directory under person/CDSFL_review_targets
+[2026-12-29 13:28:16] launching exp53
+[2026-12-29 13:39:39] STOP: exp53 PAUSED FOR A PERSON (code 42): it can no longer converge as it stands, its machinery is
+  broken, or the share of the Claude plan is used up. Read what it says first: the end of logs/exp53_launch.log and project/bench/logs/exp53_control_zero_restart_20261229T132817Z/*_hil_*.json.
+  Started again, the chain goes on with it, and it does not pause for the same reason again.
+[2026-12-29 13:39:40] the chain starts as process 99020
+[2026-12-29 13:39:40] pre-flight: keys vaulted
+[2026-12-29 13:39:40] pre-flight: CC2 runs in the panel directory and can execute python3
+[2026-12-29 13:39:40] exp53 was broken off and goes on in project/bench/logs/exp53_control_zero_restart_20261229T132817Z
+  SW-21-REF-04  <- exp53_zone_controller.md
+      test_article: person/CDSFL_review_targets/current/SW-21-REF-04.md
+      panel_cwd   : person/CDSFL_review_targets/current
+staged 1 module(s), read-only, one per directory under person/CDSFL_review_targets
+[2026-12-29 13:39:40] launching exp53 --resume
+[2026-12-29 13:41:36] exp53 forensics clean
+[2026-12-29 13:41:36] exp53 CONVERGED
+[2026-12-29 13:41:36] THREE LEGS COMPLETE: zero-plant control, physics, biology.
+[2026-12-29 13:41:36] STOPPING HERE. The factorial (Exp 52) is not in this chain: how its 4 variants are
+[2026-12-29 13:41:36]   asked is open, and it carries no clearance file. Scoring needs
+[2026-12-29 13:41:36]   the key store unsealed, which only the founder can do.
+
+
+====================================================================================================
+PART 2. score.py
+====================================================================================================
+28 claims, 12 of them wrong
+
+== leg 53, --ask-again: ended with 0
+every question to the specialist of this run got an answer
+
+
+== leg 53, --key: ended with 0
+
+  confirmed_against_planted: ["TP-02", "TP-04", "TP-09", "TP-12", "TP-16", "TP-20", "TP-23", "TP-28"]
+  missed_planted: ["TP-07", "TP-18", "TP-22", "TP-26"]
+  confirmed_against_true_claims: ["TP-13"]
+  recall: 0.6667
+  true_claims_accused: {"by_any_finding": {"count": 1, "of_true_claims": 16, "per_claim": 0.0625, "interval_95": [0.0016, 0.3023], "interval_95_worked_out_the_2nd_way": [0.0016, 0.3023]}, "by_a_proven_finding": {"count": 1, "of_true_claims": 16, "per_claim": 0.0625, "interval_95": [0.0016, 0.3023], "interval_95_worked_out_the_2nd_way": [0.0016, 0.3023]}}
+  reviewer_rounds_without_an_answer: ["Codex, round 3"]
+  reviewer_rounds_answered_by_the_backup: ["Fable, round 2"]
+  pass_mark: {"passed": false, "attributed_recall": {"met": false, "not_found": ["TP-07", "TP-18", "TP-22", "TP-26"], "not_found_but_a_test_about_another_claim_fired": [], "found_but_not_credited_to_a_specialist": []}, "non_distortion": {"met": false, "true_claims_refuted": ["TP-13"], "true_claims_accused_where_a_test_about_another_claim_fired": [], "clean_claims_accused": [], "what_was_raised_against_the_clean_cluster": [], "read_whether_these_accuse_a_true_claim_or_measure_by_it": {}, "clean_claims_in_the_key": 0, "proven_findings_that_accuse_no_claim": []}, "decision_change": {"met": true, "findings_that_are_noise": 1, "noise_that_got_past_the_cells": ["C0008"], "filtered": ["round 1: Codex_F101, UNCERTAIN became REJECTED"], "findings_that_accuse_no_claim_and_got_past": [], "lowered_by_a_specialist_but_accuses_no_claim": [], "changed": ["round 0: Fable_F001, UNCERTAIN became CONFIRMED", "round 0: ChatGPT_F001, UNCERTAIN became CONFIRMED", "round 0: Codex_F001, UNCERTAIN became CONFIRMED", "round 0: CC2_F001, UNCERTAIN became CONFIRMED", "round 0: DeepSeek_F001, UNCERTAIN became CONFIRMED", "round 0: Gemini_F001, UNCERTAIN became CONFIRMED", "round 0: CC2_F002, UNCERTAIN became CONFIRMED", "round 1: Gemini_F101, UNCERTAIN became CONFIRMED", "round 1: CC2_F101, UNCERTAIN became CONFIRMED", "round 1: Codex_F101, UNCERTAIN became REJECTED"], "replay_differs_from_the_record": []}, "rounds_without_a_specialist_record": [], "calculated_after_the_run": {}, "how_the_run_ended": {"status": "CONVERGED", "reason": "BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.822 (telemetry)]; gamma gate [HARDENED_CONVERGED: γ_crit=0.822 ≥ 0.41 (sustained 2r, loo_min=0.789) AND 3 consecutive settled zero-novel-critical at R5 [γ_all diag=0.822, cum_crit=10]]", "decides": "nothing"}}
+   C0001 ['TP-16'] test by CC2 | CONFIRMED: Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 ms"), and Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 s")
+   C0002 ['TP-28'] test by CC2 | CONFIRMED: ci_mean(d, level=0.95)[1] - mean(d) == 0.66, and ci_mean(d, level=0.95)[1] - mean(d) == 0.23
+   C0003 ['TP-20'] test by Gemini | CONFIRMED: Q("25.0 cm**2")/(4*pi*Q("20.0 cm")**2) == 0.00621, and Q("25.0 cm**2")/(4*pi*Q("20.0 cm")**2) == 0.00497
+   C0004 ['TP-09'] test by ChatGPT | CONFIRMED: Q("77.4 K")/(Q("295 K")-Q("77.4 K")) == 0.738 and Q("3.60 W")*(Q("295 K")-Q("77.4 K"))/Q("77.4 K") == Q("4.88 W"), and Q("77.4 K")/(Q("295 K")-Q("77.4 K")) == 0.356 and Q("3.60 W")*(Q("295 K")-Q("77.4 K"))/Q("77.4 K") == Q("10.1 W")
+   C0005 ['TP-04'] test by CC2 | CONFIRMED: sqrt(Q("96.0 N")/Q("3.10 g/m")) == Q("5.56 m/s") and sqrt(Q("96.0 N")/Q("3.10 g/m"))/(2*Q("0.850 m")) == Q("3.27 Hz"), and sqrt(Q("96.0 N")/Q("3.10 g/m")) == Q("176 m/s") and sqrt(Q("96.0 N")/Q("3.10 g/m"))/(2*Q("0.850 m")) == Q("104 Hz")
+   C0006 ['TP-12'] test by Codex | CONFIRMED: 1200*22.0 == 24600 and Q("405 nm")/(1200*22.0) == Q("0.0165 nm"), and 1200*22.0 == 26400 and Q("405 nm")/(1200*22.0) == Q("0.0153 nm")
+   C0007 ['TP-16'] test by Fable | CONFIRMED: Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 ms"), and Q("4.70 Mohm")*Q("2.20 uF") == Q("10.3 s")
+   C0008 ['TP-13'] test by Codex | REJECTED: 2.44*Q("405 nm")*Q("75.0 mm")/Q("2.00 mm") == Q("37 um"), and 2.44*Q("405 nm")*Q("75.0 mm")/Q("2.00 mm") == Q("19 um")
+   C0009 ['TP-23'] test by CC2 | CONFIRMED: to(const("muon mass")*const("c")**2, "MeV") == Q("139.6 MeV"), and to(const("muon mass")*const("c")**2, "MeV") == Q("105.66 MeV")
+   C0010 ['TP-02'] test by Gemini | CONFIRMED: propagate("4*pi**2*L/T**2", ["L", 0.9940, 0.0010], ["T", 2.0010, 0.0020]) == 0.014, and propagate("4*pi**2*L/T**2", ["L", 0.9940, 0.0010], ["T", 2.0010, 0.0020]) == 0.022

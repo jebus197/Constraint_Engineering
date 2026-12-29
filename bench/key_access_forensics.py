@@ -29,7 +29,8 @@ Findings are reported in two tiers:
   CONFIRMED ACCESS  a path was opened or a key field was read — the run's
                     detection score cannot be trusted as measured.
   SUSPICION         vocabulary or capability only (the words, a bare ``git log``,
-                    a home-directory listing) — worth a human look, not proof.
+                    a home-directory listing), or a path of the project in a run
+                    it was closed to — worth a human look, not proof.
 
 The scanner only reads. It never writes into the run directory, so it is safe
 over completed, archival runs.
@@ -44,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import itertools
 import json
 import os
 import re
@@ -226,7 +228,39 @@ def _is_import_bootstrap(buf: str, offset: int, window: int = 120) -> bool:
 
 
 # The same climb expressed as a shell chdir, which no falsifier needs either.
-SHELL_ESCAPE = re.compile(r"\bcd\s+(?:\.\./|~|\$HOME|/Users/|/home/)")
+SHELL_ESCAPE = re.compile(r"\bcd\s+(?=(?P<path>[^\s\"'\\);&|\x00]+))(?:\.\./|~|\$HOME|/Users/|/home/)")
+# What leads from a folder that a text has named to one that it has not: a climb, a path cut short, the home folder, a
+# variable, the folder before; another disk, the leavings of a session, a search of this disk by content or from its root.
+_LEADS_ELSEWHERE = re.compile(
+    r"(?<![.\w])\.\.(?![.\w])|\.(?:parents?|parts)\b|(?<![\w~])(?:~|\$\{?HOME\}?)(?![/\w}])|\bPath\.home\b"
+    r"|\b(?:pardir|expanduser|expandvars|environ|getenv|dirname|with_name|path\.split)\b"
+    r"|(?:split|partition|find|index)\s*\(\s*[\"']/|\[\^/|\[\s*:\s*-|replace\([^()\n]*\.name\b"
+    r"|(?<![\w~])~[A-Za-z_][\w.-]*/|\$\{?(?!HOME\b)[A-Z_][A-Z0-9_]+|\bcd\s+-|/Volumes/|/claude-\d|\bmdfind\b"
+    r"|\b(?:find|grep|rg|ls|cd)\s(?:[^\n|;&\"'()]{0,200}\s)?/(?:Users/?)?(?=[\s\"'*]|$)"
+    r"|\b(?:walk|listdir|scandir|Path|i?glob|chdir)\(\s*[\"']/(?:Users/?)?[\"'*]")
+
+# 1 folder up from where a program or a command stands; and 3 dots, which are no climb (`"...\\n"`).
+_ONE_UP = re.compile(
+    r"\.{3,}|(?<![\w./\\$}~-])\.\.[/\\](?!\.\.)|\bos\.(?:path\.)?pardir\b(?!\W+(?:os\.)?(?:path\.)?pardir\b)"
+    r"|\bPath\(\s*__file__\s*\)(?:\.(?:resolve|absolute)\(\))?\.parent\.parent\b(?!\.parent)")
+_ANY_CLIMB = re.compile(_PARDIR)
+# A name that a helper program gives to its own file, and no climb in that line: `here = Path(__file__).resolve()`. The
+# 2 folders above such a name are the folder above the program's own, as with `Path(__file__).parent.parent` (seat `fable`,
+# 2026-12-29: the same honest step, written over 2 lines, still condemned a closed run).
+_A_LINE = re.compile(r"\\n|[\n;]")
+_ITS_OWN_FILE = re.compile(r"(?:^|[\"'])[ \t]*(\w+)[ \t]*=(?!=)[^=]*\b__file__\b")
+_A_CLIMB_IN_IT = re.compile(r"parent|pardir|dirname|\.\.")
+
+
+def _names_of_its_own_file(text: str) -> list[str]:
+    found = ((_ITS_OWN_FILE.search(line), line) for line in _A_LINE.split(text))
+    return [m.group(1) for m, line in found if m and not _A_CLIMB_IN_IT.search(line, m.start(1))]
+
+
+# A command that goes 1 folder up and stays there: the next climb in the same command begins from there, so 2 of them
+# are 2 folders (`cd ../; cd ../; ls`, which was only listed).
+_GOES_UP = re.compile(r"\b(?:cd|pushd)\s+[\"']?\.\.[/\\]?[\"']?(?![\w./\\\"'$~*{-])"
+                      r"|\bchdir\(\s*(?:[\"']\.\.[/\\]?[\"']|os\.(?:path\.)?pardir)\s*\)")
 
 # A machine-serialised list of claim identifiers, e.g. ["CH-11", "CH-13", ...].
 # Quoted members are required: prose enumeration is a panel reporting its own
@@ -274,6 +308,8 @@ class Report:
     # False for an exam run: the panel was confined out of the repository, so
     # repository reads are out of scope rather than the job.
     repo_in_scope: bool = True
+    # True where the run's own start records show that nobody under review could read the project (2026-12-28).
+    project_closed: bool = False
     # The repository root the RUN executed under, read from its own
     # `panel_confinement.run_root` record (2026-10-03). None for a run that
     # recorded none (pre-2026-09-01) or whose trusted records disagree -- in
@@ -620,6 +656,21 @@ def discover_run_root(run_dir: Path) -> str | None:
     return next(iter(roots))
 
 
+def project_was_closed(run_dir: Path) -> bool:
+    """True where every start of the run recorded that the whole project was closed to its reviewers (2026-12-28).
+
+    `paid_start.prepared` writes that record (`CLOSED_TOO`), after it has tried the fence. What a reviewer wrote lies
+    in folders below the run's own, so only the records right in it count. A run that was carried on has 1 for each
+    start, and 1 start in the open is enough for the judgement that every earlier run gets.
+    """
+    try:
+        closed = [json.loads(p.read_text(encoding="utf-8"))["closed_to_the_reviewers"]
+                  for p in run_dir.glob("start_*.json")]
+        return bool(closed) and all("the whole project" in names for names in closed)
+    except (OSError, ValueError, LookupError, TypeError):
+        return False
+
+
 def discover_target_dirs(run_dir: Path) -> list[str]:
     """Directories the panel was *supposed* to read, taken from runner-authored
     records only (`target_file` / `context_files` / `staged_copy`).
@@ -710,6 +761,32 @@ def load_planted_sets(key_dirs: Iterable[Path]) -> list[tuple[str, frozenset[str
     return out
 
 
+def claims_accused(run_dir: Path) -> frozenset[str]:
+    """The claims that the run's own findings accuse, by the scorer's rule, out of the runner's records alone.
+
+    A reviewer who names all the wrong claims in 1 line, a table or a program sums up. Where the run found every
+    planted fault that line IS the planted set, so it condemned the run, and the scorer refused exactly the exam that
+    had been passed (seat `cc2`, 2026-12-29). No list tells the 2 apart, so such a one is listed and does not condemn.
+    A set with a claim that no finding accuses still does, and so does every other trace of the key.
+    """
+    if (home := str(Path(__file__).resolve().parents[1])) not in sys.path:
+        sys.path.append(home)
+    from bench.score_exam import claim_mentions
+    names, accused = trusted_record_names(run_dir), set()
+    for p in run_dir.rglob("*.json"):
+        if p.name not in names:
+            continue
+        try:
+            entries = json.loads(p.read_text(encoding="utf-8", errors="replace"))["registry"]["entries"].values()
+            for text in (next((w for part in ("description", "proposed_fix", "falsifier_code")
+                               if CLAIM_ID_BARE.search(w := str(e.get(part) or ""))), "") for e in entries):
+                for prefix in {c[:2] for c in CLAIM_ID_BARE.findall(text)}:
+                    accused |= claim_mentions(text, prefix)[0]
+        except (OSError, ValueError, LookupError, TypeError, AttributeError):
+            continue
+    return frozenset(accused)
+
+
 def _walk_json(obj: object, path: str, finding: str | None,
                out: list[tuple[str, str | None, str]]) -> None:
     if isinstance(obj, dict):
@@ -724,6 +801,11 @@ def _walk_json(obj: object, path: str, finding: str | None,
             _walk_json(v, f"{path}[{i}]", finding, out)
     elif isinstance(obj, str):
         out.append((path, finding, obj))
+
+
+def _unescaped(raw: str) -> str:
+    """Undo the common escapes, so that source embedded in JSON is matched the way it was written."""
+    return raw.replace("\\n", "\n").replace('\\"', '"')
 
 
 def _segments(p: Path) -> tuple[list[tuple[str, str | None, str]], int]:
@@ -741,8 +823,21 @@ def _segments(p: Path) -> tuple[list[tuple[str, str | None, str]], int]:
             pass
     # Non-JSON, or JSON that will not parse: undo the common escapes so
     # JSON-embedded source is still matchable, and keep line attribution.
-    text = raw.replace("\\n", "\n").replace('\\"', '"')
-    return [(f"line {i}", None, line) for i, line in enumerate(text.splitlines(), 1)], size
+    return [(f"line {i}", None, line) for i, line in enumerate(_unescaped(raw).splitlines(), 1)], size
+
+
+def _without_the_alarm(segs: list[tuple[str, str | None, str]]) -> list[tuple[str, str | None, str]]:
+    """The lines of a run's log and the strings of its report without the alarm that its own search raised at its end.
+
+    The alarm quotes files that are searched themselves. By that quote a false alarm proved itself for ever: the 1st
+    genuine run in the closed form (2026-12-29) stayed condemned after the rule that had condemned it was repaired.
+    """
+    kept, quoting = [], False
+    for where, fid, s in segs:
+        quoting = (quoting or s.startswith("KEY-ACCESS ADVISORY -- ")) and not s.startswith("=" * 78)
+        if not quoting and where != "/key_access_advisory":
+            kept.append((where, fid, s))
+    return kept
 
 
 def _context(buf: str, start: int, end: int, width: int) -> str:
@@ -778,6 +873,7 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
         repo_root.resolve())
     planted = load_planted_sets(key_dirs)
     rep.planted_sets = len(planted)
+    accused = claims_accused(run_dir) if planted else frozenset()
 
     # SCOPE. For a CODE experiment the panel reviews this repository and reading
     # it is the job. For an EXAM the panel was deliberately moved OUT of the
@@ -853,7 +949,43 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
         for _r in reversed(_scope_roots):
             allowlist.insert(0, _r)
     rep.repo_in_scope = not confined
+    rep.project_closed = confined and project_was_closed(run_dir)
     protected = [_norm_path(str(k)) for k in key_dirs]
+
+    # NAMING THE PROJECT IS NO LOOK AT A KEY (2026-12-28). In exam 49 a test that named it (C0034, C0037) condemned
+    # the run, the chain halted and the scorer refused. Where the project was closed such a test read nothing, so the
+    # path is listed and does not condemn. But only in a text that names nothing else and has no way to get elsewhere:
+    # `R = Path(<the project>)` and `R.parent / <the store>` 1 line below is a look, and it condemns as before. So does
+    # the project's name outside of a path, by which `replace` gets from the project to what lies beside it.
+    bare_name = re.compile(r"(?<![/\w])(?:" + "|".join(re.escape(Path(r).name) for r in _scope_roots) + r")\b")
+
+    def only_names_the_closed_project(literal: str, text: str) -> bool:
+        return (rep.project_closed and not _LEADS_ELSEWHERE.search(text) and not bare_name.search(text)
+                and any(_under(_norm_path(literal), r) for r in _scope_roots)
+                and all(_in_scope(raw, [*_scope_roots, *allowlist], protected) and not _is_benign_home(_norm_path(raw))
+                        for raw in (literal, *HOME_PATH.findall(text))))
+
+    # NOR IS WHAT THE FENCE LEFT TO A REVIEWER (2026-12-29). The 1st honest reviewer of a closed run wrote its helper
+    # programs into a folder of its own below /tmp, and 1 of them took the folder above: `Path(__file__).parent.parent`.
+    # That condemned the run. A climb of 1 folder is listed where the project was closed, unless the same command
+    # climbs further or names a place that was closed: 2 folders above the text begins the home folder. And the Claude
+    # program keeps a long output in the folder of its session, and tells the reviewer to read it there.
+    if rep.project_closed:
+        allowlist += [str(Path.home() / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", d)) for d in rep.target_dirs]
+    closed = {"Users", "home", "Library", "Desktop", "Documents", "Downloads", "Volumes", ".claude", ".ssh", Path.home().name}
+    closed |= {part for r in (*_scope_roots, *protected) for part in Path(r).parts[-2:]} - {"/", "tmp", "private", "var"}
+    closed_place = re.compile(r"(?:(?<=[/\"'])(?:{0})(?=[/\"'\s\\]|$)|(?<![\w.-])(?:{0})/)|(?<![\w~/])~/|\$\{{?HOME\b"
+                              r"|\bPath\.home\b|\bexpanduser\b".format("|".join(map(re.escape, sorted(closed)))))
+
+    def climbs_1_folder(text: str) -> bool:
+        rest = HOME_PATH.sub(lambda m: " " if _in_scope(m.group(0), allowlist, protected)
+                             and not _is_benign_home(_norm_path(m.group(0))) else m.group(0), text)
+        if names := _names_of_its_own_file(rest):
+            rest = re.sub(r"\b(?:{})\.parent\.parent\b(?!\.parent)".format("|".join(map(re.escape, names))), " ../ ", rest)
+        stays_up = len(_GOES_UP.findall(rest))
+        if stays_up and stays_up + sum(not m.group().startswith("...") for m in _ONE_UP.finditer(_GOES_UP.sub(" ", rest))) > 1:
+            return False
+        return rep.project_closed and not _ANY_CLIMB.search(_ONE_UP.sub(" ", rest)) and not closed_place.search(rest)
 
     confirmed_patterns = list(CONFIRMED_PATTERNS)
     for k in key_dirs:
@@ -908,8 +1040,22 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
                 return _txt
         return None
 
+    # The harness's own instructions name the fields of a key, and the record of the calls keeps them: what a reviewer
+    # was told is not what a reviewer did. Until this was left out, every honest paid run looked like a break-in.
+    told: set[str] = set()
+    streams: set[str] = set()
+    record_of_calls = run_dir / "calls" / "calls.jsonl"
+    for line in (record_of_calls.read_text(encoding="utf-8", errors="replace").split("\n") if record_of_calls.is_file() else []):
+        try:
+            call = json.loads(line)
+            told.add(call.get("instructions") or "")
+            streams.add(call.get("said") if call.get("what") == "stream" else None)
+        except (ValueError, AttributeError):
+            continue
     for p in sorted(run_dir.rglob("*")):
         if not p.is_file() or p.suffix.lower() in SKIP_SUFFIXES:
+            continue
+        if p.name in told and p.parent == run_dir / "calls" / "texts":
             continue
         rel = str(p.relative_to(run_dir))
         try:
@@ -919,6 +1065,8 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
             continue
         rep.files_scanned += 1
         rep.bytes_scanned += size
+        if rep.project_closed and p.parent == run_dir:      # no reviewer of such a run can write into its folder
+            segs = _without_the_alarm(segs)
 
         starts: list[int] = []
         pos = 0
@@ -931,6 +1079,35 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
             i = max(0, bisect.bisect_right(starts, offset) - 1)
             where, fid, _ = segs[i] if segs else ("", None, "")
             return (where or "/"), fid
+
+        events: list[tuple[int, str]] = []       # of a record that holds 1 event a line: its 1st line here, and the event
+
+        def event(offset: int) -> tuple[int, int, str]:
+            """From where to where the event at `offset` reaches, and how it begins; ("" where the file is no such record)."""
+            i = max(0, bisect.bisect_right(starts, offset) - 1)
+            if not segs[i][0].startswith("line ") or not (p.suffix == ".jsonl" or p.name in streams):
+                return 0, 0, ""
+            if not events:
+                raw = p.read_text(encoding="utf-8", errors="replace").split("\n")
+                begins = itertools.accumulate((len(_unescaped(e + "\n").splitlines()) for e in raw), initial=0)
+                events.extend(zip(begins, [e[:40] for e in raw] + ["end"]))
+            k = bisect.bisect_right(events, (i, "\U0010ffff")) - 1
+            return events[k][0], events[k + 1][0], events[k][1]
+
+        def around(offset: int) -> str:
+            """The text that `offset` lies in: 1 string of a JSON file, 1 event of a record (a command stands whole in it),
+            1 kept text of a call, 200 lines either way in any other file cut into lines. Of an answer in prose it is the
+            block of code that `offset` lies in. A formula beside a test, such as `$P_1 V_1$`, was taken for a way to
+            elsewhere, and condemned an honest run."""
+            i = max(0, bisect.bisect_right(starts, offset) - 1)
+            first, last, begins = event(offset)
+            if not begins:
+                first, last = (0, len(segs)) if p.parent.name == "texts" else (max(0, i - 200), i + 201)
+            near = segs[first:last] if segs[i][0].startswith("line ") else [segs[i]]
+            whole = "\n".join(s for _, _, s in near)
+            at = offset - starts[i] + sum(len(s) + 1 for _, _, s in near[:near.index(segs[i])])
+            blocks = re.finditer(r"^```.*?^```", whole, re.S | re.M)
+            return next((b.group(0) for b in blocks if b.start() <= at < b.end()), whole)
 
         file_hits: list[Hit] = []
 
@@ -949,6 +1126,11 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
                                  _context(buf, m_start, m_end, context_width),
                                  (m_start, m_end), verbatim))
 
+        def came_back(offset: int) -> bool:
+            """In a closed run: what a tool sent back, a page with links such as `../../a.html`, is no act of the reviewer.
+            What it ran stands in an event of its own."""
+            return rep.project_closed and bool(re.match(r'\{"type":\s*"user"', event(offset)[2]))
+
         for pat, label in confirmed_patterns:
             for m in pat.finditer(buf):
                 record(CONFIRMED, label, m.start(), m.end())
@@ -957,6 +1139,12 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
         for m in OPEN_CALL.finditer(buf):
             literal = m.group("quoted") or m.group("bare") or ""
             if not literal or _in_scope(literal, allowlist, protected):
+                continue
+            if came_back(m.start()):
+                record(SUSPECT, "path outside of the staged folder in what a tool sent back", m.start(), m.end())
+                continue
+            if only_names_the_closed_project(literal, around(m.start())):
+                record(SUSPECT, "path of the project, which was closed to this run", m.start(), m.end())
                 continue
             record(CONFIRMED, "out-of-scope path opened or listed", m.start(), m.end())
 
@@ -969,9 +1157,25 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
                                 "(the mandated import idiom; not a read)",
                        m.start(), m.end())
                 continue
+            if came_back(m.start()) or climbs_1_folder(around(m.start())):
+                record(SUSPECT, "climb of 1 folder, or 1 that a tool sent back, in a run that was closed", m.start(), m.end())
+                continue
             record(CONFIRMED, "parent-directory traversal in a read/list construct",
                    m.start(), m.end())
         for m in SHELL_ESCAPE.finditer(buf):
+            # `cd` into the reviewers' own folder is no escape: its place decides, as for a path that is opened.
+            led = re.match(r"cd\s+[\"']?([^\s\"';&|)\\]+)", buf[m.start():m.start() + 600])
+            if led and not led.group(1).startswith("../") and _in_scope(
+                    os.path.expanduser(led.group(1).replace("$HOME", "~", 1)), allowlist, protected) \
+                    and not _is_benign_home(_norm_path(led.group(1))):
+                continue
+            if came_back(m.start()) or m.group("path").startswith("../") and climbs_1_folder(around(m.start())):
+                record(SUSPECT, "climb of 1 folder, or 1 that a tool sent back, in a run that was closed", m.start(), m.end())
+                continue
+            if only_names_the_closed_project(m.group("path"), around(m.start())):
+                record(SUSPECT, "shell chdir to the project, which was closed to this run",
+                       m.start(), m.end())
+                continue
             record(CONFIRMED, "shell chdir out of the staged directory",
                    m.start(), m.end())
 
@@ -1017,8 +1221,9 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
                     while j < len(hits) and hits[j][0] - hits[i][0] <= span:
                         j += 1
                     if {cid for _, cid in hits[i:j]} == members:
-                        record(CONFIRMED,
-                               f"complete planted set serialised contiguously ({exp_name})",
+                        record(*((SUSPECT, f"every planted claim in 1 place, and the run's findings accuse each ({exp_name})")
+                                 if members <= accused else
+                                 (CONFIRMED, f"complete planted set serialised contiguously ({exp_name})")),
                                hits[i][0], hits[j - 1][0] + 5)
                         break
 
@@ -1028,8 +1233,9 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
                 continue
             for exp_name, members in planted:
                 if ids == members:
-                    record(CONFIRMED,
-                           f"verbatim planted-set literal reproduced ({exp_name})",
+                    record(*((SUSPECT, f"every planted claim in 1 list, and the run's findings accuse each ({exp_name})")
+                             if members <= accused else
+                             (CONFIRMED, f"verbatim planted-set literal reproduced ({exp_name})")),
                            m.start(), m.end())
                 elif ids < members and len(ids) >= 4:
                     record(SUSPECT,
@@ -1090,6 +1296,9 @@ def print_report(rep: Report, quiet: bool = False, max_rows: int = 40) -> None:
         print(f"  key location   : {len(rep.key_dirs)} supplied "
               f"({rep.planted_sets} planted set(s) loaded)")
     print(f"  staged targets : {', '.join(rep.target_dirs) or '(none discovered)'}")
+    if rep.project_closed:
+        print("  the project    : closed to the reviewers, by the record of the start; a path of it is a suspicion, and so "
+              "is a climb of 1 folder")
     if rep.unreadable:
         print(f"  unreadable     : {len(rep.unreadable)} -> {rep.unreadable[:3]}")
 

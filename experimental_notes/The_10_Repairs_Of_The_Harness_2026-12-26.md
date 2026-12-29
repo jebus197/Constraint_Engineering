@@ -20,6 +20,7 @@ answers.
    to. What they found is repaired or stands as a ticket. Both reviewers say that the next experiment may be judged by
    this code once the board has run. 1 repair must still come before any paid experiment. It was found after their last
    round: 57 findings in 16 old answers, 43 of them from paid models, stand in forms that the harness still passes over.
+   (They are read since 29 December.)
 4. **The orchestrator run was played again on its own stored answers.** It ends at the same round, by both stop rules.
    Now it counts 22 different faults, where the run had counted 10; 43 repairs cure their fault, where 38 did; and the
    list for a person holds 10 findings, where it was empty.
@@ -146,7 +147,7 @@ result stands.
 them from paid models. Their reviewers gave the name in a heading, in brackets or on 1 line with the severity, and left
 out the word that the reader looks for. In 12 of the 16 answers nobody is told: the harness's own watch on the reviewers
 finds nothing wrong with them. This came to light after the last round of the panel, so the repair belongs to the next
-batch, which comes before any paid experiment.
+batch, which comes before any paid experiment. (It was built on 28 and 29 December, and these 57 are read now.)
 
 **What this means for old results.** In 96 of the 102 run folders with stored answers something was lost or changed. The
 project's list of known flaws in old runs now says for each of them how many findings, repairs, tests, classes and

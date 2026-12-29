@@ -35,9 +35,14 @@ import hashlib
 import fnmatch
 import json
 import os
+import re
+import select
 import shutil
 import subprocess
+import sys
 import tempfile
+import time
+import uuid
 from pathlib import Path
 from typing import Dict
 
@@ -1098,6 +1103,8 @@ _CONFINE_PROFILE = ".cdsfl_deny_canonical_writes.sb"
 NO_CONFINEMENT = "none: sandbox-exec unavailable"
 NOT_CONFINABLE = "none: cwd is inside the canonical tree"
 CONFINED = "sandbox-exec: writes to the canonical tree denied"
+CLOSED_OFF = CONFINED + "; closed for reading: the project, the home and temporary folders, other disks and the " \
+    "memory database, but for the text and for programs"
 
 
 def _sandbox_exec() -> str | None:
@@ -1105,11 +1112,25 @@ def _sandbox_exec() -> str | None:
     return shutil.which("sandbox-exec")
 
 
-def confinement_rules(repo: Path, also: tuple = (), unseen: tuple = ()) -> str:
+def _closing_rules(folders, mark: str = "") -> list:
+    """The rules that close folders: nothing in them can be read, and neither they nor a folder above them can be
+    moved. A rule holds for a path, so what is moved can be read: until 2026-12-28 a reviewer who moved the folder
+    above the project read the closed ones there. Attributes stay readable: where those are refused too, pytest stops
+    at the folder instead of passing it by. `mark` stands in each line that the kernel logs about a refusal.
+    """
+    said, rules = f' (with message "{mark}")' if mark else "", []
+    for real in (Path(folder).resolve() for folder in folders):
+        above = " ".join(f'(literal "{parent}")' for parent in real.parents)
+        rules += [f'(deny file-read-data file-write-unlink (subpath "{real}"){said})',
+                  f'(deny file-write-unlink {above}{said})']
+    return rules
+
+
+def confinement_rules(repo: Path, also: tuple = (), unseen: tuple = (), closed_off: tuple = ()) -> str:
     """The deny-canonical-writes profile. `also` names further trees that are denied: a simulated run works in a copy of the
     repository, and its orchestrator may write neither into the copy nor into the original.
-    `unseen` names folders whose CONTENTS cannot be read. Their attributes can: where those are
-    refused too, pytest stops at the folder instead of passing it by.
+    `unseen` names folders whose CONTENTS cannot be read (`_closing_rules`).
+    `closed_off` are the rules of `_closed_off`. What they open may lie in `repo`, so its writes are denied again after.
 
     Both paths are RESOLVED. `subpath` in a sandbox profile matches the real
     filesystem path, so an unresolved `/var/...` (a symlink to `/private/var`)
@@ -1118,7 +1139,9 @@ def confinement_rules(repo: Path, also: tuple = (), unseen: tuple = ()) -> str:
     """
     rules = ["(version 1)", "(allow default)",
              *(f'(deny file-write* (subpath "{Path(tree).resolve()}"))' for tree in (repo, *also)),
-             *(f'(deny file-read-data (subpath "{Path(tree).resolve()}"))' for tree in unseen)]
+             *_closing_rules(unseen)]
+    if closed_off:
+        rules += [*closed_off, *rules[2:3 + len(also)]]
     rules += _control_plane_denies()
     return "\n".join(rules) + "\n"
 
@@ -1180,10 +1203,89 @@ def _control_plane_denies() -> list:
     return out
 
 
+#: WHAT STAYS OPEN BELOW THE HOME FOLDER to a reviewer with a shell whose text lies OUTSIDE the project (an exam),
+#: 2026-12-28: programs and their settings; none held a word about an exam. The rest is closed whole and not by a list
+#: of what speaks: session records, iCloud's copies of them, an editor's memory and a backup of the old history did
+#: that day, and something else will tomorrow. `*` and `?` as in the shell.
+_HOME_STAYS = (
+    ".astropy", ".bash_profile", ".bashrc", ".cache", ".claude.json*", ".config/git", ".config/octave", ".dotnet",
+    ".elan", ".gitconfig", ".julia", ".local", ".matplotlib", ".profile", ".zprofile", ".zshenv", ".zshrc", "bin",
+    "Library/Application Support/Claude/claude-code", "Library/Application Support/Wolfram", "Library/Caches/Wolfram",
+    "Library/Caches/go-build", "Library/Fonts", "Library/Keychains", "Library/Logs/cdsfl_wolfram_calls.log",
+    "Library/Python", "Library/Wolfram", "Library/WolframEngine")
+#: And below the Claude program's own folder: its state, and no record of a session.
+_CLAUDE_STAYS = (
+    ".credentials.json*", ".last-*", "cache", "debug", "mcp-needs-auth-cache.json*", "plugins", "rm-guard", "session-env",
+    "sessions", "settings.json", "settings.local.json", "shell-snapshots", "skills", "state", "stats-cache.json*",
+    "statsig", "telemetry", "todos")
+
+
+def users_temp() -> Path:
+    """The user's temporary folder. macOS's own programs write there, `mktemp` too, whatever TMPDIR says."""
+    return Path(os.confstr(65537) if sys.platform == "darwin" else tempfile.gettempdir()).resolve()
+
+
+def lying_about() -> list:
+    """What spoke about an exam that day outside the home folder: the files of the memory database, and whatever
+    lies in the common temporary folder now, copies of the project and the leavings of sessions among it."""
+    shared = ("__KMP_REGISTERED_LIB_", "cdsfl_wolfram_kernel.lock", "MathLink")      # by the Wolfram kernel and OpenMP
+    return [*Path("/opt/homebrew/var").glob("postgresql*"),
+            *(p for p in Path("/private/tmp").glob("*") if not p.is_symlink() and not p.name.startswith(shared))]
+
+
+def _reach(verb: str, place) -> str:
+    """1 rule: whether what lies at `place` may be read, written, moved, or asked where it is a socket."""
+    what = f"(subpath {json.dumps(str(place), ensure_ascii=False)})"
+    if set("*?") & set(str(place)):
+        what = "".join({"*": "[^/]*", "?": "[^/]"}.get(c, re.escape(c)) for c in str(place))
+        what = f'(regex #"^{what}(/|$)")'
+    return f"({verb} file-read-data file-write* network-outbound {what})"
+
+
+def _closed_off(text, cwd: Path, own: str, argv: list, unseen: tuple) -> list:
+    """The rules for 1 start of a reviewer with a shell whose text lies outside the project. The last one that holds
+    for a file decides: regions are closed, the text and programs opened again, and what earlier starts left there is
+    closed, but for the session that this one goes on with. `own` is its temporary folder.
+
+    The last one decides only among rules that name the same operation: 1 for `file-write-unlink` beats every later one
+    for `file-write*` (tried, 2026-12-28). So what the run names (`unseen`) is closed here, in the words that open.
+
+    Closed is closed for writing too: a program that may write and not read back crashed or left its locks behind.
+    And 2 ways round are closed: `open` and Apple events start a program outside the fence, which reads for whoever
+    asked (tried with a made-up app), and the memory database answers everybody."""
+    try:
+        from bench.falsifier_verify import _protected_values
+    except ImportError:                                       # noqa: BLE001
+        from falsifier_verify import _protected_values        # type: ignore
+    home, project, temp = Path.home().resolve(), Path(__file__).resolve().parents[1], users_temp()
+    claude = (home / ".claude").resolve()
+    folder = re.sub(r"[^A-Za-z0-9]", "-", str(cwd))           # what the Claude program calls the folder it stands in
+    sessions = Path(f"/private/tmp/claude-{os.getuid()}")     # it opens this one itself before it makes its own in there
+    its_own = [claude / "projects" / folder, sessions / folder]
+    regions = [home, project.parent, temp, Path("/Volumes"), *lying_about()]
+    regions += [p for p in (Path(place).resolve() for place in unseen) if not {p, *p.parents}.intersection(regions)]
+    opened = [cwd, Path(text), Path(own), *(home / p for p in _HOME_STAYS), *(claude / p for p in _CLAUDE_STAYS),
+              *its_own, temp / "xcrun_db*", temp / "*.??????????",
+              project / "bench/wolfram_standard.py", project / "bench/tools/wolfram_gate"]
+    earlier = [*temp.glob("*.??????????"),
+               *(p for f in its_own if f.is_dir() for p in f.iterdir() if p.stem not in argv),
+               *(Path(p).resolve() for p in _protected_values())]
+    above = sorted({json.dumps(str(a), ensure_ascii=False) for p in (*regions, *earlier) for a in p.parents})
+    return [*(_reach("deny", p) for p in regions), *(_reach("allow", p.resolve()) for p in opened),
+            f"(allow file-read-data (literal {json.dumps(str(sessions))}))",
+            *(_reach("deny", p) for p in earlier),
+            *(f"(deny file-write-unlink (literal {a}))" for a in above), "(deny lsopen appleevent-send)",
+            '(deny network-outbound (remote tcp "*:5432"))']
+
+
 def confine(cmd, repo: Path, cwd: "Path | str | None", also: tuple = (),
-            unseen: tuple = ()) -> tuple[list, str]:
+            unseen: tuple = (), text: str = "") -> tuple[list, str]:
     """Wrap `cmd` so it cannot WRITE into `repo`, nor `also`, nor read what is in `unseen`.
     Returns (argv, mechanism).
+
+    `text` is the text under review where it lies outside the project. Then `cmd` can read that, programs, and what it
+    writes itself, in a temporary folder of its own; its variables tell it of no other place, and the Claude program
+    is given nothing that it noted down in an earlier start.
 
     `mechanism` is always a sentence a report can carry verbatim, so whether the
     control was in force is recorded rather than assumed. The command is
@@ -1201,6 +1303,12 @@ def confine(cmd, repo: Path, cwd: "Path | str | None", also: tuple = (),
     binary = _sandbox_exec()
     if not binary:
         return argv, NO_CONFINEMENT
+    if text:
+        own = tempfile.mkdtemp(prefix="cdsfl_seat_")
+        rules = confinement_rules(real_repo, also, closed_off=_closed_off(text, real_cwd, own, argv, unseen))
+        untold = [n for n in os.environ if re.match(r"CDSFL_(?!SEAT$|AGENT$|WOLFRAM)", n)]
+        return [binary, "-p", rules, "/usr/bin/env", *(part for n in untold for part in ("-u", n)), f"TMPDIR={own}",
+                "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1", *argv], CLOSED_OFF
     try:
         profile = ["-f", str(confinement_profile(real_repo, real_cwd, also, unseen))]
     except OSError:
@@ -1209,6 +1317,162 @@ def confine(cmd, repo: Path, cwd: "Path | str | None", also: tuple = (),
         # the same rules as an argument.
         profile = ["-p", confinement_rules(real_repo, also, unseen)]
     return [binary, *profile, *argv], CONFINED
+
+
+#: What held the test of a finding back from the closed folders. Sentences for the record, as with `confine`.
+KERNEL_FENCE = "sandbox-exec: no program that a test starts can read the closed folders"
+OUTER_FENCE = "the fence that this process stands in closes the folders; a 2nd cannot be put up inside it"
+ONLY_WORDS = ("no fence: a test's Python is refused the closed folders, and of the other programs it starts only the "
+              "words are looked at, so `grep -r` over a folder above reads them")
+_WORDS_TOO = "; the kernel's log of refusals cannot be read here, so the words of its programs are looked at too"
+_SAID: set = set()
+
+
+def _home_closed_to_a_test(mark: str) -> list:
+    """In an exam the home folder is closed to a finding's test as a whole, and opened again for programs, for what
+    stands on Python's path and on the shell's, for the text and for the project's root, whose contents the run closes
+    by name.
+
+    Until 2026-12-29 the run named what speaks of an exam there, and the observer looked at the paths in a command.
+    `cd; cat AGENTS.md` names none, and read whatever lies in the home folder. The Claude program's login stays closed:
+    the code of the other reviewers has no use for it."""
+    text, project = os.environ.get("CDSFL_SEAT_TEXT"), Path(__file__).resolve().parents[1]
+    if not text:
+        return []
+    home, path = Path.home().resolve(), {Path(p).resolve() for p in (*sys.path, *os.get_exec_path()) if p}
+    opened = [*(home / p for p in _HOME_STAYS if not p.startswith((".claude", "Library/Keychains"))),
+              *sorted(path.difference(project.parents)), project, Path(text).resolve().parent]
+    return [f'(deny file-read-data (subpath {json.dumps(str(home), ensure_ascii=False)}) (with message "{mark}"))',
+            *(_reach("allow", p).replace(" file-write* network-outbound", "") for p in opened)]
+
+
+class ClosedFolders:
+    """The kernel's fence round 1 start of a finding's test (pf:a6064f89cb2c, 2026-12-28).
+
+        with ClosedFolders(folders) as fence:
+            subprocess.run([*fence.argv, program, file])
+            stopped = fence.refused()
+
+    WHY. `confine` holds the Claude program to what a run closes, and whatever that starts. The code of the other
+    reviewers and every re-run of a test start from the runner, which stands in no fence. There the observer in
+    `falsifier_verify` sees a test's Python and no other program that it starts.
+
+    WHAT HOLDS IS TRIED AT EVERY START: `ls` of a closed folder has to be refused, and the kernel's log has to show
+    that. `mechanism` says what came of it, and `look_at_words` whether the observer still has to look at the words
+    of a command. Inside a fence no 2nd one can be put up (exit code 71), and `log` refuses to run.
+
+    WHY THE LOG. The kernel tells a refusal only to the program that it refuses. A test whose `grep` was refused can
+    end well, and would be booked as one that did not show the fault.
+
+    THE LIMITS. Other copies of the records on this disk stay readable, but not their history: git's store is closed
+    wherever it lies, except below the folder for temporary files, where a test may make a repository of its own; and
+    git fetches none from elsewhere. And a program outside the fence that takes
+    orders could read for a test: `open` and Apple events are refused here, and jobs for launchd by macOS itself; for
+    any other, such as a `tmux` that runs already, nothing is done.
+    """
+
+    #: Has the kernel's log answered in this process? Then a start at which it does not is a fault of that start.
+    _answered = False
+
+    def __init__(self, folders):
+        self._closed = [str(Path(folder).resolve()) for folder in folders]
+        self._tried = next(filter(os.path.isdir, self._closed), None)
+        self.argv, self.look_at_words = [], True
+        self.mechanism = ONLY_WORDS if self._tried else "nothing is closed"
+        self._log, self._lines, self._own, self._unwatched = None, b"", set(), False
+
+    def __enter__(self):
+        if not self._tried:
+            return self
+        if not any(os.access(folder, os.R_OK) for folder in self._closed):
+            self.mechanism = OUTER_FENCE + _WORDS_TOO
+        elif _sandbox_exec():
+            self._put_up()
+        if self.look_at_words and self.mechanism not in _SAID:       # once, into the console log of the run
+            _SAID.add(self.mechanism)
+            print(f"[tests of findings] {self.mechanism}", file=sys.stderr, flush=True)
+        return self
+
+    def _put_up(self) -> None:
+        mark = f"cdsfl-{uuid.uuid4().hex}"
+        # 2 rules for honest tests. A program with root's rights cannot be started inside a fence; `ps` is one, and
+        # reads no file for anybody. And `rg` and `ruff` look into git's list of ignored names wherever they search.
+        temporary = Path(tempfile.gettempdir()).resolve()
+        rules = ["(version 1)", "(allow default)", '(allow process-exec (literal "/bin/ps") (with no-sandbox))',
+                 f'(deny lsopen appleevent-send (with message "{mark}"))',
+                 f'(deny file-read-data (regex #"\\.git/(objects|packed-refs)(/|$)") (with message "{mark}"))',
+                 f'(allow file-read-data (subpath "{temporary}"))',
+                 f'(deny process-exec* (regex #"/git-remote-[a-z]+$") (with message "{mark}"))',
+                 *_home_closed_to_a_test(mark), *_closing_rules(self._closed, mark),
+                 *(f'(allow file-read-data (literal "{folder}/info/exclude"))' for folder in self._closed
+                   if (Path(folder) / "info/exclude").is_file())]
+        temp = users_temp()
+        if str(temp) in self._closed:        # an exam: Apple's git and compilers keep a note there, and `mktemp` writes there
+            rules += [*(f'(allow file-read-data file-write-unlink (prefix "{temp}/{new}"))' for new in ("xcrun_db", "tmp.")),
+                      *(f'(deny file-write-unlink file-read-data (subpath "{old}"))' for old in temp.glob("tmp.*"))]
+        self.argv = [_sandbox_exec(), "-p", "\n".join(rules)]
+        try:
+            self._log = subprocess.Popen(
+                ["/usr/bin/log", "stream", "--style", "compact", "--timeout", "1h",
+                 "--predicate", f'process == "kernel" AND eventMessage CONTAINS "{mark}"'],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
+        for wait in (0.05, 0.1, 0.2, 0.5, 1, 2):         # the log needs a moment, and may miss the 1st refusal
+            shown = self._shown(wait)
+            if shown is not False:
+                break
+        if shown:
+            self.mechanism, self.look_at_words, ClosedFolders._answered = KERNEL_FENCE, False, True
+            return
+        self.__exit__()
+        if shown is None:
+            self.argv = []
+        else:
+            self.mechanism, self._unwatched = KERNEL_FENCE + _WORDS_TOO, self._answered
+
+    def __exit__(self, *_):
+        if self._log:
+            self._log.kill()
+            self._log.wait()
+            self._log.stdout.close()
+            self._log = None
+
+    def _shown(self, seconds: float):
+        """Try a closed folder. None when it was not refused, else whether the log showed the refusal in time."""
+        try:
+            ls = subprocess.Popen([*self.argv, "/bin/ls", self._tried],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            return None
+        if ls.wait() != 1:
+            return None
+        self._own.add(str(ls.pid))
+        end = time.monotonic() + seconds
+        while f"({ls.pid}) deny".encode() not in self._lines:
+            if not self._log or not select.select([self._log.stdout], [], [], max(0, end - time.monotonic()))[0]:
+                return False
+            more = os.read(self._log.stdout.fileno(), 65536)
+            if not more:                                     # it has ended: this user may not read the log
+                return False
+            self._lines += more
+        return True
+
+    def refused(self) -> list:
+        """What the kernel refused to this test: program, operation, path, each once.
+
+        A closed folder is tried 1 more time: a log that shows this has shown what came before. If it shows neither
+        this nor a refusal, nobody knows whether the test was stopped, and it may not be booked as one that was not."""
+        if self._unwatched:
+            raise OSError("the kernel's log did not answer at this start, so nobody knows whether this test was stopped")
+        if not self._log:
+            return []
+        shown = self._shown(10)
+        lines = re.findall(r"Sandbox: (.+?)\((\d+)\) deny\(\d+\) (.+)", self._lines.decode("utf-8", "replace"))
+        stopped = [f"{program}: {what}" for program, pid, what in lines if pid not in self._own]
+        if not shown and not stopped:
+            raise OSError("the kernel's log did not answer, so nobody knows whether this test was stopped")
+        return list(dict.fromkeys(stopped))
 
 
 # ═════════════════════════════════════════════════════════════════════════════

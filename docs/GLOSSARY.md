@@ -78,13 +78,15 @@ copy to a permitted location and mirrors it back into the archive on every write
 
 ### Decomposition Futility
 
-`_decomposition_is_futile()` (`bench/reference_runner_v3.py:439`): returns true
+`_decomposition_is_futile()` (`bench/reference_runner_v3.py:655`): returns true
 when splitting a payload could not bring any single turn under the effective
 limit, because the NON-DECOMPOSABLE part already exceeds it. When it holds,
 `should_decompose_v2` declines to split. An explicit `pre_decompose_models`
 override is honoured rather than overridden, because that is a human or an
 immune escalation and a derived argument must not silently countermand an
-instruction.
+instruction. Since 2026-12-28 the setting `ask_whole` stands above all of
+this: where it is true, as in the 5 files of experiment 52, no reviewer is asked
+in parts, not even after a whole question has failed.
 
 Measured in the 2 free runs of 2026-10-15: it held 24 of 24 decisions across all
 6 seats with 0 splits.
@@ -1180,16 +1182,27 @@ repository rather than inside it.
 
 The rule that prevents a run from CLOSING while a critical finding is still open,
 as distinct from the convergence gate, which decides whether the evidence has
-settled. A finding reaches it by carrying a severity at or above the frozen
-critical cut of 0.7. That describes the LIVE CODE, where
-`CRITICAL_SEVERITY_THRESHOLD` is still 0.7, and not the formal model: since
-2026-11-11 `bench/directives/universal/cdsfl_core_formal.md` states the guard as
-`critical_d(f) ⇔ c_d(f) ≽_d θ_d`, a comparison against a per-domain critical
-level rather than against a fixed value, and `bench/cdsfl_registry/domain_manifest.toml`
-declares a named external scale and critical level for each domain. The code has
-not yet been moved to the parametric form; B143, the entry on the severity
-formula, holds that for the founder because it changes what a release door
-admits. Promoting the appendix's own severity formula to this gate
+settled. What is critical depends on whether the run names a scale.
+
+**With a scale** (`domain_cut_enforced`, which every paid run has to switch on
+since 29 December 2026) a finding is critical from the critical level of that
+scale: High on CVSS v4.0, Grade 3 on CTCAE v6.0, 7 of 10 on the AIAG-VDA FMEA
+scale, Category 2 of the GHS health hazards. The settings of a run may name the
+field that its text serves (`severity_application`), and then the scale of that
+field is in force. They have to where the subject has no scale of its own, as
+physics has none: a run without a scale does not start. That is the form of the
+formal model, `critical_d(f) ⇔ c_d(f) ≽_d θ_d`
+(`bench/directives/universal/cdsfl_core_formal.md`), with the levels in
+`bench/cdsfl_registry/domain_manifest.toml` and their reading in
+`bench/ordinal_gate.py`. The reviewer states a level, its test works that level
+out, and the harness plays the test; a severity that nobody has worked out counts
+as stated and is marked. For the experiments 53, 50 and 51 all of this was fixed
+beforehand in `bench/exp40_baseline/CRITICAL_DEFINITION_PREREG_2026-12-29.md`.
+
+**Without a scale** a run judges by the older cut of 0.7
+(`CRITICAL_SEVERITY_THRESHOLD`), as every run before that day did.
+
+Promoting the appendix's own severity formula to this gate
 is refused today for a measured reason rather than a cautious one: the
 verification factor scores an unassessed claim at one half, so under the product
 form every finding nobody attached a falsifier to would fall BELOW the cut, and a

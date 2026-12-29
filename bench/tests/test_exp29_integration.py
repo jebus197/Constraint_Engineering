@@ -469,12 +469,14 @@ class TestContextBudgets:
 
 class TestCC2TimeoutFix:
 
-    def test_cc2_timeout_900(self):
+    def test_cc2_has_the_time_its_level_needs(self):
+        """900 s at the program's default level. At its highest one, where it works since 2026-12-28, 46 answers of the
+        review panel took 1,990 s in the middle and 8,750 s at the most."""
         from bench.experiment_11_orchestrator import load_default_config
         config = load_default_config()
         cc2 = [m for m in config.models if m.label == "CC2"]
         assert len(cc2) == 1
-        assert cc2[0].timeout == 900
+        assert (cc2[0].timeout, cc2[0].effort) == (10800, "max")
 
     def test_cc2_retries_1(self):
         from bench.experiment_11_orchestrator import load_default_config

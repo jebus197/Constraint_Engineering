@@ -211,6 +211,15 @@ def _clip(s: str) -> str:
     return s if len(s) <= MAX_CHARS else s[:MAX_CHARS] + f"\n[...truncated at {MAX_CHARS} chars]"
 
 
+def _no_keys() -> dict:
+    """What a program that a reviewer starts is given: no key, and not where the record of the calls lies."""
+    try:
+        from experiment_11_orchestrator import seat_environment
+    except ImportError:
+        from bench.experiment_11_orchestrator import seat_environment
+    return seat_environment()
+
+
 def execute(name: str, args: dict) -> str:
     """Dispatch one tool call. Never raises: an error is returned as text so the
     model can see what went wrong and try something else."""
@@ -254,7 +263,7 @@ def execute(name: str, args: dict) -> str:
             if args.get("expression"):
                 cmd += ["-k", args["expression"]]
             r = subprocess.run(cmd, cwd=str(_root()), capture_output=True, text=True,
-                               timeout=600)
+                               timeout=600, env=_no_keys())
             return _clip(((r.stdout or "") + (r.stderr or ""))[-6000:])
 
         if name == "run_python":
@@ -262,7 +271,7 @@ def execute(name: str, args: dict) -> str:
             if cmd is None:
                 return note
             r = subprocess.run(cmd, cwd=str(_root()), capture_output=True,
-                               text=True, timeout=180)
+                               text=True, timeout=180, env=_no_keys())
             return _clip(((r.stdout or "") + (r.stderr or ""))[-6000:])
 
         return f"[unknown tool: {name}]"

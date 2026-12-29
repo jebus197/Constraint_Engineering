@@ -298,6 +298,124 @@ class TestP1NoUnauthorisedPaidSeatWasDispatchedUnderTheRuling:
             f"seats, so they no longer encode 1 rule: {unexplained}")
 
 
+class TestNoPaidSeatWasDispatched:
+    """The founder reserves spending on a paid seat to himself.
+
+    SCOPED TO THE RULING, NOT TO A NAMING CONVENTION, and the first version was
+    not. It asserted that NO round anywhere holds a paid reply, which was true
+    of the 12 `panel_round*` directories it could see and FALSE of the archive:
+    widening the population to all 78 review directories turned it red at once,
+    correctly. The archive holds genuine paid dispatches, and asserting they do
+    not exist would be asserting a falsehood about the record.
+
+    MEASURED 2026-09-11 across every review directory:
+
+        paid seat replies, whole archive : 30 across 16 directories
+          the reply records a paid route : 10  (openrouter 7, deepseek 3)
+          the reply records NO route     : 20  (counted paid by seat identity)
+        latest directory holding one     : 2026-09-05
+        directories dated after it       : 29, holding 0
+          0/29 = 0.0000%  Wilson [0.0000%, 11.6970%]
+
+    So what is asserted is the thing the ruling is about: nothing since the cut.
+
+    IT STOOD IN `test_panel_records_are_preserved_2026-09-11.py` UNTIL 2026-12-29.
+    The paid start of an experiment reads the founder's ledger too since that day,
+    and a file that shares a module with the start may not stand in the slow list
+    (`scripts/does_the_lane_reach_the_run_path_2026-12-11.py`). Here it stands
+    beside its sibling above, and asks for `ge` and `kimi` as well.
+    """
+
+    #: The last date on which a paid seat was dispatched, measured from the
+    #: archive rather than recalled. Task P1 records the same date.
+    RULING_CUT = "2026-09-05"
+
+    def _after_the_cut(self, mod):
+        return [r for r in mod.rounds()
+                if (mod.round_date(r.name) or "") > self.RULING_CUT]
+
+    @pytest.fixture(scope="class")
+    def mod(self):
+        """The module that decides what a round is and when it ran, not the compliance script.
+        A clone holds no round of the time after the ruling: there all 4 skip together."""
+        mirror = _mirror_module()
+        if not any((mirror.round_date(d.name) or "") >= RULING for d in mirror.rounds()):
+            pytest.skip("this checkout holds no POST-RULING round under bench/logs, which is the population "
+                        "these checks are about")
+        return mirror
+
+    def test_no_UNAUTHORISED_round_since_the_ruling_holds_a_paid_seat_reply(self, mod):
+        """AUTHORISATION, NOT ABSENCE (changed 2026-09-20, and it got stronger).
+
+        `RULING_CUT` is deliberately NOT moved. Moving it would green this test
+        by making it ask "is this recent?" instead of "was this authorised?",
+        and the next unauthorised spend would pass silently. Instead a paid
+        reply is an offence unless its round is named in
+        bench/directives/universal/paid_dispatch_authorisations.json, which
+        carries the founder's verbatim authorisation and the ceiling.
+        """
+        from bench.paid_dispatch_authorisations import is_authorised
+
+        offenders = []
+        for r in self._after_the_cut(mod):
+            if is_authorised(r.name):
+                continue
+            for name in (f"{seat}.json" for seat in PAID_SEATS):
+                if (r / name).exists():
+                    offenders.append(f"{r.name}/{name}")
+                if (mod.dest_for(r) / name).exists():
+                    offenders.append(f"mirror {r.name}/{name}")
+        assert not offenders, (
+            f"a paid seat reply exists in a round dated after "
+            f"{self.RULING_CUT} that the founder did not authorise: {offenders}")
+
+    def test_the_cut_is_not_in_the_future(self, mod):
+        """ANTI-VACUITY. If the cut drifted past every directory the test above
+        would assert nothing at all."""
+        assert len(self._after_the_cut(mod)) >= 10, (
+            f"only {len(self._after_the_cut(mod))} directories are dated after "
+            f"{self.RULING_CUT}; the paid-seat assertion is running on almost "
+            f"nothing")
+
+    def test_the_free_seats_are_actually_present_since_the_ruling(self, mod):
+        """ANTI-VACUITY: if no seat file existed at all, the absence of the paid
+        ones would prove nothing.
+
+        A COUNT, NOT A UNIVERSAL, and the difference is a real directory.
+        `panel_todays_fixes_20260906T175435Z` holds a BRIEF.md and no reply of
+        any kind -- a round that was briefed and produced nothing. That is a
+        legitimate state, and demanding a reply from every directory would fail
+        on it for a reason unconnected to cost. What the anti-vacuity check
+        actually needs is that the population is not empty.
+        """
+        after = self._after_the_cut(mod)
+        with_free = [r.name for r in after
+                     if (r / "cc2.json").exists() or (r / "fable.json").exists()]
+        assert len(with_free) >= 10, (
+            f"only {len(with_free)} of {len(after)} directories dated after the "
+            f"cut carry a free-seat reply, so the paid-seat assertion is "
+            f"running on nearly empty directories")
+
+    def test_no_UNAUTHORISED_round_since_the_ruling_is_paid_only(self, mod):
+        """The sharper form: a directory holding ONLY paid replies since the cut
+        would be a paid dispatch however the counting is done.
+
+        Authorised rounds are exempt from the OFFENCE, not from the record: the
+        founder's 2026-09-20 review dispatched 5 paid seats alongside 2 free
+        ones, so it would not trip this even without the exemption -- but a
+        future authorised round might legitimately be paid-only, and the
+        question this test asks is about authorisation, not composition.
+        """
+        from bench.paid_dispatch_authorisations import is_authorised
+
+        offenders = [
+            r.name for r in self._after_the_cut(mod)
+            if not is_authorised(r.name)
+            and any((r / f"{n}.json").exists() for n in PAID_SEATS)
+            and not any((r / n).exists() for n in ("cc2.json", "fable.json"))]
+        assert not offenders, offenders
+
+
 class TestEveryReviewDirectoryHasADate:
     """THE DATE PARSER DROPPED 5 DIRECTORIES (2026-09-17, task P1).
 

@@ -1,0 +1,17 @@
+You are a claim type classifier for a code verification pipeline.
+Classify the following finding description into exactly ONE category.
+
+Respond with EXACTLY two lines:
+Line 1: the category name (one of the options below)
+Line 2: your confidence as a decimal between 0.0 and 1.0
+
+Categories:
+- MATHEMATICAL: equations, inequalities, bounds, numeric relationships verifiable symbolically.
+- LOGICAL: if/then claims, invariant assertions, reachability arguments about code paths.
+- STATISTICAL: distributions, p-values, confidence intervals, statistical significance.
+- CODE_STRUCTURAL: missing or incorrect code structure (decorators, class hierarchy, absent method).
+- CODE_BEHAVIORAL: runtime behaviour bugs, wrong return values, incorrect state transitions.
+- UNCATEGORISED: does not clearly fit any of the above.
+
+Finding description:
+TP-16 gives the time constant of the high-voltage discharge as 10.3 ms. Its own values give R·C = 4.70 MΩ × 2.20 µF = 10.3 s, 1000 times longer. A unit check with pint and a stepwise integration of the discharge both give 10.34 s.

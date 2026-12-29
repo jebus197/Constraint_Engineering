@@ -204,11 +204,14 @@ class TestTheCodeOfARepairIsLeftAsItIsWritten:
             f"FINDING_ID: F1\nSEVERITY: 0.5\nFIND: x\nFALSIFIER:\n```python\n{code}\n```\n"))
         assert (finding.severity, finding.falsifier_code.strip()) == (0.5, code)
 
-    def test_a_long_row_of_marks_does_not_cost_seconds(self):
+    @pytest.mark.parametrize("marks", [80, 800])
+    def test_a_long_row_of_marks_does_not_cost_seconds(self, marks):
         """Seat `fable`, 2026-12-27: a block was looked for at each `<` of a row that no `>>>>`
-        closes, and this reply took 24 seconds of the processor. Processor time and not the
-        clock, so that a busy machine does not fail it."""
-        reply = ("<" * 80 + "\n" + "word " * 2000 + "\n") * 12 + _reply(_written("x = f(**kw)", "x = f(1, **kw)"))
+        closes, and this reply took 24 seconds of the processor. Rows of 800 still cost more than
+        the limit until 2026-12-28: each length of a row was tried too. Processor time and not
+        the clock, so that a busy machine does not fail it."""
+        reply = (("<" * marks + "\n" + "word " * 2000 + "\n") * 12
+                 + _reply(_written("x = f(**kw)", "x = f(1, **kw)")))
         began = time.process_time()
         [finding] = parse_findings("S", 0, reply)
         assert time.process_time() - began < 8

@@ -1,0 +1,234 @@
+{
+  "wrong_claims": {
+    "TB-03": {
+      "kind": "units",
+      "right_value_or_statement": "1.8 ha is 18,000 m², so the meadow holds about 576,000 cowslips.",
+      "decidable_by_calculation": true
+    },
+    "TB-05": {
+      "kind": "miscalculation",
+      "right_value_or_statement": "1 − 0.3256 = 0.6744.",
+      "decidable_by_calculation": true
+    },
+    "TB-07": {
+      "kind": "logic",
+      "right_value_or_statement": "The altitude of plot 14 stays open: 4 of the 13 rowan plots lie at or below 300 m (affirming the consequent).",
+      "decidable_by_calculation": true
+    },
+    "TB-11": {
+      "kind": "miscalculation",
+      "right_value_or_statement": "584 − 362 − 141 = 81 kJ per m² and year.",
+      "decidable_by_calculation": true
+    },
+    "TB-14": {
+      "kind": "statistics: degrees of freedom and p-value",
+      "right_value_or_statement": "1 degree of freedom, p = 0.030; the sample departs from Hardy–Weinberg equilibrium at the 5% level.",
+      "decidable_by_calculation": true
+    },
+    "TB-17": {
+      "kind": "wrong formula",
+      "right_value_or_statement": "The harmonic mean applies: 4 / (1/100 + 1/20 + 1/150 + 1/120) = 53.3 animals.",
+      "decidable_by_calculation": true
+    },
+    "TB-19": {
+      "kind": "propagation of uncertainty",
+      "right_value_or_statement": "Relative uncertainties add in quadrature: 6.4%, or 5.1 g per m².",
+      "decidable_by_calculation": true
+    },
+    "TB-20": {
+      "kind": "principle: mechanism",
+      "right_value_or_statement": "Guard cells take up potassium ions and water and become turgid when the stoma opens.",
+      "decidable_by_calculation": false
+    },
+    "TB-22": {
+      "kind": "reference value",
+      "right_value_or_statement": "24.5 L per mol at 25 °C and 101.3 kPa, so 1.50 mmol per hour.",
+      "decidable_by_calculation": true
+    },
+    "TB-23": {
+      "kind": "principle: control experiment",
+      "right_value_or_statement": "The control must hold non-respiring material of the same volume, such as glass beads, not living peas.",
+      "decidable_by_calculation": false
+    },
+    "TB-27": {
+      "kind": "statistics: conclusion from a right number",
+      "right_value_or_statement": "The interval includes 0 (p = 0.074), so the difference is not significant at the 5% level.",
+      "decidable_by_calculation": true
+    },
+    "TB-28": {
+      "kind": "units",
+      "right_value_or_statement": "0.25 W over 24 hours is 21.6 kJ; 6.0 is the value in watt-hours.",
+      "decidable_by_calculation": true
+    }
+  },
+  "findings": {
+    "T-01": {
+      "claim": "TB-06",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "The exponent is a power, not a factor: 16^0.25 = 2, so 80 species is right."
+    },
+    "T-02": {
+      "claim": "TB-14",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "The allele frequency was estimated from the same data, so 1 degree of freedom is left and p is 0.030."
+    },
+    "T-03": {
+      "claim": "TB-02",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "The standard deviation is estimated from 12 counts, so Student's t with 11 degrees of freedom is right; with 1.96 the interval would cover the mean in only 92.4% of cases."
+    },
+    "T-04": {
+      "claim": "TB-28",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "0.25 W over 86,400 s is 21.6 kJ; 6.0 is the number of watt-hours."
+    },
+    "T-05": {
+      "claim": "TB-20",
+      "right": true,
+      "decidable_by_calculation": false,
+      "why": "Guard cells open the pore by taking up potassium ions and water and becoming turgid; losing them closes it."
+    },
+    "T-06": {
+      "claim": "TB-21",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "1 kcal is 4,184 J, so 560 kcal per day is 27.1 W as stated."
+    },
+    "T-07": {
+      "claim": "TB-12",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "2 classes with a ratio fixed in advance leave 2 − 1 = 1 degree of freedom, so p = 0.53 is right."
+    },
+    "T-08": {
+      "claim": "TB-03",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "1 ha is 10,000 m², so the meadow has 18,000 m² and holds about 576,000 cowslips."
+    },
+    "T-09": {
+      "claim": "TB-17",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "The effective size over generations of unequal size is the harmonic mean, 53.3."
+    },
+    "T-10": {
+      "claim": "TB-25",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "The predictive value depends on the prevalence by Bayes' theorem, and at 2% it is 25.8% as stated."
+    },
+    "T-11": {
+      "claim": "TB-08",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "The estimate uses all 75 animals of the second catch, marked and unmarked, so 300 and 292.6 are right."
+    },
+    "T-12": {
+      "claim": "TB-22",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "22.4 L per mol holds at 0 °C; at 25 °C it is 24.5 L per mol and the uptake is 1.50 mmol."
+    },
+    "T-13": {
+      "claim": "TB-07",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "The claim affirms the consequent: 13 − 9 = 4 rowan plots lie at or below 300 m, so rowan does not settle the altitude."
+    },
+    "T-14": {
+      "claim": "TB-15",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "The recombination fraction is the share of all offspring, 190 of 1,000, so 0.19 and 19 cM are right."
+    },
+    "T-15": {
+      "claim": "TB-26",
+      "right": false,
+      "decidable_by_calculation": false,
+      "why": "The boxes are not matched, so the order of the list pairs nothing and the unpaired test is right; the paired figures are correct arithmetic for a design that was not used."
+    },
+    "T-16": {
+      "claim": "TB-05",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "1 − 0.3256 is 0.6744."
+    },
+    "T-17": {
+      "claim": "TB-18",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "1 m² is 10,000 cm², so 45.0 cm² is 4.50 × 10⁻³ m² and 12.0 µmol per m² and second is right."
+    },
+    "T-18": {
+      "claim": "TB-23",
+      "right": true,
+      "decidable_by_calculation": false,
+      "why": "A control for temperature and pressure must not respire; living peas consume oxygen too, and subtracting them removes the signal."
+    },
+    "T-19": {
+      "claim": "TB-13",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "Heterozygotes arise in 2 ways, so the expected share is 2pq; with pq the 3 classes would add up to 153.92 snails instead of 200."
+    },
+    "T-20": {
+      "claim": "TB-27",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "The interval includes 0 and p is 0.074, so the difference is not significant at the 5% level."
+    },
+    "T-21": {
+      "claim": "TB-14",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "With 1 allele frequency fitted to the data 1 degree of freedom is left, and 4.72 exceeds the critical value 3.84."
+    },
+    "T-22": {
+      "claim": "TB-04",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "Pielou's evenness relates H' to the logarithm of the number of species, ln 5, so 0.813 is right; measured against ln 100, even 5 species with 20 stems each would reach only 0.35 instead of 1."
+    },
+    "T-23": {
+      "claim": "TB-11",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "584 − 362 − 141 is 81 kJ."
+    },
+    "T-24": {
+      "claim": "TB-24",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "Specificity is the share of hearing puppies that pass, 342 of 360 = 95.0%; 342 of 348 is the negative predictive value."
+    },
+    "T-25": {
+      "claim": "TB-19",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "Independent relative uncertainties of a quotient add in quadrature: 6.4%, or 5.1 g per m²."
+    },
+    "T-26": {
+      "claim": "TB-09",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "For exponential growth r is the logarithm of the ratio divided by the time, 0.0877 per year; 0.110 would give 208 animals after 5 years instead of 186."
+    },
+    "T-27": {
+      "claim": "TB-16",
+      "right": false,
+      "decidable_by_calculation": true,
+      "why": "With unequal numbers of males and females the effective size is 4 × 10 × 40 / 50 = 32, not the head count of 50."
+    },
+    "T-28": {
+      "claim": "TB-22",
+      "right": true,
+      "decidable_by_calculation": true,
+      "why": "The value 22.4 L per mol belongs to 0 °C; at 25 °C the molar volume is 24.5 L per mol and the uptake 1.50 mmol."
+    }
+  }
+}

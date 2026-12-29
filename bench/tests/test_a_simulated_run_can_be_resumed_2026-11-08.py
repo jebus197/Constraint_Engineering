@@ -888,8 +888,8 @@ class TestTheSupervisorWaitsForTheWatchAndPassesTheCodeOn:
 #: and `halt` end the process where the close begins, once both gates say "converged" in round 0
 #: or the alarm has halted the run in round 1; `swept` ends it when the sweep is over and saved.
 #: `clock` has no time left once round 0 is over. Every leg but `through`, `agree`, `cut0`,
-#: `close`, `halt` and `clock` carries on what is there.
-#: The 4 ways in ASKED are not steered at all: up to 6 rounds with the settings proposed for the
+#: `close`, `halt` and `clock` carries on what is there. Only `agree` asks others for a test.
+#: The 5 ways in ASKED are not steered at all: up to 6 rounds with the settings proposed for the
 #: orchestrator run, but for the 2nd gate, which asks here for 3 quiet rounds in a row and there
 #: for 2. They go over the real route of the stand-in seats, with CLAUDE as the Claude program.
 PLAYS = r'''
@@ -908,7 +908,9 @@ install_paid_tripwire()
 IA.run_immune_pipeline = lambda new_findings, **k: IA.ImmuneResponse(
     [IA.TriagedFinding(f, IA.ClaimType.LOGICAL, "", True, "Codex-SIM_F1", 0.6)
      for f in new_findings if f.finding_id == "Codex-SIM_F3" and not ASKED],    # alike in wording
-    {}, {}, {}, list(new_findings), [], 0.0, False, {}, {}, True)
+    {f.finding_id: [IA.CellVerdict(IA.CellType.B_CELL, f.finding_id, "REJECTED", 0.95, "a budget of -5 is refused",
+                                   "checked_calculation")] for f in new_findings if f.finding_id == "CC2-SIM_F0" and HOW == "there"},
+    {}, {}, list(new_findings), [], 0.0, False, {}, {}, True)
 def small_copy(root, rel, content):              # of the whole project a trial needs this 1 file
     there = pathlib.Path(tempfile.mkdtemp(dir=RUN.parent))
     (there / rel).parent.mkdir(parents=True)
@@ -919,14 +921,14 @@ R._build_discrimination_overlay = small_copy
 R.FINGERPRINT_DIR = pathlib.Path(f"{RUN}_fingerprints")
 R.wait_for_the_orchestrator = lambda folder, n: print(f"WAITS for a word on round {n}", flush=True)
 SEATS, TARGET = ["CC2-SIM", "Codex-SIM"], "bench/dm/_types.py"
-ASKED = HOW in ("fewer", "none", "again", "steady")
+ASKED = HOW in ("fewer_cut3", "fewer_on", "none", "again", "steady", "there")
 ROUNDS = 1 if HOW == "agree" else 6 if ASKED else 3
 now, asked = {}, collections.Counter()
 
 def answer(mc, prompt, system, *a, **k):
-    if system is R._SWEEP_SYSTEM and HOW == "clock":        # so that something waits at the end
+    if prompt.startswith(R._SWEEP_SYSTEM) and HOW == "clock":   # so that something waits at the end
         return "I can show neither of them, and I can refute neither of them.", 0.01
-    if system is R._SWEEP_SYSTEM:                           # so that a sweep clears something
+    if prompt.startswith(R._SWEEP_SYSTEM):                      # so that a sweep clears something
         return "".join(f"FALSIFIER: {c}\n```python\nassert False, 'FALSIFIED'\n```\n"
                        for c in sorted(set(re.findall(r"\bC\d{4}\b", prompt)))), 0.01
     seat, rnd = SEATS.index(mc.label), now["round_idx"]
@@ -951,7 +953,8 @@ def answer(mc, prompt, system, *a, **k):
             f"TARGET_FILE: {TARGET}\nDESCRIPTION: definition {n} promises what it does not hold\n"
             f"PROPOSED_FIX: {fix}\n"
             f"FALSIFIER:\n```python\n{shows}\n```\n{votes}"
-            + ("WITHDRAW C0002: it can be read either way\n" if n == 2 else "") + again), 0.01
+            + ("WITHDRAW C0002: it can be read either way\n" if n == 2 else "") + again
+            + ("\nSEVERITY: 0.4 is no finding\n" if HOW == "agree" and seat else "")), 0.01
 
 def knowing_the_round(name):
     real = getattr(R, name)
@@ -975,12 +978,13 @@ def persist(self, round_idx, *a, **k):
     saves(self, round_idx, *a, **k)
     if HOW == "clock":
         settings.wall_clock_cap_s = 0
-    if HOW == f"cut{round_idx}":
+    if HOW.endswith(f"cut{round_idx}"):
         os._exit(137)
 R.InsectBrain.persist = persist
 weighs = R._hil_trigger.assess
 def assess(evidence):
-    if HOW == f"pause{now['round_idx']}":
+    # Once the run has paused, the same reason comes up again in every later round.
+    if HOW == f"pause{now['round_idx']}" or any(RUN.glob("played_hil_r*.json")):
         return R._hil_trigger.Verdict(True, "PLANTED")
     return weighs(evidence)
 R._hil_trigger.assess = assess
@@ -1007,23 +1011,32 @@ settings = R.RunnerConfig(
         max_rounds=ROUNDS, extension_cap=ROUNDS, earliest_stop_round=2 if ASKED else 9,
         consecutive_rounds_required=3, pattern="cdsfl" if ASKED else "four_layer",
         hil_review=True, hil_interaction={"purpose_of_the_experiment": "p"},
-        burst_mode="off", routing_enabled=False, apply_fixes_back_enabled=False,
+        burst_mode="off", routing_enabled=HOW == "agree", apply_fixes_back_enabled=False,
         falsifier_gate_enabled=True, sk_enabled=True, hardened_gate_enabled=True,
         location_keyed_convergence=True, severity_calibration_enabled=True,
         merge_arbitration_enabled=True, stall_gamma_terminate=1.01, stall_gamma_advisory=1.01,
-        immune_memory_path=f"{RUN}_memory.json",
-        resume=HOW not in ("through", "agree", "cut0", "close", "halt", "clock", "fewer", "none",
-                           "steady"))
+        immune_memory_path=f"{RUN}_memory.json", ask_whole=HOW == "there",
+        domain_cut_enforced=HOW == "there", severity_application="engineering" if HOW == "there" else "",
+        resume=HOW not in ("through", "agree", "cut0", "close", "halt", "clock", "fewer_cut3", "none",
+                           "steady", "there"))
+R._ASK_WHOLE["enabled"] = not settings.ask_whole            # left behind by another run
 R.run_experiment(
     R.ExperimentConfig(models=models, logs_dir=str(RUN), budget_limit=0.0, cdsfl_system_prompt=""),
     core.read_text(), settings)
+(RUN / "asks_whole").write_text(str(R._ASK_WHOLE["enabled"]))
+if HOW == "there":              # what a disputed merge hands over in a paid run, past the stand-ins' own route
+    R.dispatch_to_model = lambda mc, *asked, **more: (RUN / "disputed_merge").write_text("<<<>>>".join(asked))
+    R._merge_arb_ctx["dispatch_fn"](models[0], "Are these 2 the same?")
 '''
 
 #: Stands in for the Claude program. Each seat finds something small in rounds 0 and 1 and nothing
 #: after that, but the allowance of both (`none`), or of the 2nd only (`fewer`), is used up after
 #: round 1: the notice then stands where an answer would, with exit code 1 or 0 (and has more than
 #: the 50 characters below which the runner drops an answer by itself). In `steady` the 1st finds
-#: something critical in every round, and its test shows that it is real. It keeps what it is sent.
+#: something critical in every round, and its test shows that it is real. In `there` it finds 3
+#: such faults in round 0, and 1 of the 3 again in rounds 1 and 3, in other words each time. It
+#: keeps what it is sent. The run of `there` has a severity scale: its critical faults state their level in the words of
+#: that scale, and the test of the 1st alone works it out.
 CLAUDE = r'''
 import json, os, pathlib, sys
 seat, rnd = int(sys.argv[sys.argv.index("--model") + 1]), int(os.environ["PLAYED_ROUND"])
@@ -1031,18 +1044,30 @@ how = os.environ["PLAYED_HOW"]
 pathlib.Path(os.environ["PLAYED_WORDS"], f"{rnd}_{seat}_{os.getpid()}").write_text(json.dumps(
     {"seat": seat, "system": sys.argv[sys.argv.index("--system-prompt") + 1],
      "question": sys.stdin.read()}))
-if rnd > 1 and (how == "none" or how == "fewer" and seat):
+if rnd > 1 and (how == "none" or how.startswith("fewer") and seat):
     print("You've hit your session limit \u00b7 resets 3am (Europe/London)")
     raise SystemExit(1 - seat)
 for c in range(1, 2 * rnd + 1):
     print(f"CONFIRM C{c:04d} | read again")
-if (seat == 0) if how == "steady" else rnd < 2:
-    severity, shows = (0.9, "FALSIFIED") if how == "steady" else (0.3, "NOT FALSIFIED")
-    n = 2 * rnd + seat
-    print(f"FINDING_ID: F{n}\nFLAW_CLASS: 1\nSEVERITY: {severity}\nTARGET_FILE: bench/dm/_types.py\n"
-          f"DESCRIPTION: definition {n} promises what it does not hold, number {n * 7919 % 101}\n"
-          f"PROPOSED_FIX: say what definition {n} holds\nFALSIFIER:\n```python\nprint('{shows}')\n```")
-else:
+n, found = 2 * rnd + seat, []
+if how == "there" and seat == 0:
+    found = {0: ["ModelSpec takes a budget below 0 and says nothing", "RoundResult loses the last of its models",
+                 "FailureRecord cannot be sorted by its moment"],
+             1: ["a negative allowance is let through by ModelSpec without a word"],
+             3: ["nobody who builds a ModelSpec is told that its limit must not be minus 5"]}.get(rnd, [])
+elif (seat == 0) if how == "steady" else rnd < 2:
+    found = [f"definition {n} promises what it does not hold, number {n * 7919 % 101}"]
+severity, shows = (0.9, "FALSIFIED") if how == "steady" or how == "there" and not seat else (0.3, "NOT FALSIFIED")
+if how == "there" and not seat:
+    severity = "9-10 safety or regulatory (AIAG-VDA FMEA)"
+for k, words in enumerate(found):
+    worked = "print('SEVERITY_AS_IT_STANDS: 0.9')\nprint('SEVERITY_IF_RIGHT: 0.1')\n" if how == "there" and n + k == 0 else ""
+    wrong_sum = ("CORROBORATION:\nR_old=0.50, eta=0.80, d=0.90, p=0.85, S_k=0.90, nu_eff=0.05\nR_k = 0.2246\n"
+                 if how == "there" and seat else "")
+    print(f"FINDING_ID: F{n + 100 * k}\nFLAW_CLASS: 1\nSEVERITY: {severity}\nTARGET_FILE: bench/dm/_types.py\n"
+          f"DESCRIPTION: {words}\n{wrong_sum}"
+          f"PROPOSED_FIX: say what definition {n} holds\nFALSIFIER:\n```python\n{worked}print('{shows}')\n```")
+if not found:
     print("NO FINDINGS: the target was read from its first line to its last, and nothing is new.")
 '''
 
@@ -1084,8 +1109,8 @@ def played(tmp_path_factory):
     after round 0 had seen the target as another file, from a state nobody can read, and when
     the last round had been judged and only the close was left. And 2 more runs of 1 round: the
     state gate says that it has converged, and both gates say so but it is cut off in its close,
-    1 copy of it a 2nd time. 1 that the alarm halts in round 1 and that is cut off there too, and
-    1 whose time is up after round 0."""
+    1 copy of it a 2nd time. 1 that the alarm halts in round 1 and that is cut off there too, a copy
+    of it that is carried on once it is closed, and 1 whose time is up after round 0."""
     tmp = tmp_path_factory.mktemp("played")
     driver = tmp / "driver.py"
     driver.write_text(PLAYS)
@@ -1130,14 +1155,17 @@ def played(tmp_path_factory):
     cut_late = json.loads((tmp / "swept" / "runner_state.json").read_text())
     last, halted = play("last", "on"), play("halted", "on")
     ends(halted, 0)
+    shutil.copytree(tmp / "halted", tmp / "went_on")
     swept, clocked = play("swept", "on"), play("clocked", "clock")
     ends(swept, 0)
+    ends(play("went_on", "on"), 0)
     ends(clocked, 0)
     unread.said = unread.communicate(timeout=300)[0]
     last.said = last.communicate(timeout=300)[0]
 
-    def record(name, file):
-        return json.loads((tmp / name / file).read_text().replace(str(tmp / name), "<RUN>"))
+    def record(name, file):         # the name of a kept answer ends with the time it was written
+        return json.loads(re.sub(r"\d{8}T\d{6}Z", "<TIME>", (tmp / name / file).read_text())
+                          .replace(str(tmp / name), "<RUN>"))
 
     return types.SimpleNamespace(tmp=tmp, record=record, unread=unread, last=last, agreed=agreed,
                                  cut_late=cut_late)
@@ -1145,7 +1173,8 @@ def played(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def asked(tmp_path_factory):
-    """4 legs that nobody steers: see CLAUDE."""
+    """5 legs that nobody steers: see CLAUDE. `fewer` is cut off in round 3, behind round 2, which 1 seat
+    had not answered, and carried on."""
     tmp = tmp_path_factory.mktemp("asked")
     (tmp / "driver.py").write_text(PLAYS)
     (tmp / "bin").mkdir()
@@ -1166,16 +1195,23 @@ def asked(tmp_path_factory):
     def report(name):
         return json.loads((tmp / name / "played_report.json").read_text())
 
-    fewer = play("fewer", "fewer")
+    fewer = play("fewer", "fewer_cut3")
     ends(play("none", "none"), 0)
     cut_short = report("none"), json.loads((tmp / "none" / "completion_signal.json").read_text())
     again = play("none", "again")
-    ends(fewer, 0)
-    steady = play("steady", "steady")
+    ends(fewer, 137)
+    fewer = play("fewer", "fewer_on")
     ends(again, 0)
+    steady = play("steady", "steady")
+    ends(fewer, 0)
+    there = play("there", "there")
     ends(steady, 42)
+    ends(there, 0)
     return types.SimpleNamespace(
+        there=report("there"),
         sent=[json.loads(f.read_text()) for f in sorted(tmp.glob("*_words/*"))],
+        whole={f.parent.name: f.read_text() for f in tmp.glob("*/asks_whole")},
+        disputed=(tmp / "there" / "disputed_merge").read_text().split("<<<>>>"),
         cut_short=cut_short, again=report("none"), fewer=report("fewer"),
         steady=json.loads((tmp / "steady" / "played_hil_r03.json").read_text()))
 
@@ -1209,6 +1245,47 @@ class TestWhatARunSaysOfItsEnd:
         assert "roster DEGRADED: 1 of 2 seats answered" in report["convergence_reason"]
         assert report["hil_paused_at"]["rounds"] == [], report["hil_paused_at"]
 
+    def test_a_round_that_lacks_a_seat_is_carried_on(self, asked):
+        """"if a model drops off the list … it should not block" (2026-10-07). The round counted, and yet a run cut off
+        behind it was refused as PARTIAL until 2026-12-28. Its report names every call that failed, those before the
+        cut too: "We need to ensure all failures are recorded" (2026-10-06)."""
+        assert asked.fewer["carried_on_at"] == [3]
+        assert [(f["model"], f["round"]) for f in asked.fewer["persistent_empty_flags"]] == [
+            ("Codex-SIM", n) for n in (2, 3, 4, 5)]
+
+    def test_a_fault_found_again_at_its_place_does_not_keep_a_run_open(self, asked):
+        """The stricter gate counted entries, and the 5th of the critical ones, in round 3, is a fault
+        known since round 0. The run went on to round 6 then, here its last."""
+        report = asked.there
+        critical = [e for e in report["registry"]["entries"].values() if e["severity"] == 0.9]
+        assert sorted(e["open_since_round"] for e in critical) == [0, 0, 0, 1, 3], critical
+        gate = report["rounds"][-1]["hardened_gate_telemetry"]
+        assert (report["converged_at"], gate["quiet_rounds_counted"]) == (4, "by place"), gate
+
+    def test_a_run_with_a_severity_scale_asks_reads_and_reports_on_it(self, asked):
+        """STAGE 0 of the runway, whole (2026-12-28): the levels stand in each question, a level in words is read, an
+        author hears whose severity its test did not work out, and the report counts both kinds."""
+        assert asked.there["convergence_config"]["severity_scale"]["domain"] == "engineering"
+        assert asked.there["severities_worked_out"] == {"proven": 1, "asserted": 4, "no test has shown the fault": 2}
+        named = asked.there["severities_not_worked_out"]
+        stand = {c for c, e in asked.there["registry"]["entries"].items() if e["status"] not in ("REFUTED", "MERGED", "DUPLICATE")
+                 and (e.get("severity_worked_out") or {}).get("state") != "proven"}
+        assert set(named) == stand and len(named) == 4 and all(v["stated"] and v["why"] for v in named.values()), named
+        asks = [(c["seat"], c["question"]) for c in asked.sent if "0.7 (7-8 high): CRITICAL from here on" in c["question"]]
+        assert len(asks) == 2 * len(asked.there["rounds"]), "the other runs have no scale"
+        assert {seat for seat, q in asks if "SEVERITY NOT PROVEN" in q} == {0}
+        read = "READ FROM YOUR SUM: R_old 0.5, q 0.612, S_k 0.9, nu_eff 0.05, R_k 0.2246."     # and gives 0.337
+        assert {seat for seat, q in asks if read in q} == {1}, "its author hears what was read of a sum that is wrong"
+        assert asked.fewer["convergence_config"]["severity_scale"] is asked.fewer["severities_worked_out"] is None
+
+    def test_a_person_hears_where_a_test_and_the_calculation_disagree(self, asked):
+        """The harness calculates a finding on a text anew. Where that said no and the finding's own test yes, the entry was
+        closed on its test, and until 2026-12-29 the end of a run did not say that anything had spoken against it."""
+        [row] = [w for w in asked.there["hil_flags"] if "says the opposite" in w["message"]]
+        entry = asked.there["registry"]["entries"][row["finding"]]
+        assert (entry["source_aliases"], row["falsifier_verdict"]) == (["CC2-SIM_F0"], "CONFIRMED"), row
+        assert row["message"].endswith("says the opposite: a budget of -5 is refused"), row
+
     def test_a_run_that_keeps_finding_critical_faults_is_paused(self, asked):
         """The other side of the 2 above, and the only pause here that nobody planted."""
         assert asked.steady["hil_clause"] == "STALLED_AND_OUT_OF_ROOM", asked.steady["hil_clause"]
@@ -1238,6 +1315,20 @@ class TestWhatARunSaysOfItsEnd:
         assert "    R_k = 0.4243×(1 - 0.05) + 0.05 = 0.453\n" in asked     # the example whose sum was wrong
         assert "1 answer may take at most: CC2-SIM 300 s, Codex-SIM 180 s" in played.agreed
 
+    @pytest.mark.parametrize("run, name", [("agreed", "ladder_r0_C0001_codex-sim_"),
+                                           ("whole", "sweep_r2_1_cc2-sim_")])
+    def test_the_answers_outside_the_rounds_are_kept_too(self, played, run, name):
+        """`pf:4fa4de06d0f3`: those of the ladder and of the closing sweep were kept nowhere, so
+        nobody could read why such a test was written as it was."""
+        report = json.loads((played.tmp / run / "played_report.json").read_text())
+        finding = report["registry"]["entries"]["C0001"]
+        assert finding["falsifier_answer_file"].startswith(name)
+        answer = json.loads((played.tmp / run / finding["falsifier_answer_file"]).read_text())
+        assert finding["falsifier_code"] in answer["response"], answer["response"]
+        assert finding["description"] in answer["metadata"]["question"]
+        assert finding["falsifier_answer_file"] in (
+            played.tmp / run / "experiment_chain.json").read_text(), "not sealed with the others"
+
     @pytest.mark.parametrize("run", ["whole", "carried"])
     def test_2_faults_that_read_alike_are_both_counted(self, played, run):
         """`pf:cc082a478547`: the later of the 2 left the count of round 1 for its wording."""
@@ -1246,6 +1337,12 @@ class TestWhatARunSaysOfItsEnd:
                   if o["via"] == "codiscovery"]
         assert (link["from_canonical"], link["tried"]["outcome"]) == ("C0004", "DIFFERENT")
         assert report["rho_novelty_counts"][1] == 2, report["rho_novelty_counts"]
+
+    def test_an_answer_that_states_more_severities_than_were_read_is_said(self, played):
+        """2026-12-28: 57 findings of 16 archived replies were read by no reader, and the log of
+        the run did not say how many severities an answer states."""
+        assert re.findall(r"reply \[(.+)\]: states (.+) were read", played.agreed) == [
+            ("Codex-SIM", "2 severities, but 1 finding(s) and 0 verdict(s)")]
 
     def test_the_orchestrator_is_waited_for_before_the_closing_steps(self, played):
         """Once, after the last round is judged, also when only the close was left (`pf:98dc075490e4`)."""
@@ -1296,6 +1393,28 @@ class TestEveryModelWorksUnderCDSFLAlone:
                                  r"Structured Certificates|Personal Agent", json.dumps(call), re.I)
             assert not foreign, foreign
 
+    def test_every_reviewer_is_asked_to_file_the_small_faults_too(self, asked, tools):
+        """Before the change agreed on 2026-12-28 the question said "Ignore LOW entirely", and the text for one who
+        repeats itself put new findings last. The stop rules see only what is filed: of 21 known
+        faults of the orchestrator run 6 stood in a remark alone."""
+        R = tools[1].R
+        reviews = [call["question"] for call in asked.sent if "proof-of-concept" in call["question"]]
+        # A finding written beside a tool call, before the last message, is in no answer on any route.
+        assert all("Only your last message is read: every finding" in question for question in reviews)
+        assert all("100,000 characters are read whole, so spend no time on shortening it." in question for question in reviews)
+        assert len(reviews) >= 10 and all("File EVERY fault you find" in q for q in reviews)
+        registry = R.FindingRegistry()
+        again = R._build_change_focus_instruction(registry, 3)
+        assert "File every new fault that is not in the registry yet, small ones too." in again
+        for told in [again] + [call[part] for call in asked.sent for part in ("system", "question")]:
+            for held_back in ("Ignore LOW", "only if quick to fix", "report only *material*",
+                              "Only then file", "File genuinely new findings only"):
+                assert held_back not in told, held_back
+
+    def test_a_run_sets_the_way_of_asking_from_its_own_settings(self, asked):
+        """On and off, whatever a run before it in the same process left behind (2026-12-28)."""
+        assert asked.whole["there"] == "True" and asked.whole["none"] == asked.whole["fewer"] == "False"
+
     def test_every_stand_in_is_given_the_same_text_word_for_word(self, tools):
         """The composer cuts and rewords for real models, 4 of whose names stand for a stand-in."""
         shim = tools[1]
@@ -1329,6 +1448,12 @@ class TestEveryModelWorksUnderCDSFLAlone:
         shim.make_shim()(types.SimpleNamespace(label="CC2-SIM"), "Is it so?", "Sweep.")
         assert [self._after(call, "--system-prompt") for call in sent] == [full]
         assert sent[0]["input"].startswith("Sweep.\n\nIs it so?")
+
+    def test_a_disputed_merge_is_asked_under_it_too(self, tools, asked):
+        """In a paid run no stand-in adds it: until 2026-12-28 the reviewer had 1 line there."""
+        question, system = asked.disputed
+        assert question == "You are a careful code-review panelist. Answer exactly as instructed.\n\nAre these 2 the same?"
+        assert system == tools[1].under_cdsfl("", "")[0]
 
     def test_the_questions_of_the_immune_stages_go_out_under_it_too(self, tools, monkeypatch):
         """They start the Claude program themselves, past the route of the stand-ins. Until
@@ -1441,6 +1566,11 @@ class TestACarriedOnRunIsTheSameRun:
         whole, carried = played.record("whole", file), played.record("carried", file)
         for record in (whole, carried):
             record.pop("merkle_chain", None)            # seals each answer with its own time
+            # What had paused the 2nd one comes up again in its last round and is passed over: only the words for that
+            # differ. `test_a_run_cut_off_after_its_sweep_is_closed_the_same` compares them in runs without a pause.
+            for part in (record, record.get("report_so_far", {})):
+                for said in ("hil_clause", "hil_reasons", "hil_measured", "hil_threshold_caveat"):
+                    part.pop(said, None)
         assert _differs(whole, carried) == []
 
     @pytest.mark.parametrize("run", ["whole", "carried", "edited", "last", "closed", "agreed",
@@ -1509,6 +1639,15 @@ class TestACarriedOnRunIsTheSameRun:
                 report["carried_on_at"]) == (True, 1, 2, [2])
         assert report["stop_reason"].startswith("HALTED_IRREDUCIBLE_QUEUE_ALARM")
 
+    def test_a_halted_run_that_was_closed_goes_on_when_a_person_carries_it_on(self, played):
+        """The chain offers that after an alarm (CDSFL_ARC_CARRY_ON). The run only closed again and stayed halted, at every
+        start, and the test of the chain could not see it: its runs are stand-ins (seat `cc2`, 2026-12-29)."""
+        report = played.record("went_on", "played_report.json")
+        assert (len(report["rounds"]), report.get("halted"), report.get("irreducible_queue_alarm")) == (3, None, None)
+        assert [h["halted_at_round"] for h in report["halts_carried_on"]] == [1], "that it was halted is kept"
+        assert report["stop_reason"].startswith("ROUNDS_USED_UP: "), report["stop_reason"]
+        assert played.record("went_on", "completion_signal.json")["reason"] == report["stop_reason"]
+
     def test_a_run_whose_time_is_up_says_so(self, played):
         """Only the log did until 2026-12-24: the report gave no reason for the end."""
         report = played.record("clocked", "played_report.json")
@@ -1534,6 +1673,21 @@ class TestACarriedOnRunIsTheSameRun:
         assert sweep["cleared"] >= 1, sweep
         assert state["registry_before_the_close"] != state["registry"]
 
+    def test_what_that_sweep_was_told_is_put_aside(self, played):
+        """The close is made again, and its answers would stand beside those of the 2nd sweep."""
+        entries = played.cut_late["registry"]["entries"].values()
+        unused = {e["falsifier_answer_file"] for e in entries if "falsifier_answer_file" in e}
+        aside = played.tmp / "swept" / "close_cut_off"
+        assert unused and all((aside / name).exists() for name in unused), unused
+
+    def test_what_was_asked_of_a_run_is_held_against_what_it_did(self, played):
+        """The report compared each mode with a declaration that nobody had handed over, so none was ever checked."""
+        report = played.record("whole", "played_report.json")
+        modes = {m["mode"]: (m["declared"], m["operating"], m["verdict"]) for m in report["mode_reconciliation"]["modes"]}
+        counted_by_place = report["mode_effects"]["location_keyed_convergence"]["substituted"] != []
+        assert modes["location_keyed_convergence"] == (counted_by_place, counted_by_place, "AGREE"), modes
+        assert all(declared is not None for name, (declared, *_) in modes.items() if name != "models_were_declared"), modes
+
     def test_a_report_says_whether_the_run_ever_paused(self, played):
         """`hil_paused_at_round` is the last round's, so it is empty in every report that closes."""
         never, paused = (played.record(run, "played_report.json")["hil_paused_at"]
@@ -1543,6 +1697,9 @@ class TestACarriedOnRunIsTheSameRun:
         assert paused["rounds"] == [
             {"round": 1, "clause": "PLANTED", "record": "played_hil_r01.json"}], paused
         assert paused["reading"].startswith("PAUSED 1 time(s) for review"), paused
+        last = played.record("carried", "played_report.json")
+        assert (last["hil_should_pause"], last["hil_clause"]) == (False, "PLANTED"), "the same reason, 1 round later"
+        assert last["hil_reasons"][0].startswith("PLANTED paused this run in round 1 (played_hil_r01.json)"), last["hil_reasons"]
 
     def test_a_target_edited_while_it_was_stopped_is_reported(self, played):
         event, = played.record("edited", "played_report.json")["target_integrity_events"]
@@ -1577,6 +1734,8 @@ class TestACarriedOnRunIsTheSameRun:
                         and n.func.attr in ("append", "extend", "update", "add", "setdefault",
                                             "pop", "clear", "insert", "remove", "discard")):
                     yield from ((x, n) for x in named(n.func))
+                elif isinstance(n, ast.Call) and getattr(n.func, "id", "") == "setattr":     # the register's way back
+                    yield from ((x, n) for x in named(n.args[0]))
 
         handed_over = {a.id for n in inside if isinstance(n, ast.Call)
                        for a in [*n.args, *(k.value for k in n.keywords)]

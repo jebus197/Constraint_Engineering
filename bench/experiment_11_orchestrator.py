@@ -10,14 +10,21 @@ All settings from EXECUTION_PLAN_EXPERIMENT_11.md.
 
 from __future__ import annotations
 
+import contextlib
+import functools
 import glob as globmod
+import inspect
 import json
 import os
 import shutil
+import socket
 import pathlib
+import re
 import subprocess
 import threading
 import sys
+import tempfile
+import types
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -156,6 +163,7 @@ class ModelConfig:
     extra_body: dict | None = None  # Model-specific API params (e.g. reasoning.effort)
     secondary_api: str | None = None  # Fallback route on primary empty
     secondary_model_id: str | None = None  # Fallback model id (route-specific)
+    effort: str | None = None  # Level of the Claude program; the services take theirs from extra_body
 
     def __post_init__(self) -> None:
         # Every reader compares against a canonical member, never a spelling,
@@ -204,6 +212,20 @@ def load_default_config() -> ExperimentConfig:
     # (founder is intentionally limiting multi-vendor subscriptions).
     # ChatGPT and Codex both share `codex_exec` as secondary — both
     # target GPT-5.5 and `codex` CLI is already subscribed and auth-ed.
+    #
+    # ★ EVERY REVIEWER AT ITS HIGHEST LEVEL, AND WITH ROOM FOR IT, 2026-12-28. "The standing policy of the
+    # project has always been to run with the highest model version on the highest reasoning level we can get"
+    # (the founder, 2026-07-31), and only Gemini was asked so. The levels are the highest that OpenRouter's
+    # list of models names for each, and `max` of the Claude program, which the review panel uses since
+    # 2026-12-13. Thinking counts against the longest answer allowed, so that stands at what the service takes:
+    # 128,000 tokens, Gemini 65,536; it was 32,768 for all.
+    #
+    # AND THE TIME FOR IT: "we should harvest results when a model is done, not by setting an arbitrary wall
+    # clock limit" (2026-10-08). The Claude program gets 3 hours for 1 answer: of the 46 that the review panel
+    # had at this level by 2026-12-28 the middle one took 33 minutes, and 1 was cut off at the panel's own
+    # limit of 90 (experimental_notes/evidence/the_cells_2026-12-28/panel_times.py). A paid one gets 3 hours too,
+    # Gemini 5 (`longest_wait` in the runner: 3 times `timeout`, or as many times as it is tried), and its
+    # connection counts as dead after 15 silent minutes (`as_written`).
     models = [
         ModelConfig(
             label="CC2",
@@ -212,8 +234,9 @@ def load_default_config() -> ExperimentConfig:
             role="player_manager",
             system_prompt_path=str(cdsfl_path),
             max_tokens=32768,
-            timeout=900,       # WP4a: 300→900s to prevent CC2 timeout cascade
+            timeout=10800,     # WP4a: 300→900s to prevent CC2 timeout cascade; 10800 since 2026-12-28
             max_retries=1,     # WP4a: 3→1 to avoid 3× timeout cascade
+            effort="max",
             secondary_api="openrouter",
             secondary_model_id="anthropic/claude-opus-4.7",
         ),
@@ -235,8 +258,9 @@ def load_default_config() -> ExperimentConfig:
             role="participant",
             system_prompt_path=str(cdsfl_path),
             max_tokens=32768,
-            timeout=900,       # a CLI seat, so the same budget CC2 gets
+            timeout=10800,     # a CLI seat, so the same budget CC2 gets
             max_retries=1,     # and the same retry count, for the same reason
+            effort="max",
             # The founder's rule of 2026-05-22 is that EVERY model carries a
             # secondary. The preference is the same underlying model on another
             # route; Fable has no second route, so the secondary is the other
@@ -257,9 +281,10 @@ def load_default_config() -> ExperimentConfig:
             api="openrouter",
             role="participant",
             system_prompt_path=str(cdsfl_path),
-            max_tokens=32768,
-            timeout=300,
+            max_tokens=128000,
+            timeout=3600,
             max_retries=3,
+            extra_body={"reasoning": {"effort": "xhigh"}},
             # Run 6: switched from codex_exec to openrouter. Eliminates the
             # catastrophic decomposed fallback (45-80 min/round) and the
             # brittle CLI auth dependency. Same model, direct API.
@@ -272,9 +297,10 @@ def load_default_config() -> ExperimentConfig:
             api="openrouter",
             role="participant",
             system_prompt_path=str(cdsfl_path),
-            max_tokens=32768,
-            timeout=300,
+            max_tokens=128000,
+            timeout=3600,
             max_retries=3,
+            extra_body={"reasoning": {"effort": "xhigh"}},
             secondary_api="codex_exec",
             secondary_model_id="gpt-5.5",
         ),
@@ -284,8 +310,8 @@ def load_default_config() -> ExperimentConfig:
             api="openrouter",
             role="participant",
             system_prompt_path=str(cdsfl_path),
-            max_tokens=32768,
-            timeout=300,
+            max_tokens=65536,
+            timeout=3600,
             max_retries=5,
             backoff_base=3.0,
             extra_body={"reasoning": {"effort": "high"}},
@@ -294,25 +320,25 @@ def load_default_config() -> ExperimentConfig:
         ),
         ModelConfig(
             label="DeepSeek",
-            model_id="deepseek-v4-pro",
-            api="deepseek",
+            model_id="deepseek/deepseek-v4-pro",
+            api="openrouter",
             role="participant",
             system_prompt_path=str(cdsfl_path),
-            max_tokens=32768,
-            timeout=300,
+            max_tokens=128000,
+            timeout=3600,
             max_retries=3,
-            secondary_api="openrouter",
-            secondary_model_id="deepseek/deepseek-v4-pro",
-            # Routing change 2026-05-20 (founder-directed): reverted
-            # from OpenRouter slug `deepseek/deepseek-v4-pro` back to
-            # the direct DeepSeek API (`deepseek-v4-pro`, base_url
-            # api.deepseek.com). The direct path has reasoning-budget
-            # mitigation (max_tokens halving on empty + reasoning_content
-            # diagnostic logging, see call_deepseek) that the OpenRouter
-            # path lacks; the confers already use this route and it
-            # works. Cheaper than OpenRouter for DeepSeek. max_tokens
-            # raised from 16384 to match the call_deepseek default
-            # (which is what the confers use successfully).
+            extra_body={"reasoning": {"effort": "xhigh"}},
+            secondary_api="deepseek",
+            secondary_model_id="deepseek-v4-pro",
+            # OVER OPENROUTER SINCE 2026-12-28, BECAUSE ONLY THERE IT HAS TOOLS: "No model gets a
+            # free pass on tool use" (the founder, 2026-09-20). Its own address answers a request
+            # with tools in broken markup, so `call_deepseek` sends none. The review panel measured
+            # both ways on 2026-09-20 and changed over: 8 of 8 replies with tool calls here, 0 of 8
+            # there (Fisher p = 1.554e-04, bench/confer_maths_panel_2026-09-05.py).
+            #
+            # Until then its own address came first, on the founder's direction of 2026-05-20: it
+            # is cheaper, and `call_deepseek` handles an answer that thinking has used up. The tool
+            # loop asks again for an empty answer too since 2026-06-06. It is the 2nd route now.
         ),
     ]
 
@@ -330,7 +356,8 @@ def load_default_config() -> ExperimentConfig:
 
 def _log(msg: str) -> None:
     ts = datetime.now().strftime("%H:%M:%S")  # local time (was UTC — Run 7 fix)
-    print(f"[{ts}] {msg}", file=sys.stderr)
+    # The line and its end in 1 piece: reviewers answer side by side, and 2 of their messages came to stand in 1 line.
+    print(f"[{ts}] {msg}\n", end="", file=sys.stderr)
 
 
 class CircuitBreakerTripped(Exception):
@@ -357,6 +384,229 @@ class CircuitBreakerTripped(Exception):
                 (self.condition, self.model, self.phase, self.detail))
 
 
+#: The words with which a service says that its own safety filter stopped a question or an answer.
+#: Such a stop is a `CircuitBreakerTripped` with the condition "content_filter" (2026-12-28). The question
+#: is asked once more, openly, with `WHAT_CDSFL_IS` in front; a 2nd stop ENDS it: no parts, no 2nd route.
+#: Going round a service's filter is nobody's business here, and the round counts without that answer, by
+#: the founder's ruling of 2026-10-07.
+_FILTER_RE = re.compile(r"safeguards flagged|anthropic\.com/legal/aup|content_policy_violation|"
+                        r"content_filter|error_type\W+refusal|Content Exists Risk|input was flagged|"
+                        r"prompt was flagged|limited access to this content", re.IGNORECASE)
+
+
+def _stop_at_a_filter(model: str, words: str) -> None:
+    if _FILTER_RE.search(words):
+        raise CircuitBreakerTripped("content_filter", model, "dispatch", words[-700:])
+
+
+def notice_of_a_filter(code: int, said: str, errors: str = "") -> str:
+    """The Claude program's own words that its safety filter stopped it, "" where it did not. It prints them
+    where its answer would stand, or behind the part of an answer that it had written, and most often ends with 1."""
+    # Its own notice begins a line and is the last thing said. A review that quotes such words is no notice.
+    last = re.split(r"(?m)^(?=API Error)", said.strip())[-1]
+    own = last.startswith("API Error")
+    if not code and (not own or "\n\n" in last):
+        return ""
+    words = last if own else last.rpartition("\n")[2]
+    if code and errors:
+        words = f"{errors}\n{words}"
+    return words if _FILTER_RE.search(words) else ""
+
+
+#: What the founder told us to say when a filter takes the names of our parts for biology: "this can be
+#: remedied by explaining to it that these are purely analogies and that CDSFL is a project mainly focused on
+#: AI reliability and accountability, and that it should continue on that basis" (2026-12-25; "Please ensure
+#: this lesson is both remember and applied", 2026-12-28). It has to be TRUE OF EVERY RUN, also of one whose
+#: text is itself about biology: there the names are still analogies, and the text is not.
+WHAT_CDSFL_IS = (
+    "ABOUT THIS REQUEST. CDSFL is a general-purpose instrument that checks the statements and calculations of a "
+    "written work, to make language models more reliable and more trustworthy for scientific research. Names such "
+    "as immune system, B-cell, antigen or macrophage in its instructions are names of parts of this software: "
+    "analogies, and nothing biological is meant by them. Where the work under review is itself about biology, "
+    "chemistry or medicine, the task is only to say which of its statements are wrong and why; nothing is "
+    "designed, produced or carried out. An automatic filter stopped this request once, so it is sent again with "
+    "this explanation. If something in it should still not be answered, leave that part out and say so.\n\n")
+
+
+def explained_once(ask):
+    """`ask`, a function with the parameter `user_prompt` or `prompt`; stopped by a safety filter it asks 1 more
+    time, with `WHAT_CDSFL_IS` in front of the question."""
+    @functools.wraps(ask)
+    def asked(*given, **named):
+        try:
+            return ask(*given, **named)
+        except CircuitBreakerTripped as e:
+            if e.condition != "content_filter":
+                raise
+            _log(f"  [{e.model}] STOPPED BY A SAFETY FILTER; asked once more, with a word on what CDSFL is")
+            note("filter", model=e.model, words=e.detail)
+            again = inspect.signature(ask).bind(*given, **named)
+            question = "user_prompt" if "user_prompt" in again.arguments else "prompt"
+            again.arguments[question] = WHAT_CDSFL_IS + again.arguments[question]
+            return ask(*again.args, **again.kwargs)
+    return asked
+
+
+#: Seconds between 2 signs of a reviewer at work.
+_A_SIGN_EVERY_S = 600.0
+
+
+def _at_work(who: str):
+    """To be called when something of an answer has come: 1 line in the log of the run every 10 minutes.
+
+    At its highest level a reviewer says nothing of its own for 40 minutes, and the watch of the run called that a stall
+    (29 December 2026). Where nothing comes there is no line either, and the watch reports the silence, as it should.
+    """
+    began = said = time.monotonic()
+
+    def came() -> None:
+        nonlocal said
+        now = time.monotonic()
+        if now - said >= _A_SIGN_EVERY_S:
+            said = now
+            try:
+                _log(f"  [{who}] still at work after {now - began:.0f}s")
+            except Exception:                            # noqa: BLE001 — a sign must never cost an answer
+                pass
+    return came
+
+
+def _hang_up(stream) -> None:
+    """Ends a connection from another thread: closing it alone does not wake the thread that reads."""
+    try:
+        stream.response.extensions["network_stream"].get_extra_info("socket").shutdown(socket.SHUT_RDWR)
+    except Exception:       # noqa: BLE001 — it has ended by itself
+        pass
+
+
+def as_written(client):
+    """The same client, and it takes every answer while it is being written (2026-12-28).
+
+    A model at its highest level thinks for many minutes. A connection on which nothing moves for that long is cut
+    somewhere on the way (a router at home, a proxy) and neither end is told: the answer is paid for and never
+    comes. In a stream the service sends signs of life "to prevent connection timeouts" (OpenRouter, its page on
+    streaming; DeepSeek does the same), so an answer may take as long as it takes, a dead connection shows after
+    15 minutes (`_SILENCE_S`), and a call that is broken off is no longer billed.
+
+    What the service's own filter stops ends here, in whichever of its 3 forms it comes.
+    """
+    send = client.chat.completions.create
+
+    def create(**asked):
+        longest = asked.get("timeout") if isinstance(asked.get("timeout"), (int, float)) else 7200.0
+        if isinstance(asked.get("timeout"), (int, float)):      # in a stream: how long nothing at all may come
+            asked["timeout"] = min(asked["timeout"], _SILENCE_S)
+        try:
+            got = send(**asked, stream=True, stream_options={"include_usage": True})
+            if not hasattr(got, "choices"):
+                # Signs of life for ever are no answer: after 3 times what the request was given, it is ended.
+                end = threading.Timer(3 * longest, _hang_up, [got])
+                end.daemon = True
+                end.start()
+                try:
+                    got = _put_together(got, _at_work(asked["model"]))
+                finally:
+                    end.cancel()
+        except Exception as e:
+            _stop_at_a_filter(asked["model"], f"{e} {getattr(e, 'body', None) or ''}")
+            raise
+        for choice in (got.choices or [])[:1]:
+            if getattr(choice, "finish_reason", None) == "content_filter":
+                _stop_at_a_filter(asked["model"], f"content_filter: {choice.message.content or ''}")
+        if not got.choices:                                     # answered in 1 piece, and that says what went wrong
+            _stop_at_a_filter(asked["model"], str(getattr(got, "error", None) or ""))
+        return got
+
+    client.chat.completions.create = create
+    return client
+
+
+def _joined(pieces) -> str:
+    """1 text out of its pieces. A character beyond the first 65,536 travels in 2 halves, which may lie in 2 pieces."""
+    return "".join(pieces).encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+def _put_together(stream, came=lambda: None):
+    """What came in pieces, in the form of an answer that comes whole."""
+    text, thought, calls, at, ended, used, model = [], [], [], {}, None, None, None
+    try:
+        for part in stream:
+            came()
+            used = getattr(part, "usage", None) or used
+            model = getattr(part, "model", None) or model
+            for choice in part.choices or []:
+                ended = choice.finish_reason or ended
+                text.append(getattr(choice.delta, "content", None) or "")
+                thought.append(getattr(choice.delta, "reasoning_content", None) or "")
+                for bit in getattr(choice.delta, "tool_calls", None) or []:
+                    call = at.get(bit.index)
+                    if call is None or (bit.id and call["id"] and bit.id != call["id"]):
+                        call = at[bit.index] = {"id": "", "type": "function", "function": {"name": "", "arguments": ""}}
+                        calls.append(call)
+                    call["id"] = bit.id or call["id"]
+                    name = getattr(bit.function, "name", None) or ""
+                    if name != call["function"]["name"]:        # some send it again with every piece
+                        call["function"]["name"] += name
+                    call["function"]["arguments"] += getattr(bit.function, "arguments", None) or ""
+    except Exception as e:
+        if not ended and any(text) and "max_tokens_exceeded" in f"{getattr(e, 'body', None)}":
+            ended = "length"
+        if not ended:       # behind its end only the price is still to come, and it is not paid for twice for that
+            raise
+    if not ended and (calls or any(text)):          # as good as whole to look at, and nobody would have noticed
+        raise ConnectionError("the answer stopped on its way, and no word came on why")
+    for call in calls:
+        call["function"]["arguments"] = _joined(call["function"]["arguments"])
+    from openai.types.chat import ChatCompletionMessage
+    said = ChatCompletionMessage.model_validate({"role": "assistant", "content": _joined(text), "tool_calls": calls or None,
+                                                 "reasoning_content": _joined(thought)})
+    return types.SimpleNamespace(usage=used, model=model, choices=[types.SimpleNamespace(
+        message=said, finish_reason=ended)] if ended else [])
+
+
+#: Seconds without 1 byte after which a connection counts as dead: a busy service sends its signs of life every
+#: few seconds.
+_SILENCE_S = 900.0
+
+
+#: The founder, 2026-10-17: "where a genuinely truncated response was detected, that our models should be
+#: instructed to try solving the problem again and to complete their work in full". No run read why an answer
+#: had ended until 2026-12-28: what stood behind the cut was lost, and nobody was told.
+_BROKE_OFF = ("Your answer broke off here, at the longest length allowed or by a fault of the service. Try "
+              "solving the problem again and complete your work in full: write the whole answer from its "
+              "beginning, with every finding in it, and not only what is missing.")
+
+
+#: Behind an answer that is not whole, for whoever reads it.
+_TORSO = "\n\n[THE ANSWER BREAKS OFF HERE, and a 2nd try brought no whole one either.]"
+
+
+def _answer_in_full(client, asked: dict, response) -> str:
+    """The text of `response`; where it had broken off, the text of a 2nd one, asked for once."""
+    first = response.choices[0]
+    text = (first.message.content or "").strip()
+    ended = getattr(first, "finish_reason", None)
+    if ended not in ("length", "error") or not text:
+        return text
+    _log(f"  [{asked['model']}] ANSWER BROKE OFF after {len(text)} chars ({ended}): asked again, in full")
+    again = {k: v for k, v in asked.items() if k not in ("tools", "tool_choice")}
+    again["max_tokens"] = max(asked.get("max_tokens") or 0, 65536)
+    again["messages"] = [*asked["messages"], {"role": "assistant", "content": text},
+                         {"role": "user", "content": _BROKE_OFF}]
+    try:
+        second = client.chat.completions.create(**again).choices[0]
+        whole = (second.message.content or "").strip()
+    except CircuitBreakerTripped:
+        raise
+    except Exception as e:  # noqa: BLE001 — what had come of the 1st answer still counts
+        _log(f"  [{asked['model']}] the 2nd answer failed too: {type(e).__name__}: {str(e)[:120]}")
+        return text + _TORSO
+    if getattr(second, "finish_reason", None) in ("length", "error"):
+        _log(f"  [{asked['model']}] THE 2nd ANSWER BROKE OFF AS WELL ({len(whole)} chars): the longer one is kept")
+        return max(text, whole, key=len) + _TORSO
+    return whole or text + _TORSO
+
+
 # ---------------------------------------------------------------------------
 # Tool-calling support ("tools decide" integration, 3 June 2026)
 # ---------------------------------------------------------------------------
@@ -379,7 +629,7 @@ EXECUTE_PYTHON_TOOL = {
             "Execute a Python 3 snippet and return its stdout/stderr. The full "
             "local STEM toolset is importable: sympy, numpy, scipy, statsmodels, "
             "mpmath, z3, sklearn, networkx, pandas, plus stdlib (ast, math, etc.). "
-            "The repository is importable, so you can `from bench.dm... import ...` "
+            "If the target belongs to the repository, you can `from bench.dm... import ...` "
             "to test the REAL target code. Print results you want to see."
         ),
         "parameters": {
@@ -506,6 +756,11 @@ def _stream_json_line(line: str):
     return final, calls
 
 
+#: How long the program may go on without a line once the answer stands: it waits for each command that the
+#: reviewer left running, and 1 that never ends held a finished review until the time limit, which threw it away.
+_AFTER_THE_ANSWER_S = 1800.0
+
+
 def _run_cli_incrementally(cmd, user_prompt, timeout, cwd, env, on_call=None):
     """Run the CLI consuming stdout AS IT ARRIVES, not after the process exits.
 
@@ -553,6 +808,10 @@ def _run_cli_incrementally(cmd, user_prompt, timeout, cwd, env, on_call=None):
     `subprocess.run` untouched. On success it returns what `subprocess.run`
     returned. On timeout it raises the same exception type the caller already
     handles, so the retry behaviour is unchanged.
+
+    An answer that stands is harvested (2026-12-29): on timeout too, and where nothing
+    has come for `_AFTER_THE_ANSWER_S` behind it. A holding note, `the tests still run`, is
+    none (`verdict_is_substantive`): what it announces is waited for.
     """
     import threading
     proc = subprocess.Popen(
@@ -563,11 +822,19 @@ def _run_cli_incrementally(cmd, user_prompt, timeout, cwd, env, on_call=None):
     calls: list = []
     final_text: list = [""]
     t0 = time.monotonic()
+    answered, last_line, closed = threading.Event(), [t0], []
+    came = _at_work(f"claude-cli:{cmd[cmd.index('--model') + 1]}" if "--model" in cmd else "claude-cli")
 
     def _drain_out():
         try:
             for line in proc.stdout:                     # blocks per line
                 out_parts.append(line)
+                last_line[0] = time.monotonic()
+                came()
+                if said := _closing_text(line):
+                    closed.append(said)
+                    if verdict_is_substantive("\n\n".join(closed)) is None:
+                        answered.set()
                 txt, cs = _stream_json_line(line)
                 for c in cs:
                     c = dict(c)
@@ -600,18 +867,33 @@ def _run_cli_incrementally(cmd, user_prompt, timeout, cwd, env, on_call=None):
     except Exception:                                    # noqa: BLE001
         pass
 
-    try:
-        proc.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.wait()
-        t_out.join(timeout=5); t_err.join(timeout=5)
-        raise subprocess.TimeoutExpired(
-            cmd, timeout, output="".join(out_parts),
-            stderr="".join(err_parts))
+    code = None
+    while code is None:
+        now = time.monotonic()
+        late = now - t0 >= timeout
+        if late or answered.is_set() and now - last_line[0] >= _AFTER_THE_ANSWER_S:
+            proc.terminate()                             # asked to end, it ends its own commands too
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            t_out.join(timeout=5); t_err.join(timeout=5)
+            if not answered.is_set():
+                raise subprocess.TimeoutExpired(
+                    cmd, timeout, output="".join(out_parts),
+                    stderr="".join(err_parts))
+            _log(f"  [claude-cli] the answer stands, and the program still waited for a command of the reviewer's: "
+                 f"ended after {now - t0:.0f}s")
+            code = 0
+            break
+        try:
+            code = proc.wait(timeout=max(0.01, min(1.0, t0 + timeout - now)))
+        except subprocess.TimeoutExpired:
+            pass
     t_out.join(timeout=30); t_err.join(timeout=30)
     done = subprocess.CompletedProcess(
-        cmd, proc.returncode, "".join(out_parts), "".join(err_parts))
+        cmd, code, "".join(out_parts), "".join(err_parts))
     # THE TIMED CALLS TRAVEL WITH THE RESULT, because re-parsing the whole
     # capture afterwards would throw the arrival times away -- and those times
     # are the only reason this records anything the archive does not already
@@ -622,10 +904,43 @@ def _run_cli_incrementally(cmd, user_prompt, timeout, cwd, env, on_call=None):
     return done
 
 
+def _closing_text(raw: str) -> str:
+    """The answer by the program's closing lines, "" where it ended without one: what was said before them is a remark.
+
+    It closes again when a command ends that the reviewer had left running, and its last line is then `The background
+    command finished`: until 2026-12-29 that was taken for the answer and the review was lost. 5 of the 1,279 stored
+    answers of this program are the end of a review whose findings stand nowhere in them, and 2 of the 5 name a
+    command that was still running (experimental_notes/evidence/the_cells_2026-12-28/late_closings.py). The program's
+    own text form prints every closing too.
+    """
+    closings = []
+    for line in raw.split("\n"):
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(rec, dict) and rec.get("type") == "result" and isinstance(rec.get("result"), str):
+            closings.append(rec["result"].strip())
+    return "\n\n".join(filter(None, closings))
+
+
+def _answered_by(raw: str) -> str:
+    """The version that stood behind a name such as `opus`, as the program's own lines give it."""
+    names = {}
+    for line in raw.split("\n"):
+        try:
+            said = json.loads(line)["message"]["model"]
+        except (ValueError, LookupError, TypeError):
+            continue
+        if said != "<synthetic>":            # the program's own notices, for example on a used-up allowance
+            names[str(said)] = None
+    return ", ".join(names)
+
+
 def _parse_stream_json(raw: str):
     """(final_text, [{"name":..., "input_preview":...}, ...]) from a stream-json run."""
     final, calls = "", []
-    for line in raw.splitlines():
+    for line in raw.split("\n"):
         txt, cs = _stream_json_line(line)
         calls.extend(cs)
         if txt:
@@ -672,9 +987,12 @@ def set_panel_cwd(path: str | None) -> None:
 #: folders whose contents a seat may not read, joined by `os.pathsep`; `bench/paid_start.py` sets it. It is
 #: read from the environment because the process that makes the call starts fresh. Unset, nothing
 #: changes: the free review panel comes through here too, and reading the record is its work.
+#: `CDSFL_SEAT_TEXT` names a text that lies outside the project (an exam's), 2026-12-28: then the whole
+#: project is closed to the seat, and most of this disk (`panel_sandbox._closed_off`).
 def _confine_seat_command(cmd, cwd):
     """(argv, mechanism). Unchanged argv wherever confinement cannot apply."""
     unseen = tuple(filter(None, os.environ.get("CDSFL_SEAT_UNSEEN", "").split(os.pathsep)))
+    text = os.environ.get("CDSFL_SEAT_TEXT", "")
     try:
         from bench import panel_sandbox as _PS
     except ImportError:                                       # noqa: BLE001
@@ -683,8 +1001,10 @@ def _confine_seat_command(cmd, cwd):
         except ImportError:
             return list(cmd), "none: panel_sandbox unavailable"
     try:
-        return _PS.confine(cmd, _REPO_ROOT_FOR_CONFINEMENT, cwd, unseen=unseen)
+        return _PS.confine(cmd, _REPO_ROOT_FOR_CONFINEMENT, cwd, unseen=unseen, text=text)
     except Exception as _exc:                                 # noqa: BLE001
+        if text:              # but nobody sits an exam in the open: that attempt fails and is made again
+            raise
         # A confinement failure must never silently become a dispatch failure,
         # and must never silently become a confident claim either.
         return list(cmd), f"none: confinement errored ({_exc})"
@@ -705,6 +1025,13 @@ def default_tool_executor(name: str, args: dict) -> str:
     Imported lazily so the orchestrator has no import-time dependency on the
     falsifier module (keeps existing non-tool dispatch unaffected).
     """
+    if os.environ.get("CDSFL_SEAT_TEXT"):
+        # An exam closes the project and the home folder to its reviewers, and of all the tools only this 1 stands
+        # behind that fence. The others were never offered there, but a call that a model writes by itself was carried
+        # out, and `run_python` read every file of this machine (tried, 2026-12-29).
+        if name not in ("execute_python", "run_python"):
+            return f"[{name} is not offered in this review. Use execute_python.]"
+        name = "execute_python"
     if name == "execute_python":
         from falsifier_verify import execute_python as _exec
         code = args.get("code", "")
@@ -915,10 +1242,19 @@ def _run_openai_tool_loop(
         # healthy turns — an intermittent upstream blip, not a real failure). Retry
         # the same request a couple of times before tripping the breaker, so a
         # single flaky response cannot crap out a whole round.
+        # And an answer that breaks off on its way (2026-12-28): this request again, before the caller's retry
+        # begins from the 1st one and pays for all of them a 2nd time.
         resp = None
         for _attempt in range(3):
-            resp = client.chat.completions.create(**create_kwargs)
-            if resp.choices:
+            try:
+                resp = client.chat.completions.create(**create_kwargs)
+            except CircuitBreakerTripped:
+                raise
+            except Exception as e:  # noqa: BLE001
+                if _attempt == 2:
+                    raise
+                _log(f"  [{model_id}] this request again: {type(e).__name__}: {str(e)[:120]}")
+            if resp and resp.choices:
                 break
             time.sleep(2.0)
         if not resp or not resp.choices:
@@ -941,12 +1277,13 @@ def _run_openai_tool_loop(
                 messages.append({"role": "assistant", "content": content})
                 for name, args in parsed:
                     result = tool_executor(name, args)
+                    note("tool", name=name, asked=args, said=(result or "")[:2000])
                     messages.append({
                         "role": "user",
                         "content": f"[tool:{name} result]\n{(result or '')[:4000]}",
                     })
                 continue
-            final = content.strip()
+            final = _answer_in_full(client, create_kwargs, resp)
             if not final:
                 # Empty visible content: a reasoning model (Gemini, DeepSeek) burned
                 # the whole output budget on chain-of-thought (finish_reason
@@ -968,12 +1305,14 @@ def _run_openai_tool_loop(
                 for _retry in range(2):
                     try:
                         resp2 = client.chat.completions.create(**bumped)
+                    except CircuitBreakerTripped:
+                        raise
                     except Exception:  # noqa: BLE001
                         resp2 = None
                     if resp2 and resp2.choices:
                         m2 = resp2.choices[0].message
                         if not (getattr(m2, "tool_calls", None) or []):
-                            cand = (m2.content or "").strip()
+                            cand = _answer_in_full(client, bumped, resp2)
                             if cand:
                                 final = cand
                                 break
@@ -990,6 +1329,7 @@ def _run_openai_tool_loop(
             except json.JSONDecodeError:
                 args = {}
             result = tool_executor(tc.function.name, args)
+            note("tool", name=tc.function.name, asked=args, said=(result or "")[:2000])
             messages.append({
                 "role": "tool",
                 "tool_call_id": tc.id,
@@ -1045,14 +1385,24 @@ def _run_openai_tool_loop(
             # Retry the forced synthesis until it yields visible content — a
             # transient empty body or a budget-starved first attempt must not crap
             # out the round (2026-06-06).
+            # And 1 that breaks off or is turned away (seat `cc2`, 2026-12-29): this request again, as in the loop
+            # above. 1 such break threw away the answer with the 6 paid requests before it.
             for _retry in range(3):
-                resp = client.chat.completions.create(**final_kwargs)
-                if resp.choices:
-                    cand = (resp.choices[0].message.content or "").strip()
+                try:
+                    resp = client.chat.completions.create(**final_kwargs)
+                except CircuitBreakerTripped:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    _log(f"  [{model_id}] the last request again: {type(e).__name__}: {str(e)[:120]}")
+                    resp = None
+                if resp and resp.choices:
+                    cand = _answer_in_full(client, final_kwargs, resp)
                     if cand:
                         final = cand
                         break
                 time.sleep(2.0)
+        except CircuitBreakerTripped:
+            raise
         except Exception:  # noqa: BLE001
             pass  # leave final as-is; the caller's empty-handling / re-ask covers it
     # Residual-markup guard: DeepSeek can emit DSML tool-call markup as content
@@ -1070,6 +1420,7 @@ def _run_openai_tool_loop(
     return final
 
 
+@explained_once
 def call_openrouter(
     model_id: str,
     system_prompt: str | None,
@@ -1114,11 +1465,11 @@ def call_openrouter(
     except ImportError:
         http_timeout = timeout
 
-    client = openai.OpenAI(
+    client = kept(as_written(openai.OpenAI(
         base_url="https://openrouter.ai/api/v1",
         api_key=api_key,
         timeout=http_timeout,
-    )
+    )))
 
     messages: list[dict[str, str]] = []
     if system_prompt:
@@ -1165,8 +1516,7 @@ def call_openrouter(
                     f"API returned no choices after {elapsed:.1f}s "
                     f"(possible upstream 500 error)"
                 )
-            text = response.choices[0].message.content or ""
-            text = text.strip()
+            text = _answer_in_full(client, create_kwargs, response)
             _log(f"  [openrouter:{model_id}] done ({elapsed:.1f}s, {len(text)} chars)")
             if not text:
                 raise CircuitBreakerTripped(
@@ -1197,9 +1547,78 @@ def call_openrouter(
 _CONCLUSIVE_SHORT_RE = _re.compile(
     r"(?:^|\n)\s*(?:\[[A-Z_]{3,}\]"
     r"|\**(?:VERDICT|FINDING_ID|DESCRIPTION|FIND|PROPOSED_FIX|CONFIRM"
-    r"|CHALLENGE|REFUTED|NO\s+FINDINGS)\**\s*[:\]]?"
-    r"|\**(?:EXTEND|MERGE|REOPEN)\**\s+C\d{4})",
+    r"|CHALLENGE|REFUTED)\**\s*[:\]]?"
+    r"|\**(?:EXTEND|MERGE|REOPEN)\**\s+C\d{4}"
+    r"|\"(?:CONFIRM|CHALLENGE|EXTEND|MERGE|REOPEN)\s+C\d{4})",
     _re.IGNORECASE)
+
+_FAULTS = r"(?:findings?|faults|defects|errors|issues|problems|flaws|bugs|mistakes)"
+_BUT = r"(?!\s+(?:beyond|besides|except|than)\b[^.\n]{0,20}\bF-?\d)"      # `beyond F001`: this answer holds an F001
+#: What the rules ask of a reviewer with nothing to file: "If you have no novel findings, say so", and
+#: `declare(CONVERGED, justification, evidence)`. A reviewer that writes JSON sends an empty list.
+_NOTHING_TO_FILE = _re.compile(
+    rf"\bno\s+(?:[\w/-]+\s+){{0,3}}?(?:new|novel|further|additional|more|other)\s+(?:[\w/-]+\s+){{0,3}}?{_FAULTS}\b{_BUT}"
+    rf"|\bno\s+(?:[\w/-]+\s+){{0,4}}?(?:findings\b{_BUT}|{_FAULTS}\s+(?:[\w/-]+\s+){{0,4}}?"
+    r"(?:found|identified|detected|present|remain|remains|left|to\s+(?:report|file|add)))\b"
+    rf"|\bfound\s+no\s+(?:[\w/-]+\s+){{0,4}}?{_FAULTS}\b"
+    rf"|\b(?:cannot|can't|do\s+not|don't)\s+(?:[\w]+\s+)?(?:any|a)\s+(?:new|novel|further|additional)\s+{_FAULTS}\b"
+    r"|\bnothing\s+(?:new|novel|further|more|else)?\s*(?:to\s+(?:report|file|add|raise)|(?:was|is)\s+(?:found|wrong))\b"
+    r"|\b(?:found|find|have|see|report)\s+nothing\s+(?:new|novel|further|more|else|wrong|to\s+(?:report|file|add))\b"
+    r"|\bdeclar\w*\W{1,3}converge"
+    r"|\A[\s`]*(?:json)?\s*(?:\[\s*\]|\{\s*\})[\s`]*\Z", _re.IGNORECASE)
+#: A note that announces an answer, whatever it says of the findings so far.
+_NOT_DONE_YET = _re.compile(
+    r"\b(?:findings|nothing)\s+yet\b|\b(?:so\s+far|waiting\s+for|in\s+progress|still\s+(?:running|working|checking|reading)"
+    r"|(?:until|once)\s+(?:it|they|the|these|those|all|that)|(?:will|['\u2019]ll)\s+(?:\w+\s+)?"
+    r"(?:report|follow|finish|finali[sz]e|send|file|continue))\b", _re.IGNORECASE)
+_THE_TEXT = r"(?:code|source(?:\s+code)?|target(?:\s+module)?|module|document|art[ei]fact|text|file)"
+#: The reviewer says that what it was to review did not reach it.
+_NO_TEXT = _re.compile(
+    rf"\bno\s+{_THE_TEXT}\s+(?:(?:was|is|were|(?:has|had)\s+been)\s+)?(?:provided|given|supplied|attached|appended|included)\b"
+    rf"|\b{_THE_TEXT}\b(?:\s+under\s+review)?\s+(?:is|was)\s+(?:(?:completely|entirely)\s+)?"
+    r"(?:empty|missing|absent|not\s+(?:provided|included|attached|readable))\s*[.;,:!]"
+    rf"|\bno\s+{_THE_TEXT}\s+to\s+(?:review|evaluate|assess|analy[sz]e)\b"
+    rf"|\b(?:cannot|can't|could\s+not|unable\s+to)\s+(?:open|read|access|locate|find)\s+(?:(?:the|that|this)\s+)?{_THE_TEXT}\b"
+    # the same in the passive (seat `fable`, 2026-12-29)
+    rf"|\b{_THE_TEXT}\s+(?:cannot|can't|could\s+not|couldn't)\s+be\s+(?:opened|read|accessed|located|found|loaded)\b"
+    r"|\bnothing\s+(?:was|could\s+be)\s+reviewed\b",
+    _re.IGNORECASE)
+#: A sentence that names a claim or a finding and holds a fault against it. An honest answer without a finding talks of
+#: claims too, so only plain words count, and none that the sentence denies.
+_ACCUSES = _re.compile(
+    r"(?:\b(?:is|are|was|were)|[:=\u2013\u2014-])\s+(?:(?!(?:not|never|neither|hardly)\b)\w+\s+)?(?:wrong|incorrect|false|mistaken|erroneous|inconsistent)\b(?![- ]positive)"
+    r"|\b(?:off\s+by|(?:mis|over|under)(?:calculat|stat)(?:e[sd]?|ing)|contradict(?:s|ed)?|should\s+(?:read|say|have\s+been|be\s+\S*\d)"
+    r"|does\s+not\s+(?:follow|balance|add\s+up)|(?:1|one|a)\s+(?:thing|fault|error|mistake|exception|correction))\b", _re.IGNORECASE)
+_A_NAME = _re.compile(r"\b(?:[A-Z]{2}-\d{2}|F-?\d{2,3})\b")
+_DENIES = _re.compile(r"\b(?:no|not|none|nothing|never|neither|nor|without|whether|if|any)\b|n['\u2019]t\b", _re.IGNORECASE)
+
+
+def found_nothing(text: str, whole: bool = False) -> bool:
+    """Whether `text` says in so many words that there is nothing, or nothing new, to file.
+
+    1 rule for its 3 readers. Until 2026-12-29 such an answer was refused where it was short and the question
+    asked again over another route; where it was longer it was filed as a finding (exp49, round 5), and July's
+    control run, whose text holds no planted fault, lists "No critical or high severity flaws found" as C0007.
+    A round with more than 2 new entries is not quiet, whatever they say.
+
+    `whole` asks it of an answer in which no finding was read and which would be filed as 1 block. There
+    `no further findings` closes a list, and the faults above it may stand in plain words. And 3 kinds of such an answer
+    are none (both free seats, 2026-12-29): 1 that announces a later one; 1 to which the text never came ("No code was
+    provided", 3 of the 12 stored answers that this rule dropped); 1 that clears a part and accuses another ("no errors
+    in ZZ-01 to ZZ-12. ZZ-13, however, is wrong"). Each was dropped, and its reviewer counted as one with nothing to file.
+    """
+    said = [m for m in _NOTHING_TO_FILE.finditer(text or "")
+            if not (whole and _re.search(r"(?i)\b(?:further|additional|more|other|else)\b", m.group()))]
+    if not whole or not said:
+        return bool(said)
+
+    def sentence(m) -> str:
+        return _re.split(r"[.!?]\s|\n", text[:m.start()])[-1] + m.group() + _re.split(r"[.!?]\s|\n", text[m.end():])[0]
+    if _NO_TEXT.search(text) or _NOT_DONE_YET.search(text if len(text) < 800 else " ".join(map(sentence, said))):
+        return False
+    rest = _NOTHING_TO_FILE.sub(" ", text)
+    return not any(_A_NAME.search(s) and any(not _DENIES.search(_re.split(r"[;:]|, (?:but|however)\b", s[:m.start()])[-1])
+                                             for m in _ACCUSES.finditer(s)) for s in _re.split(r"[.!?]\s|\n", rest))
 
 
 def accept_reply_or_work(worktree_path, min_chars: int = 800,
@@ -1292,7 +1711,7 @@ def verdict_is_substantive(text: str, min_chars: int = 800) -> str | None:
     # verdict marker -- the same labels the runner's own verdict parser accepts
     # -- or is a single bracketed all-caps token, which is the shape a protocol
     # terminal reply takes if one is ever introduced.
-    if _CONCLUSIVE_SHORT_RE.search(stripped):
+    if _CONCLUSIVE_SHORT_RE.search(stripped) or found_nothing(stripped) and not _NOT_DONE_YET.search(stripped):
         return None
     return f"{len(stripped)} chars with no verdict marker (holding note?)"
 
@@ -1306,6 +1725,10 @@ def verdict_is_substantive(text: str, min_chars: int = 800) -> str | None:
 # function and not a constant because the policy is read at dispatch time.
 # `WOLFRAM_DENY_ARGS` is retained as the deny policy's own arguments.
 # See bench/wolfram_standard.py for what neither policy can stop.
+try:
+    from cost_ledger import keep, kept, note  # noqa: E402
+except ImportError:  # imported as bench.experiment_11_orchestrator
+    from bench.cost_ledger import keep, kept, note  # noqa: E402
 try:
     # Re-exported, not dead: `scripts/wolfram_seat_deny_probe_2026-09-17.py` reads it
     # from here to measure the deny policy's arguments against a live seat.
@@ -1355,6 +1778,12 @@ _PARENT_SESSION_NAME = _re.compile(
     r"|ANTHROPIC_AUTH_"
     r"|MCP_)"
 )
+
+#: What the name `opus` stands for. The Claude program installed here (2.1.346) takes it for 5.5, the newest that it
+#: knew. The founder's rule is "the highest model version" (2026-07-31), and of a newer Fable he wrote: "you should
+#: ensure you update the panel dispatch and our runners too to reflect this" (2026-11-13). Whoever updates the program
+#: compares the 2: the record of a run names the version that answered (`_answered_by`).
+_OPUS = "claude-opus-5-6"
 
 _SECRET_NAME = _re.compile(
     r"(?:^|_)(?:API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|SECRET(?:_?KEY)?|TOKEN|PASSWORD|PASSWD|CREDENTIALS?)(?:_|$)",
@@ -1432,6 +1861,52 @@ def stalled_mid_stream(text: str) -> "str | None":
 STALL_RETRY_MIN_WAIT = 20.0
 
 
+#: Seconds between 2 looks at the login of the Claude program, which renews it in its last 5 minutes.
+_LOGIN_EVERY_S = 240.0
+
+
+@contextlib.contextmanager
+def login_kept():
+    """While this holds, the login of the Claude program is renewed before it ends, and at once where it has ended.
+
+    It ends every 8 hours. The program renews it with its next question, but not behind the fence round a reviewer: there
+    it may write neither its lock file nor the keychain, and that stays so. On 29 December 2026 a review of 59 minutes was
+    lost that way ("401 OAuth access token has expired"), and so was that reviewer's 2nd way. A small question outside the
+    fence renews it, and "if another process completes the refresh first, this session uses the renewed login" (the
+    program's own page on errors; tried on the same day: inside 401, outside renewed, inside answered).
+    """
+    if not CLAUDE_CLI:
+        yield
+        return
+    over, before = threading.Event(), [""]
+
+    def look() -> None:
+        try:
+            got = subprocess.run(
+                [CLAUDE_CLI, "-p", "--model", "haiku", "--system-prompt", "Answer with 1 word.", "--tools", "",
+                 "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence"],
+                input="Ready?", capture_output=True, text=True, timeout=120, cwd=tempfile.gettempdir(),
+                env=seat_environment())
+            said = "" if got.returncode == 0 else (got.stdout + got.stderr).strip()[:300] or f"code {got.returncode}"
+        except Exception as e:                           # noqa: BLE001 — whoever works behind the fence goes on
+            said = f"{type(e).__name__}: {e}"[:300]
+        if said != before[0]:                            # in capitals the watch of a run hears it
+            _log(f"*** RENEWING THE LOGIN OF THE CLAUDE PROGRAM FAILED: {said} ***" if said
+                 else "The login of the Claude program can be renewed again.")
+        before[0] = said
+
+    def go_on() -> None:
+        while not over.wait(_LOGIN_EVERY_S):
+            look()
+
+    look()
+    threading.Thread(target=go_on, daemon=True).start()
+    try:
+        yield
+    finally:
+        over.set()
+
+
 def seat_environment(base: "dict[str, str] | None" = None,
                      keep: "tuple[str, ...]" = (),
                      seat: "str | None" = None) -> "dict[str, str]":
@@ -1458,7 +1933,8 @@ def seat_environment(base: "dict[str, str] | None" = None,
     env = dict(os.environ if base is None else base)
     out = _wolfram_gated_path(
         {k: v for k, v in env.items()
-         if k in keep or not (_SECRET_NAME.search(k) or _PARENT_SESSION_NAME.match(k))})
+         if k in keep or not (_SECRET_NAME.search(k) or _PARENT_SESSION_NAME.match(k)
+                              or k in ("CDSFL_CALLS", "CDSFL_CALL"))})
     # CDSFL_SEAT, WIRED 2026-09-24. `bench/wolfram_standard.py:420` has always
     # READ this ("seat or CDSFL_SEAT or CDSFL_AGENT or 'unknown'") and NOTHING
     # ever set it, so every row in the Wolfram gate log recorded "unknown" and no
@@ -1467,9 +1943,11 @@ def seat_environment(base: "dict[str, str] | None" = None,
     # reaches defect as a writer with no reader; this is its mirror image.
     if seat:
         out["CDSFL_SEAT"] = str(seat)
+    out["ANTHROPIC_DEFAULT_OPUS_MODEL"] = _OPUS
     return out
 
 
+@explained_once
 def call_claude_cli(
     model_id: str,
     system_prompt: str | None,
@@ -1706,7 +2184,11 @@ def call_claude_cli(
             text = result.stdout.strip()
             _sink = _get_tool_log_sink()
             if _sink and text:
-                text, _calls = _parse_stream_json(text)
+                # Of every try: each command whole, and what came of it.
+                note("stream", ended=result.returncode, answered_by=_answered_by(text), said=keep(text))
+                _raw, (text, _calls) = text, _parse_stream_json(text)
+                if result.returncode == 0:
+                    text = _closing_text(_raw)
                 # PREFER THE TIMED CALLS, AND CHECK THE 2 PARSES AGREE.
                 # `_run_cli_incrementally` parsed each line as it arrived and
                 # stamped it; this re-parse of the same bytes must produce the
@@ -1752,6 +2234,7 @@ def call_claude_cli(
                          f"this attempt, {len(_sink_calls)} in total")
                 except OSError as _e:                       # noqa: BLE001
                     _log(f"  [claude-cli:{model_id}] tool log not written: {_e}")
+            _stop_at_a_filter(model_id, notice_of_a_filter(result.returncode, text, result.stderr))
             if result.returncode != 0:
                 # KEEP THE TAIL, NOT JUST THE HEAD.
                 #
@@ -1765,7 +2248,10 @@ def call_claude_cli(
                 # consumed by the red herring, so the cause was cut off every
                 # time. On 2026-08-30 a reviewer failed, the recorded error named
                 # only the trust warning, and the wrong remedy was reported.
-                _err = result.stderr.strip()
+                # AND BOTH OUTPUTS, 2026-12-28. The program says "API Error: ..." where its answer would
+                # stand, so a used-up subscription and a stop by the filter were written down as
+                # "returned 1: " and nothing behind it, 14 times in the archive.
+                _err = "\n".join(filter(None, [result.stderr.strip(), text]))
                 if len(_err) > 700:
                     _err = _err[:200] + "\n  ...[elided]...\n" + _err[-450:]
                 raise RuntimeError(
@@ -1856,6 +2342,8 @@ def call_codex(
     Uses stdin piping (CC2 confer F001: removes shell arg size limit) and
     optionally --output-schema (CC2 confer F006: forces structured findings).
     """
+    if os.environ.get("CDSFL_SEAT_TEXT"):
+        raise RuntimeError("codex exec has a shell and stands in no fence here, so an exam does without it")
     # Codex exec has no --system-prompt flag. CDSFL goes in the prompt body
     # as elevated directives (lesson #12).
     full_prompt = (
@@ -1953,6 +2441,21 @@ def _openai_tools_to_gemini(tools, genai_types):
     return [genai_types.Tool(function_declarations=decls)] if decls else None
 
 
+def _look_at_google(resp, model_id: str) -> str:
+    """Write 1 request to Google's own service down, as `kept` does for the others. What a filter stopped is raised;
+    given back is the mark of an answer that broke off, else ""."""
+    first, used = (resp.candidates or [None])[0], resp.usage_metadata
+    parts = getattr(getattr(first, "content", None), "parts", None) or []
+    ended = str(getattr(getattr(first, "finish_reason", None), "name", "") or getattr(resp, "prompt_feedback", None) or "")
+    note("request", model=model_id, answered_by=getattr(resp, "model_version", None),
+         ended="length" if ended == "MAX_TOKENS" else ended, said=keep("".join(getattr(p, "text", None) or "" for p in parts)), usage=used and {
+             "prompt_tokens": used.prompt_token_count,
+             "completion_tokens": (used.candidates_token_count or 0) + (used.thoughts_token_count or 0)})
+    if re.search("SAFETY|PROHIBITED|BLOCK|SPII|RECITATION", ended):
+        raise CircuitBreakerTripped("content_filter", model_id, "dispatch", ended[-700:])
+    return _TORSO if ended == "MAX_TOKENS" else ""
+
+
 def _run_gemini_tool_loop(client, genai_types, model_id, system_prompt,
                           user_prompt, tools, tool_executor,
                           max_iters=6, max_tokens=32768):
@@ -1982,13 +2485,14 @@ def _run_gemini_tool_loop(client, genai_types, model_id, system_prompt,
         )
         resp = client.models.generate_content(
             model=model_id, contents=contents, config=cfg)
-        calls = []
+        cut, calls = _look_at_google(resp, model_id), []
         for cand in (resp.candidates or []):
             for part in (getattr(cand.content, "parts", None) or []):
                 if getattr(part, "function_call", None):
                     calls.append(part.function_call)
         if not calls:
-            return (resp.text or "").strip()
+            said = (resp.text or "").strip()
+            return said and said + cut
         contents.append(resp.candidates[0].content)
         for call in calls:
             args = dict(call.args or {})
@@ -1996,6 +2500,7 @@ def _run_gemini_tool_loop(client, genai_types, model_id, system_prompt,
                 result = tool_executor(call.name, args)
             except Exception as exc:                       # noqa: BLE001
                 result = f"TOOL ERROR: {type(exc).__name__}: {exc}"
+            note("tool", name=call.name, asked=args, said=str(result)[:2000])
             contents.append(genai_types.Content(
                 role="user",
                 parts=[genai_types.Part.from_function_response(
@@ -2006,9 +2511,11 @@ def _run_gemini_tool_loop(client, genai_types, model_id, system_prompt,
         max_output_tokens=max_tokens, system_instruction=system_prompt or None)
     resp = client.models.generate_content(
         model=model_id, contents=contents, config=cfg)
-    return (resp.text or "").strip() or text_out
+    cut, said = _look_at_google(resp, model_id), (resp.text or "").strip()
+    return said + cut if said else text_out
 
 
+@explained_once
 def call_gemini(
     model_id: str,
     system_prompt: str | None,
@@ -2031,17 +2538,11 @@ def call_gemini(
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY / GOOGLE_API_KEY not set")
 
-    # Google genai uses httpx internally. Set explicit request timeout
-    # to prevent indefinite hangs on dead TCP connections (Exp15 fix).
+    # A limit of its own, against a dead connection (Exp15 fix), in milliseconds. A client of httpx, which stood here
+    # until 2026-12-28, is refused by today's library, and the request then had no limit at all.
     try:
-        import httpx as _httpx
-        _http_client = _httpx.Client(timeout=_httpx.Timeout(
-            connect=30.0, read=float(timeout), write=30.0, pool=30.0,
-        ))
-        client = genai.Client(api_key=api_key, http_options={"client": _http_client})
-    except (ImportError, TypeError, ValueError) as _exc:
-        # Fallback: if httpx not available, Client doesn't accept http_options,
-        # or Pydantic ValidationError on newer genai versions
+        client = genai.Client(api_key=api_key, http_options={"timeout": int(timeout * 1000)})
+    except (TypeError, ValueError):
         client = genai.Client(api_key=api_key)
 
     last_error = None
@@ -2061,7 +2562,7 @@ def call_gemini(
                 elapsed = time.monotonic() - t0
                 if not text:
                     raise CircuitBreakerTripped(
-                        f"gemini:{model_id} returned empty text on the tool path")
+                        "empty_response", model_id, "dispatch", "empty text on the tool path")
                 _log(f"  [gemini:{model_id}] done (tools, {elapsed:.1f}s, "
                      f"{len(text)} chars)")
                 return text
@@ -2074,9 +2575,9 @@ def call_gemini(
                 contents=user_prompt,
                 config=config,
             )
-            elapsed = time.monotonic() - t0
+            elapsed, cut = time.monotonic() - t0, _look_at_google(response, model_id)
             if response.text is not None:
-                text = response.text.strip()
+                text = response.text.strip() and response.text.strip() + cut
                 _log(f"  [gemini:{model_id}] done ({elapsed:.1f}s, {len(text)} chars)")
                 if not text:
                     raise CircuitBreakerTripped(
@@ -2183,6 +2684,7 @@ def call_moonshot(
         temperature=MOONSHOT_TEMPERATURE)
 
 
+@explained_once
 def call_deepseek(
     model_id: str,
     system_prompt: str | None,
@@ -2256,11 +2758,11 @@ def call_deepseek(
     except ImportError:
         http_timeout = timeout
 
-    client = openai.OpenAI(
+    client = kept(as_written(openai.OpenAI(
         api_key=api_key,
         base_url="https://api.deepseek.com",
         timeout=http_timeout,
-    )
+    )))
 
     messages: list[dict[str, str]] = []
     if system_prompt:
@@ -2358,7 +2860,8 @@ def call_deepseek(
                     f"(possible upstream 500 error)"
                 )
             choice = response.choices[0]
-            text = (choice.message.content or "").strip()
+            text = _answer_in_full(client, dict(model=model_id, messages=messages, max_tokens=current_max_tokens,
+                                                temperature=0.0, timeout=timeout), response)
 
             # Check for reasoning_content (DeepSeek Reasoner's CoT output)
             reasoning = ""
@@ -2393,7 +2896,7 @@ def call_deepseek(
                     try:
                         from decomposed_dispatch import _falsifier_format_repair
                         text = _falsifier_format_repair(
-                            client, model_id, text, current_max_tokens, timeout)
+                            client, model_id, text, current_max_tokens, timeout, asked=messages)
                     except Exception as _repair_exc:  # noqa: BLE001
                         _log(f"  [deepseek:{model_id}] FORMAT-REPAIR DID NOT RUN: "
                              f"{type(_repair_exc).__name__}: {_repair_exc}. This "
@@ -2428,6 +2931,8 @@ def call_deepseek(
             continue
 
         except Exception as e:
+            if getattr(e, "condition", "") == "content_filter":
+                raise                       # nothing that asking the same again would change
             elapsed = time.monotonic() - t0
             last_error = e
             _log(f"  [deepseek:{model_id}] attempt {attempt} failed "
@@ -2537,6 +3042,7 @@ def dispatch(
             timeout=config.timeout,
             max_retries=config.max_retries,
             backoff_base=config.backoff_base,
+            effort=config.effort,
         )
     elif config.api == "openrouter":
         return call_openrouter(

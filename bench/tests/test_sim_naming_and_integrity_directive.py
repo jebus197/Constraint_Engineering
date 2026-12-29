@@ -1312,6 +1312,17 @@ class TestLiveArtefacts:
             "receive a mangled system prompt."
         )
 
+    @pytest.mark.parametrize("name", ["cdsfl_core_formal.md", "cdsfl_operational.md", "cdsfl_core.txt"])
+    def test_no_instruction_tells_a_reviewer_of_an_exam_s_planted_faults(self, name):
+        """Both free seats, 2026-12-29. These files are the instruction of every reviewer. From 8 August on, the story of
+        July's incident told all 6 how many faults the chemistry exam had planted and that all were found, how its key
+        is laid out, what a claim of it is called, and which notes tell the rest. The exams of July were sat before
+        that, and the control exists to see what is raised where nothing is planted. Every rule stands as it stood."""
+        text = (DIRECTIVE_DOC.parent / name).read_text(encoding="utf-8")
+        told = re.findall(r"\d+\s*/\s*\d+ detection|\d+ (?:planted|seeded) \w+|\b[A-Z]{2}-\d\d\b|planted_false"
+                          r"|vault_keys|\bExp\.? 4[89]\b|\bExam_\w+", text)
+        assert not told, f"{name} tells every reviewer of an exam: {told}"
+
     def test_the_named_simulation_tool_is_in_scope(self):
         """If the tool is renamed away, say so — do not quietly lose the coverage."""
         survey = survey_artefacts()

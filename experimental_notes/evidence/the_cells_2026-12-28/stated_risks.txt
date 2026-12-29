@@ -1,0 +1,61 @@
+passages with a sum of R_k: 5168
+   FAIL -> FAIL 459
+   FAIL -> PASS 292
+   FAIL -> SKIP 67
+   FAIL -> WARN 2
+   PASS -> PASS 2303
+   PASS -> WARN 1
+   SKIP -> FAIL 2
+   SKIP -> PASS 38
+   SKIP -> SKIP 1390
+   SKIP -> WARN 1
+   WARN -> FAIL 5
+   WARN -> PASS 323
+   WARN -> SKIP 149
+   WARN -> WARN 136
+the old reader's remarks: false 615 of 1433 = 0.4292, Wilson [0.4038, 0.4550], Clopper-Pearson [0.4034, 0.4553]
+                          without a ground 216 of 1433 = 0.1507, Wilson [0.1331, 0.1702], Clopper-Pearson [0.1326, 0.1703]
+                          they stand 602 of 1433 = 0.4201, Wilson [0.3948, 0.4458], Clopper-Pearson [0.3944, 0.4461]
+new remarks on sums that had passed: 1
+July, ChatGPT: before {'FAIL': 11, 'PASS': 46, 'SKIP': 18, 'WARN': 24}, now {'PASS': 81, 'SKIP': 18}; false remarks 35 of 81 = 0.4321, Wilson [0.3297, 0.5406], Clopper-Pearson [0.3224, 0.5469]
+July, Codex: before {'FAIL': 21, 'PASS': 51, 'SKIP': 21, 'WARN': 20}, now {'PASS': 93, 'SKIP': 20}; false remarks 41 of 93 = 0.4409, Wilson [0.3443, 0.5421], Clopper-Pearson [0.3380, 0.5476]
+July, DeepSeek: before {'FAIL': 1, 'PASS': 27, 'SKIP': 8, 'WARN': 6}, now {'FAIL': 1, 'PASS': 35, 'SKIP': 5, 'WARN': 1}; false remarks 4 of 37 = 0.1081, Wilson [0.0429, 0.2471], Clopper-Pearson [0.0303, 0.2542]
+July, Gemini: before {'FAIL': 67, 'PASS': 115, 'SKIP': 10, 'WARN': 31}, now {'FAIL': 67, 'PASS': 123, 'SKIP': 5, 'WARN': 28}; false remarks 3 of 218 = 0.0138, Wilson [0.0047, 0.0397], Clopper-Pearson [0.0028, 0.0397]
+July, CC2: before {'FAIL': 73, 'PASS': 15, 'SKIP': 6, 'WARN': 11}, now {'FAIL': 67, 'PASS': 28, 'SKIP': 6, 'WARN': 4}; false remarks 13 of 99 = 0.1313, Wilson [0.0784, 0.2118], Clopper-Pearson [0.0718, 0.2141]
+still called wrong: 606 - by a formula of the list 584 of 606 = 0.9637, Wilson [0.9456, 0.9759], Clopper-Pearson [0.9455, 0.9771]
+    494 R_old*(1-q)*S_k + nu, the line of the example
+     22 no formula of the list
+     15 without the sum of S_k
+     14 R_old*(1-q)*S_k*(1-nu) + nu
+     10 R_det*S_k + nu
+     10 R_old*(1-q)
+      9 R_det*S_k
+      8 without nu
+      7 R_old*(1-q)*S_k
+      6 R_det*(1-S_k) + nu
+      4 R_old*(1-q*S_k) + nu
+      3 R_old*(1-q) + nu
+      2 R_base + nu
+      1 R_det alone
+      1 R_old*(1-q*S_k)
+made-up sums judged rightly by the old reader: 26901 of 68400
+made-up sums judged rightly by the present one: 68400 of 68400
+   1 line of inputs, then 1 line a step: right {'PASS': 1200} -> {'PASS': 1200}; 0.03 off {'WARN': 1200} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   a remark in brackets: right {'FAIL': 55, 'WARN': 704, 'PASS': 441} -> {'PASS': 1200}; 0.03 off {'FAIL': 449, 'WARN': 751} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   over several lines, a plain hyphen: right {'FAIL': 1200} -> {'PASS': 1200}; 0.03 off {'FAIL': 1200} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   over several lines, the minus sign: right {'PASS': 1200} -> {'PASS': 1200}; 0.03 off {'WARN': 1200} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   all on 1 line: right {'PASS': 1200} -> {'PASS': 1200}; 0.03 off {'WARN': 1200} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   a bullet each, names in backticks: right {'SKIP': 1200} -> {'PASS': 1200}; 0.03 off {'SKIP': 1200} -> {'WARN': 1200}; 0.10 off {'SKIP': 1200} -> {'FAIL': 1200}
+   bold names: right {'SKIP': 1200} -> {'PASS': 1200}; 0.03 off {'SKIP': 1200} -> {'WARN': 1200}; 0.10 off {'SKIP': 1200} -> {'FAIL': 1200}
+   dots between: right {'FAIL': 1200} -> {'PASS': 1200}; 0.03 off {'FAIL': 1200} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   arrows: right {'WARN': 827, 'FAIL': 349, 'PASS': 24} -> {'PASS': 1200}; 0.03 off {'FAIL': 1031, 'WARN': 169} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   nu_b and nu_f, and no nu_eff: right {'WARN': 828, 'FAIL': 351, 'PASS': 21} -> {'PASS': 1200}; 0.03 off {'WARN': 156, 'FAIL': 1044} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   S_k as a product: right {'WARN': 486, 'FAIL': 708, 'PASS': 6} -> {'PASS': 1200}; 0.03 off {'FAIL': 1143, 'WARN': 57} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   S_k as a mean: right {'FAIL': 707, 'WARN': 483, 'PASS': 10} -> {'PASS': 1200}; 0.03 off {'FAIL': 1134, 'WARN': 66} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   the difference behind it: right {'FAIL': 1159, 'WARN': 38, 'PASS': 3} -> {'PASS': 1200}; 0.03 off {'FAIL': 1159, 'WARN': 38, 'PASS': 3} -> {'WARN': 1200}; 0.10 off {'FAIL': 1159, 'WARN': 38, 'PASS': 3} -> {'FAIL': 1200}
+   what it replaces: right {'FAIL': 1200} -> {'PASS': 1200}; 0.03 off {'FAIL': 1200} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   a forecast behind it: right {'PASS': 1200} -> {'PASS': 1200}; 0.03 off {'WARN': 1200} -> {'WARN': 1200}; 0.10 off {'FAIL': 1200} -> {'FAIL': 1200}
+   colons: right {'SKIP': 1200} -> {'PASS': 1200}; 0.03 off {'SKIP': 1200} -> {'WARN': 1200}; 0.10 off {'SKIP': 1200} -> {'FAIL': 1200}
+   a table: right {'SKIP': 1200} -> {'PASS': 1200}; 0.03 off {'SKIP': 1200} -> {'WARN': 1200}; 0.10 off {'SKIP': 1200} -> {'FAIL': 1200}
+   TeX: right {'SKIP': 1200} -> {'PASS': 1200}; 0.03 off {'SKIP': 1200} -> {'WARN': 1200}; 0.10 off {'SKIP': 1200} -> {'FAIL': 1200}
+   JSON: right {'SKIP': 1200} -> {'PASS': 1200}; 0.03 off {'SKIP': 1200} -> {'WARN': 1200}; 0.10 off {'SKIP': 1200} -> {'FAIL': 1200}

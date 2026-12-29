@@ -123,6 +123,8 @@ MODE_JUDGEMENTS: dict[str, tuple[str, str]] = {
                                         "switch by design"),
     "immune_memory_consume_rk0": ("CHOICE", "how immune memory is consumed"),
     "alarm_on_empty_ladder": ("CHOICE", "whether an empty ladder raises an alarm"),
+    "ask_whole": ("CHOICE", "whether a question is handed over in 1 piece however long it is, "
+                            "so that every cell of experiment 52 is asked alike"),
     "sk_enabled": ("CHOICE", "whether the sk score is computed"),
     "sk_carry_rk_across_rounds": (
         "CHOICE",

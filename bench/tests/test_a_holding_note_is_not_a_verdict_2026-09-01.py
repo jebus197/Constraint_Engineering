@@ -86,6 +86,25 @@ class TestAShortConclusionIsStillAConclusion:
         exp47 by DeepSeek, 603 characters from `MERGE C0011 <-` on, is such an answer."""
         assert verdict_is_substantive(f"{line}\n- both name the same missing flag.") is None
 
+    @pytest.mark.parametrize("said", [
+        "No novel findings.", "**NO NEW FINDINGS**", "Nothing new to report.", "[]", "```json\n[]\n```",
+        "I checked each of the 44 claims once more with SymPy. No new findings this round.",
+        "I found no errors in the text.", "No findings beyond the 7 in the registry; C0003 is not yet repaired.",
+        "declare(CONVERGED, justification: all 44 claims hold, evidence: 44 of 44)",
+        '{"discoveries": [], "verdicts": [\n "CONFIRM C0176",\n "CONFIRM C0177"]}',
+    ])
+    def test_a_reviewer_that_found_nothing_has_answered(self, said):
+        """The rules ask for these words. Until 2026-12-29 a short one was refused as no answer: the question
+        went out again over another route, and the round then counted without this reviewer."""
+        assert verdict_is_substantive(said) is None
+
+    @pytest.mark.parametrize("note", [
+        "No findings yet.", "No new findings so far; 2 tests are still running.",
+        "Nothing new to report until the tests end.", "No new findings. I'll file the rest when I have run the listing.",
+    ])
+    def test_a_note_that_announces_more_is_no_answer(self, note):
+        assert "no verdict marker" in verdict_is_substantive(note)
+
     def test_a_note_that_speaks_of_merging_is_still_rejected(self):
         assert verdict_is_substantive(
             "Merge of C0011 into C0012 follows once the tests have finished.") is not None

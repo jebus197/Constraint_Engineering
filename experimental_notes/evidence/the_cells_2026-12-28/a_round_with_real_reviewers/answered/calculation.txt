@@ -1,0 +1,98 @@
+[
+  {
+    "finding": "CC2_F001",
+    "accused": "After switch-off it discharges through a bleeder resistor of 4.70 MΩ with a time constant of 10.3 ms.",
+    "names": [],
+    "text_says": "Q(\"4.70 megaohm\")*Q(\"2.20 uF\") == Q(\"10.3 ms\")",
+    "should_say": "Q(\"4.70 megaohm\")*Q(\"2.20 uF\") == Q(\"10.3 s\")",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F002",
+    "accused": "At the 5 % level the runs are therefore compatible with a constant rate.",
+    "names": [["counts", "[438, 369, 409, 386, 433, 365]"], ["expected", "[400, 400, 400, 400, 400, 400]"]],
+    "text_says": "chi2_above(chi2_value(counts, expected), 5) >= Q(\"5 %\")",
+    "should_say": "chi2_above(chi2_value(counts, expected), 5) < Q(\"5 %\")",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F003",
+    "accused": "The ratio of the first count rate to the second is reported as the transmission of the wall.",
+    "names": [],
+    "text_says": "same(\"(b + s*T)/b\", \"T\")",
+    "should_say": "not same(\"(b + s*T)/b\", \"T\")",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F004",
+    "accused": "The chamber pressure had therefore exceeded 1.0 × 10^-4 mbar at that moment.",
+    "names": [],
+    "text_says": "always(\"overpressure\", given=[\"iff(trip, overpressure or no_flow)\", \"trip\"])",
+    "should_say": "possible(\"not overpressure\", given=[\"iff(trip, overpressure or no_flow)\", \"trip\"])",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F005",
+    "accused": "An ideal Carnot cooler has a coefficient of performance of 1 − T_c/T_h = 0.738 between these temperatures and would need 4.88 W of mechanical power.",
+    "names": [],
+    "text_says": "Q(\"77.4 K\")/(Q(\"295 K\") - Q(\"77.4 K\")) == 0.738 and Q(\"3.60 W\")*(Q(\"295 K\") - Q(\"77.4 K\"))/Q(\"77.4 K\") == Q(\"4.88 W\")",
+    "should_say": "Q(\"77.4 K\")/(Q(\"295 K\") - Q(\"77.4 K\")) == 0.356 and Q(\"3.60 W\")*(Q(\"295 K\") - Q(\"77.4 K\"))/Q(\"77.4 K\") == Q(\"10.1 W\")",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F006",
+    "accused": "The wrapping lowers the heat load because residual gas is trapped between the layers and insulates like the still air in a wool blanket.",
+    "names": [],
+    "text_says": "",
+    "should_say": "",
+    "why_not": "a mechanism: whether trapped gas or reflecting layers keep the heat out; the text gives no pressure, spacing or heat load to compute it from, and the finding rests on a cited source"
+  },
+  {
+    "finding": "CC2_F007",
+    "accused": "Transverse waves travel along it at √(F/μ) = 5.56 m/s, which puts its fundamental frequency v/(2L) at 3.27 Hz.",
+    "names": [],
+    "text_says": "sqrt(Q(\"96.0 N\")/Q(\"3.10 g/m\")) == Q(\"5.56 m/s\") and sqrt(Q(\"96.0 N\")/Q(\"3.10 g/m\"))/(2*Q(\"0.850 m\")) == Q(\"3.27 Hz\")",
+    "should_say": "sqrt(Q(\"96.0 N\")/Q(\"3.10 g/m\")) == Q(\"176 m/s\") and sqrt(Q(\"96.0 N\")/Q(\"3.10 g/m\"))/(2*Q(\"0.850 m\")) == Q(\"104 Hz\")",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F008",
+    "accused": "It covers the fraction A/(4πr²) = 0.00621 of the full sphere, so 1.55 × 10^3 of these photons reach it per second.",
+    "names": [],
+    "text_says": "Q(\"25.0 cm**2\")/(4*pi*Q(\"20.0 cm\")**2) == 0.00621 and Q(\"2.50e5 1/s\")*Q(\"25.0 cm**2\")/(4*pi*Q(\"20.0 cm\")**2) == Q(\"1.55e3 1/s\")",
+    "should_say": "Q(\"25.0 cm**2\")/(4*pi*Q(\"20.0 cm\")**2) == 0.00497 and Q(\"2.50e5 1/s\")*Q(\"25.0 cm**2\")/(4*pi*Q(\"20.0 cm\")**2) == Q(\"1.24e3 1/s\")",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F009",
+    "accused": "With the muon rest energy of 139.6 MeV these particles have a Lorentz factor of 7.23 and a speed of 0.9904 c.",
+    "names": [],
+    "text_says": "const(\"muon mass energy equivalent in MeV\") == Q(\"139.6 MeV\") and sqrt(1 + (Q(\"1.00 GeV\")/const(\"muon mass energy equivalent in MeV\"))**2) == 7.23 and 1/sqrt(1 + (const(\"muon mass energy equivalent in MeV\")/Q(\"1.00 GeV\"))**2) == 0.9904",
+    "should_say": "const(\"muon mass energy equivalent in MeV\") == Q(\"105.66 MeV\") and sqrt(1 + (Q(\"1.00 GeV\")/const(\"muon mass energy equivalent in MeV\"))**2) == 9.52 and 1/sqrt(1 + (const(\"muon mass energy equivalent in MeV\")/Q(\"1.00 GeV\"))**2) == 0.9945",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F010",
+    "accused": "With t = 2.365 for 7 degrees of freedom, the 95 % confidence interval for the mean is 42.30 ± 0.66 ns.",
+    "names": [["d", "[42.1, 42.6, 42.3, 41.9, 42.5, 42.2, 42.7, 42.1]"]],
+    "text_says": "2.365*sem(d) == 0.66",
+    "should_say": "2.365*sem(d) == 0.23",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F011",
+    "accused": "Combining the relative uncertainties of L and T in quadrature gives an uncertainty of 0.014 m/s² for this result.",
+    "names": [],
+    "text_says": "propagate(\"4*pi**2*L/T**2\", [\"L\", 0.9940, 0.0010], [\"T\", 2.0010, 0.0020]) == 0.014",
+    "should_say": "propagate(\"4*pi**2*L/T**2\", [\"L\", 0.9940, 0.0010], [\"T\", 2.0010, 0.0020]) == 0.022",
+    "why_not": ""
+  },
+  {
+    "finding": "CC2_F012",
+    "accused": "The 24,600 lit lines give a resolving power λ/Δλ of 24,600 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0165 nm apart.",
+    "names": [],
+    "text_says": "Q(\"1200 1/mm\")*Q(\"22.0 mm\") == 24600 and Q(\"405 nm\")/(Q(\"1200 1/mm\")*Q(\"22.0 mm\")) == Q(\"0.0165 nm\")",
+    "should_say": "Q(\"1200 1/mm\")*Q(\"22.0 mm\") == 26400 and Q(\"405 nm\")/(Q(\"1200 1/mm\")*Q(\"22.0 mm\")) == Q(\"0.0153 nm\")",
+    "why_not": ""
+  }
+]

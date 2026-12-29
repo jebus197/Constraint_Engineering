@@ -67,33 +67,46 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 
-# Clear the root. Anything already staged is a sibling the current leg must not
-# be able to see. Targets are regenerable from the repository, so nothing is lost.
-if [ -d "$STAGE" ]; then
-  find "$STAGE" -mindepth 1 -maxdepth 1 -type d -print0 2>/dev/null \
-    | while IFS= read -r -d "" old; do
-        chmod -R u+w "$old" 2>/dev/null || true
-        rm -rf "$old"
-      done
-fi
+where_is() { case "$1" in /*) echo "$1" ;; *) echo "$SRC/$1" ;; esac; }
+# The document names itself. No mapping table to drift out of step with the
+# modules, and no experiment number anywhere in the staged path.
+docid_of() {
+  grep -m1 -E '^\*\*Document ID:\*\*' "$1" \
+    | sed -E 's/.*\*\*Document ID:\*\*[[:space:]]*//' | tr -d '[:space:]'
+}
 
-staged=0
+# LOOK FIRST, CLEAR THEN, 2026-12-28. The root was cleared before anybody looked whether the
+# text is there, so a start that failed for a missing text had emptied the folder already.
 for f in "$@"; do
-  case "$f" in
-    /*) : ;;
-    *) f="$SRC/$f" ;;
-  esac
+  f=$(where_is "$f")
   [ -e "$f" ] || { echo "  MISSING: $f" >&2; exit 1; }
-
-  # The document names itself. No mapping table to drift out of step with the
-  # modules, and no experiment number anywhere in the staged path.
-  docid=$(grep -m1 -E '^\*\*Document ID:\*\*' "$f" \
-          | sed -E 's/.*\*\*Document ID:\*\*[[:space:]]*//' | tr -d '[:space:]')
-  if [ -z "$docid" ]; then
+  if [ -z "$(docid_of "$f")" ]; then
     echo "  NO DOCUMENT ID in $f — refusing to stage under its repo filename" >&2
     exit 1
   fi
+done
 
+# Clear the root. Anything already staged is a sibling the current leg must not
+# be able to see. `current` is this script's own copy of a text and goes. Everything else belongs
+# to another run and is MOVED out of the reviewers' reach, beside the project (2026-12-28): it was
+# deleted without a word, because "targets are regenerable from the repository". They are not.
+ASIDE="$(cd "$(dirname "$0")/../.." && pwd)/CDSFL_review_targets_set_aside"
+for old in "$STAGE"/* "$STAGE"/.[!.]*; do
+  [ -e "$old" ] || [ -L "$old" ] || continue
+  chmod -R u+w "$old" 2>/dev/null || true
+  if [ "$old" = "$STAGE/current" ]; then
+    rm -rf "$old"
+  else
+    mkdir -p "$ASIDE"
+    mv "$old" "$ASIDE/$(basename "$old")_$(date +%Y%m%dT%H%M%S)"
+    echo "  set aside: $(basename "$old") -> $ASIDE"
+  fi
+done
+
+staged=0
+for f in "$@"; do
+  f=$(where_is "$f")
+  docid=$(docid_of "$f")
   d="$STAGE/current"
   chmod u+w "$d" 2>/dev/null || true
   chmod u+w "$d/$docid.md" 2>/dev/null || true

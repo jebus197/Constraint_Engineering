@@ -33,6 +33,7 @@ for.
 """
 from __future__ import annotations
 
+import functools
 import time
 from dataclasses import dataclass, field
 
@@ -47,6 +48,11 @@ DEFAULT_ATTEMPTS = 3
 
 #: Short, because a probe that waits as long as a real dispatch saves nothing.
 DEFAULT_TIMEOUT_S = 60
+
+#: Room for 1 word AND for what a model thinks before it says it, which counts too. It was 16 until 2026-12-28:
+#: a model that thinks first then ends without a word, and 1 silent seat refuses the whole run. Nobody had seen
+#: it, for only the 2 Claude seats had ever been asked, and their program takes no such limit.
+ROOM_TOKENS = 8192
 
 
 @dataclass
@@ -137,7 +143,7 @@ def claude_cli_caller(model_id: str, timeout: int = DEFAULT_TIMEOUT_S):
             model_id=model_id,
             system_prompt=None,
             user_prompt=PROBE_PROMPT,
-            max_tokens=16,
+            max_tokens=ROOM_TOKENS,
             timeout=timeout,
             max_retries=1,   # the probe does its OWN attempts; see probe_seat
         )
@@ -152,7 +158,8 @@ UNPROBEABLE_APIS = frozenset({"sim"})
 
 
 def caller_for(api: str, model_id: str | None,
-               timeout: int = DEFAULT_TIMEOUT_S):
+               timeout: int = DEFAULT_TIMEOUT_S, extra_body: dict | None = None,
+               effort: str | None = None):
     """A 0-argument caller for one seat over the route the RUN will use, or None.
 
     None means "do not probe this seat", which the callers must distinguish from
@@ -168,10 +175,14 @@ def caller_for(api: str, model_id: str | None,
     ON SPEND, because a probe IS a dispatch and the standing rule is that no paid
     dispatch happens without the founder's express authorisation. The probe fires
     only for a seat the run is ALREADY authorised to dispatch with a full brief,
-    immediately before doing so, and costs a 16-token ceiling against that brief's
-    thousands. It adds no seat and reaches no route the run was not already going
-    to use, so it spends strictly less than the run it guards. It does not and must
-    not carry its own authorisation to dispatch anything.
+    immediately before doing so, and costs 1 word and the thinking before it, at
+    most ROOM_TOKENS, against that brief's thousands. It adds no seat and reaches no
+    route the run was not already going to use, so it spends strictly less than the
+    run it guards. It does not and must not carry its own authorisation to dispatch
+    anything.
+
+    `extra_body` and `effort` are the level the run asks this seat to think at: a
+    level that a service does not take is found here and not in round 0.
     """
     if not api or api in UNPROBEABLE_APIS:
         return None
@@ -180,13 +191,14 @@ def caller_for(api: str, model_id: str | None,
         from experiment_11_orchestrator import (
             call_claude_cli, call_codex, call_deepseek, call_gemini,
             call_moonshot, call_openrouter)
-        kw = dict(max_tokens=16, timeout=timeout, max_retries=1)
+        kw = dict(max_tokens=ROOM_TOKENS, timeout=timeout, max_retries=1)
         if api == "claude_cli":
             return call_claude_cli(model_id=model_id or "opus",
                                    system_prompt=None,
-                                   user_prompt=PROBE_PROMPT, **kw)
+                                   user_prompt=PROBE_PROMPT, effort=effort, **kw)
         if api == "openrouter":
-            return call_openrouter(model_id, None, PROBE_PROMPT, **kw)
+            return call_openrouter(model_id, None, PROBE_PROMPT,
+                                   extra_body=extra_body, **kw)
         if api == "deepseek":
             return call_deepseek(model_id, None, PROBE_PROMPT, **kw)
         if api == "google":
@@ -212,13 +224,19 @@ def probe_models(models, attempts: int = DEFAULT_ATTEMPTS,
     labels whose route is not probeable. Serialised, for the reason in
     `probe_roster`.
     """
+    try:
+        from cost_ledger import recorded
+    except ImportError:
+        from bench.cost_ledger import recorded
     callers, skipped = {}, []
     for m in models:
         label = getattr(m, "label", str(m))
         c = caller_for(getattr(m, "api", ""), getattr(m, "model_id", None),
-                       timeout=timeout)
+                       timeout=timeout, extra_body=getattr(m, "extra_body", None),
+                       effort=getattr(m, "effort", None))
         if c is None:
             skipped.append(label)
             continue
-        callers[label] = c
+        # In the record of the run's calls it is a question to this reviewer like any other: its price was nobody's.
+        callers[label] = functools.partial(recorded(lambda model, question, rules, ask=c: ask()), m, PROBE_PROMPT, "")
     return probe_roster(callers, attempts=attempts, timeout=timeout), skipped

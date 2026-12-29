@@ -173,6 +173,7 @@ def confine_this_thread(name: str) -> "str | None":
 from experiment_11_orchestrator import set_panel_cwd  # noqa: E402
 from experiment_11_orchestrator import accept_reply_or_work  # noqa: E402
 from experiment_11_orchestrator import set_tool_log_sink  # noqa: E402
+from experiment_11_orchestrator import login_kept  # noqa: E402
 from openrouter_tools import (  # noqa: E402
     TOOL_SPECS as _VERIFY_TOOLS, call_openrouter_with_tools)
 import build_experiment_tools as _ACCESS_TOOLS  # noqa: E402
@@ -339,7 +340,7 @@ def run_seat_group(shared, independent, dispatch_fn, stagger_s):
     workers = max(1, len(list(independent)) + len(stagger_group)
                   + (1 if serial_group else 0))
     out = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+    with login_kept(), concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         futs = []
         if serial_group:
             futs.append(pool.submit(_run_serial))
@@ -1343,16 +1344,18 @@ def _probe_caller(model_id, route, prompt, timeout):
     different path would establish the liveness of something other than the route
     about to carry the brief.
     """
+    room = _load_aliveness().ROOM_TOKENS          # a model that thinks first needs room for that too
+
     def _call() -> str:
         if route == "claude_cli":
             return call_claude_cli(model_id=model_id, system_prompt=None,
-                                   user_prompt=prompt, max_tokens=16,
+                                   user_prompt=prompt, max_tokens=room,
                                    timeout=timeout, max_retries=1)
         if route in ("deepseek", "moonshot"):
             _fn = call_deepseek if route == "deepseek" else call_moonshot
-            return _fn(model_id, None, prompt, max_tokens=16, timeout=timeout,
+            return _fn(model_id, None, prompt, max_tokens=room, timeout=timeout,
                        max_retries=1)
-        return call_openrouter(model_id, None, prompt, max_tokens=16,
+        return call_openrouter(model_id, None, prompt, max_tokens=room,
                                timeout=timeout, max_retries=1)
     return _call
 

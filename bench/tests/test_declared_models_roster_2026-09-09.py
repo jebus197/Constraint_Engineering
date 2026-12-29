@@ -177,6 +177,18 @@ def test_the_SWEEP_reaches_only_declared_seats(monkeypatch):
         f"never declared. cfg.models={declared}")
 
 
+def test_a_disputed_merge_is_put_to_the_DECLARED_seats():
+    """The 3rd way past the declaration, 2026-12-27: the roster has had a 6th seat since September, and
+    the runner asked it although no waiting file names it. The runner's own expression, evaluated."""
+    import ast
+    import inspect
+    [panel] = [value for d in ast.walk(ast.parse(inspect.getsource(rr.run_experiment))) if isinstance(d, ast.Dict)
+               for key, value in zip(d.keys, d.values) if isinstance(key, ast.Constant) and key.value == "panel"]
+    asked = eval(compile(ast.Expression(panel), "run_experiment", "eval"), vars(rr),
+                 {"exp_config": REAL, "cfg": _cfg(["CC2", "Codex"])})
+    assert _labels(asked) == ["CC2", "Codex"]
+
+
 def test_apply_routing_builds_its_ladder_from_the_DECLARED_roster(monkeypatch):
     """The wiring, not the helper. Reverting `_apply_routing` to the full roster
     must turn this red; a test that calls `_declared_models` directly does not."""

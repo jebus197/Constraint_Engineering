@@ -38,6 +38,7 @@ import pathlib
 import subprocess
 import sys
 import textwrap
+import time
 
 import pytest
 
@@ -157,6 +158,113 @@ def test_a_progress_hook_that_raises_cannot_kill_the_dispatch(tmp_path):
                                  on_call=_boom)
     assert r.returncode == 0
     assert len(O._parse_stream_json(r.stdout)[1]) == 3
+
+
+# ------------------------------------------------- an answer that stands is harvested
+
+REVIEW = "FINDING_ID: F001\\nSEVERITY: 0.8\\nDESCRIPTION: the sum is wrong"
+LATE = "The background command finished with exit code 0."
+
+
+def _closing(words: str) -> str:
+    return json.dumps({"type": "result", "subtype": "success", "result": words.replace("\\n", "\n")}) + "\n"
+
+
+def _ends_late(tmp_path, *after) -> list:
+    """The stand-in answers, and goes on as the program does while a command of the reviewer's still runs."""
+    said = json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Let me look."}]}}) + "\n"
+    return _fake_cli(tmp_path, "import signal, sys, time\nsys.stdin.read()\n"
+                     f"signal.signal(signal.SIGTERM, lambda *_: (open({str(tmp_path / 'asked to end')!r}, 'w').close(), sys.exit(0)))\n"
+                     + "".join(
+        f"time.sleep({x})\n" if isinstance(x, (int, float)) else f"sys.stdout.write({x!r}); sys.stdout.flush()\n"
+        for x in (said, _closing(REVIEW), *after)))
+
+
+def test_the_review_stands_though_the_program_closes_again():
+    """The real program, 29 December 2026: the review, then a 2nd closing when a command of the reviewer's ended.
+
+    Only the last one was read, so the review of a whole round was lost and the round counted as quiet.
+    """
+    raw = _events(2) + _closing(REVIEW) + _closing(LATE)
+    assert O._closing_text(raw) == "DONE\n\n" + REVIEW.replace("\\n", "\n") + "\n\n" + LATE
+    assert O._closing_text(_closing("")) == "" == O._closing_text(json.dumps({"type": "result", "is_error": True}))
+
+
+def test_a_command_left_running_does_not_hold_a_finished_review(tmp_path, monkeypatch):
+    monkeypatch.setattr(O, "_AFTER_THE_ANSWER_S", 0.3)
+    began = time.monotonic()
+    r = O._run_cli_incrementally(_ends_late(tmp_path, 60), "p", 50, None, os.environ.copy())
+    assert (r.returncode, O._closing_text(r.stdout)) == (0, REVIEW.replace("\\n", "\n"))
+    assert time.monotonic() - began < 20
+    assert (tmp_path / "asked to end").exists(), "killed at once, the program leaves the reviewer's command running"
+
+
+def test_what_comes_while_it_waits_is_kept(tmp_path, monkeypatch):
+    """Each line begins the wait anew: a test of the reviewer's may still end and tell something."""
+    monkeypatch.setattr(O, "_AFTER_THE_ANSWER_S", 2.5)
+    r = O._run_cli_incrementally(_ends_late(tmp_path, *[1, _closing(LATE)] * 4), "p", 50, None, os.environ.copy())
+    assert O._closing_text(r.stdout).count(LATE) == 4 and "FINDING_ID: F001" in O._closing_text(r.stdout)
+
+
+def test_a_holding_note_is_no_answer_and_what_it_announces_is_waited_for(tmp_path, monkeypatch):
+    monkeypatch.setattr(O, "_AFTER_THE_ANSWER_S", 0.3)
+    note = _closing("The 2 tests still run in the background. I will report when they end.")
+    cli = _fake_cli(tmp_path, f"import sys, time\nsys.stdin.read()\nsys.stdout.write({note!r}); sys.stdout.flush()\n"
+                    f"time.sleep(3)\nsys.stdout.write({_closing(REVIEW)!r})\n")
+    r = O._run_cli_incrementally(cli, "p", 50, None, os.environ.copy())
+    assert r.returncode == 0 and "FINDING_ID: F001" in O._closing_text(r.stdout)
+    (tmp_path / "2").mkdir()
+    with pytest.raises(subprocess.TimeoutExpired):
+        O._run_cli_incrementally(_fake_cli(tmp_path / "2", (
+            f"import sys, time\nsys.stdin.read()\nsys.stdout.write({note!r}); sys.stdout.flush()\ntime.sleep(60)\n")),
+            "p", 2.0, None, os.environ.copy())
+
+
+def test_a_reviewer_at_work_leaves_a_sign_and_a_silent_one_none(tmp_path, monkeypatch, capsys):
+    """The watch of a run took 40 minutes of thinking for a stall (29 December 2026). It goes by the log, so the log gets
+    a line while something comes, and none while nothing does."""
+    thinks = json.dumps({"type": "system", "subtype": "thinking_tokens", "estimated_tokens": 50}) + "\n"
+    monkeypatch.setattr(O, "_A_SIGN_EVERY_S", 0.8)
+    r = O._run_cli_incrementally(_ends_late(tmp_path, 1, thinks, 2.5), "p", 50, None, os.environ.copy())
+    said = [line for line in capsys.readouterr().err.splitlines() if "still at work after" in line]
+    assert r.returncode == 0 and len(said) == 1 and "[claude-cli] still at work after 1s" in said[0], said
+    monkeypatch.setattr(O, "_log", lambda words: 1 / 0)
+    r = O._run_cli_incrementally(_ends_late(tmp_path, 1, thinks, _closing(LATE)), "p", 50, None, os.environ.copy())
+    assert LATE in O._closing_text(r.stdout), "a line that cannot be written costs nothing of the answer"
+
+
+def test_the_login_is_renewed_outside_the_fence_as_long_as_a_run_goes_on(tmp_path, monkeypatch, capsys):
+    """It ends every 8 hours, and no program behind the fence can renew it: a review of 59 minutes was lost (29 December
+    2026). A small question outside renews it: at once, for it may have ended in the night, and then again and again."""
+    asked, ended, cli = (tmp_path / n for n in ("asked", "ended", "cli"))
+    cli.write_text(f'#!/bin/sh\necho "$(cat) $*" >> "{asked}"\n[ ! -e "{ended}" ] && echo Yes && exit 0\necho "Login expired"; exit 1\n')
+    cli.chmod(0o755)
+
+    def looks(more_than: int) -> int:
+        """How often it was asked, as soon as that is more often than `more_than`."""
+        until = time.monotonic() + 20
+        while (n := len(asked.read_text().splitlines())) <= more_than and time.monotonic() < until:
+            time.sleep(0.02)
+        return n
+
+    monkeypatch.setattr(O, "CLAUDE_CLI", str(cli))
+    monkeypatch.setattr(O, "_LOGIN_EVERY_S", 0.1)
+    with O.login_kept():
+        assert asked.read_text().startswith("Ready? -p --model haiku"), "the 1st look comes before anybody else is asked"
+        ended.touch()
+        assert looks(looks(3) + 3) > 6
+        ended.unlink()
+        looks(looks(0) + 2)
+    n = looks(looks(0) - 1)
+    time.sleep(0.5)
+    assert looks(0) <= n + 1, "it goes on behind the end of the run"
+    said = capsys.readouterr().err
+    assert said.count("LOGIN OF THE CLAUDE PROGRAM FAILED: Login expired") == 1 == said.count("can be renewed again"), said
+
+
+def test_the_time_limit_does_not_throw_a_finished_review_away(tmp_path):
+    r = O._run_cli_incrementally(_ends_late(tmp_path, 60), "p", 2.0, None, os.environ.copy())
+    assert (r.returncode, O._closing_text(r.stdout)) == (0, REVIEW.replace("\\n", "\n"))
 
 
 # ------------------------------------------------- the timeout keeps the work

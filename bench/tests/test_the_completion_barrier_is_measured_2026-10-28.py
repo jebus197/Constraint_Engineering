@@ -28,6 +28,7 @@ WHAT EACH REVERSION TURNS RED:
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 import sys
@@ -71,6 +72,12 @@ def _rec(name, start, end, ok=True):
     """A seat record with timings known by construction."""
     return {"model": name, "ok": ok, "elapsed_s": round(end - start, 1),
             "t_start_epoch": start, "t_end_epoch": end}
+
+
+@pytest.fixture(autouse=True)
+def no_real_login(M, monkeypatch):
+    """The seats here are stand-ins, so nobody looks after the login of the real program."""
+    monkeypatch.setattr(M, "login_kept", contextlib.nullcontext)
 
 
 class TestTheDerivationIsArithmetic:

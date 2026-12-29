@@ -179,7 +179,7 @@ class TestTheSimulationSeamCarriesItToo:
         finally:
             S.subprocess.run = real
 
-    def test_a_notice_with_an_error_code_is_no_reply(self):
+    def test_a_notice_with_an_error_code_is_no_reply(self, capsys):
         """The Claude program prints its notices where an answer stands and ends with 1. Only an
         EMPTY output counted as a failure until 2026-12-24, so on every path that does not ask
         for substance, the question for a runnable test among them, a used-up allowance was a
@@ -189,11 +189,41 @@ class TestTheSimulationSeamCarriesItToo:
         real = S.subprocess.run
         try:
             S.subprocess.run = lambda *a, **k: Result()
-            with pytest.raises(RuntimeError, match="answered without answering"):
-                S.make_multiturn_shim(shim)(_MC(), "p", "c", "code", 1, "pattern", None)
+            # None, as the real 2nd way: then the runner writes the failure down. It raised past that until 2026-12-28.
+            assert S.make_multiturn_shim(shim)(_MC(), "p", "c", "code", 1, "pattern", None) is None
+            assert "answered without answering" in capsys.readouterr().out
             Result.returncode = 1
             with pytest.raises(RuntimeError, match=r"exit code 1\): You've hit your limit"):
                 shim(_MC(), "p", "c")
+        finally:
+            S.subprocess.run = real
+
+    @pytest.mark.parametrize("code", [0, 1])
+    def test_a_stand_in_that_a_filter_stops_is_asked_once_more_with_an_explanation(self, code, capsys):
+        """The founder's advice of 2026-12-25, for the stand-ins as for the paid reviewers: the names of our parts
+        are analogies, and once that is said the question is asked again. A 2nd stop ends it."""
+        from bench.experiment_11_orchestrator import WHAT_CDSFL_IS
+        notice = ("API Error: Opus 5's safeguards flagged this message for a biology topic. To continue, start a new se"
+                  "ssion. (https://www.anthropic.com/legal/aup)")
+        whole = "FINDING_ID: F001\nSEVERITY: 0.8\nDESCRIPTION: " + "a real finding " * 20
+        S, shim, Result = self._shim_with_reply(notice)
+        asked, real = [], S.subprocess.run
+
+        def run(command, input, **_):
+            asked.append(input)
+            got = Result()
+            got.returncode, got.stdout = (0, whole) if len(asked) > stops else (code, notice)
+            return got
+        try:
+            S.subprocess.run = run
+            stops = 1
+            assert shim(_MC(), "the question", "the rules", require_substance=True)[0] == whole.strip()
+            assert len(asked) == 2 and asked[1] == asked[0].replace("the question", WHAT_CDSFL_IS + "the question")
+            stops = 9
+            asked.clear()
+            with pytest.raises(Exception, match="content_filter.*API Error: .*safeguards flagged"):
+                shim(_MC(), "the question", "the rules", require_substance=True)
+            assert len(asked) == 2
         finally:
             S.subprocess.run = real
 
@@ -207,6 +237,47 @@ class TestTheSimulationSeamCarriesItToo:
             assert "F001" in text
         finally:
             S.subprocess.run = real
+
+
+NOTE = "I have started my review and will report when the checks have finished."
+REVIEW = "FINDING_ID: F001\nSEVERITY: 0.8\nDESCRIPTION: " + "a real finding " * 60
+HALF = REVIEW + "\nAPI Error: Response stalled mid-stream. The response above may be incomplete."
+
+
+class TestThePaidSplitRouteIsHeldToItToo:
+    """His ruling is about every reply. The stand-in of this route has had the test since
+    2026-12-24; the paid route itself took a holding note, an error text and half an answer for
+    a review until 2026-12-27 (pf:bfa92c01b1d4)."""
+
+    @staticmethod
+    def _runner(monkeypatch, answer):
+        import decomposed_dispatch as dd
+        import reference_runner_v3 as rr
+        monkeypatch.setattr(rr, "decomposed_dispatch", lambda **k: dd.DecomposedResult(
+            text=answer, model_id="x", api="claude_cli", chunks_delivered=1,
+            total_chars_delivered=9, elapsed_s=2.0))
+        from typing import get_args
+        from bench.experiment_11_orchestrator import Role
+        seat = rr.ModelConfig(label="CC2", model_id="x", api="claude_cli", role=get_args(Role)[-1],
+                              system_prompt_path=None, max_tokens=1000, timeout=30)
+        return rr, seat
+
+    @pytest.mark.parametrize("answer,kept", [
+        (REVIEW, True), ("MERGE C0011 <- CC2_F001", True), (NOTE, False), (HALF, False), ("", False)])
+    def test_only_a_real_answer_comes_back(self, monkeypatch, tmp_path, answer, kept):
+        rr, seat = self._runner(monkeypatch, answer)
+        got = rr._multiturn_fallback(seat, "the question", "directives", "the target", 1,
+                                     "pattern", tmp_path)
+        assert got == ((answer, 2.0) if kept else None)
+        assert len(list(tmp_path.glob("round1_cc2_*.json"))) == 1, "what came back is kept"
+
+    def test_after_a_mere_note_the_next_route_is_asked(self, monkeypatch, tmp_path):
+        rr, seat = self._runner(monkeypatch, NOTE)
+        monkeypatch.setattr(rr, "should_decompose_v2", lambda *a, **k: True)
+        monkeypatch.setattr(rr, "dispatch_to_model", lambda *a, **k: (REVIEW, 1.0))
+        findings, text = rr._dispatch_single_model_inner(
+            seat, None, "the question", "directives", "the target", 1, "fff", "software", tmp_path)
+        assert text == REVIEW and [f.severity for f in findings] == [0.8]
 
 
 class _MC:

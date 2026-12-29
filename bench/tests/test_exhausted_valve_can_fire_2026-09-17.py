@@ -38,8 +38,8 @@ def runner():
     return m
 
 
-def test_there_are_three_arms():
-    assert len(CONFIGS) == 3, [p.name for p in CONFIGS]
+def test_all_arms_are_there():
+    assert len(CONFIGS) == 4, [p.name for p in CONFIGS]
 
 
 @pytest.mark.parametrize("path", CONFIGS, ids=lambda p: p.name)

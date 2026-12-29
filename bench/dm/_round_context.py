@@ -2,15 +2,16 @@
 
 Implements three Exp 40 plan items from Part 1D (lessons-forward):
 
-* 1D.1 — ``build_prior_fix_summary`` — enumerate confirmed/applied fixes
-  from prior rounds so the current-round dispatch prompts include
-  'what has already been fixed'. Prevents model re-surfacing of
-  already-closed findings.
+* 1D.1 — ``build_prior_fix_summary`` — enumerate the findings confirmed in
+  prior rounds, so that they are not filed again. Their repairs are not in
+  the file the reviewers see.
 
 * 1D.2 — ``build_consolidation_preamble`` — emit a consolidation-mode
   preamble during the final ``consolidation_rounds`` rounds of a run.
-  The preamble instructs models to prioritise closing open challenges
-  over surfacing new findings.
+  The preamble asks for verdicts on what is open IN ADDITION to every new
+  finding. Before the change the founder agreed to on 2026-12-28 it put new
+  findings last, and the stop rules see only what is filed: a fault held
+  back in the last rounds read as a quiet round.
 
 * 1D.4 — ``build_windowed_context`` — for long runs (> ``window_full_rounds``),
   summarise older rounds' finding lists rather than repeating them
@@ -133,16 +134,15 @@ def build_consolidation_preamble(
     return (
         f"CONSOLIDATION MODE (round {position}/{consolidation_rounds} of "
         f"final phase):\n"
-        f"This is one of the final rounds of the experiment. Shift "
-        f"emphasis from surfacing new findings to CLOSING OPEN CHALLENGES. "
-        f"Priority order:\n"
+        f"This is one of the final rounds of the experiment. Search exactly as in "
+        f"the rounds before, and file EVERY new fault you find, small ones too, "
+        f"each with its severity and evidence. IN ADDITION, answer what is open:\n"
         f"  1. Issue CONFIRM/CHALLENGE verdicts on open registry entries.\n"
         f"  2. Check the fixes PROPOSED for open entries. None of them is in the "
         f"file you see, so a missing one is not a finding.\n"
-        f"  3. Close genuine duplicates with MERGE verdicts.\n"
-        f"  4. Only then file new DISCOVERY findings, and only for bugs "
-        f"with concrete evidence and proposed fixes.\n"
-        f"The goal this phase is CONVERGENCE, not exhaustive search.\n\n"
+        f"  3. Name genuine duplicates with MERGE verdicts.\n"
+        f"The goal of this phase is a COMPLETE RECORD: every fault filed, every "
+        f"open entry answered.\n\n"
     )
 
 

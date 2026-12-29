@@ -109,12 +109,12 @@ content, a count, or which claims were changed.
     "bytes": 24542
   },
   "exp50_physics.md": {
-    "sha256": "e0748e4cb708b1f69ddf97eabb93976eac8dda6c9ba7ec051b5af9d36f1c784d",
-    "bytes": 29815
+    "sha256": "7866c006190a290f50d3023aec1932aac6b1ffd969ace5bfc6fce80e4bd685eb",
+    "bytes": 30070
   },
   "exp51_biology.md": {
-    "sha256": "18b6ea0f43db05731d9d92f0b3de29fe705082e57c81b76b8c3f2a094d97f2b7",
-    "bytes": 27988
+    "sha256": "822b94ce1e47e4abce42d190fd53064caf481603d27d762abbcea06871c7c0bc",
+    "bytes": 28112
   },
   "exp52_factorial.md": {
     "sha256": "8ff5f06b1441906fa115a7a7e27cc568424324ab9ad738a29adf6eeafd0fb564",

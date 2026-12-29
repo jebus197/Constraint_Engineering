@@ -90,3 +90,31 @@ def test_normal_final_answer_makes_no_forced_call():
     )
     assert out == "done"
     assert calls["n"] == 1                          # broke on turn 1, no forced call
+
+
+def test_a_final_call_that_breaks_off_is_sent_again(monkeypatch):
+    """1 cut connection at the last request, or 1 refusal for too many requests, threw the answer away with every paid
+    request before it, and the reviewer was asked again from the beginning (seat `cc2`, 2026-12-29)."""
+    from bench import experiment_11_orchestrator as orch
+    monkeypatch.setattr(orch.time, "sleep", lambda seconds: None)
+    asked = []
+
+    class _Completions:
+        def create(self, **kwargs):
+            asked.append("tools" in kwargs)
+            if "tools" in kwargs:
+                return _Resp(_Msg("", [_TC()]))
+            if asked.count(False) == 1:
+                raise ConnectionError("the answer stopped on its way, and no word came on why")
+            return _Resp(_Msg("SYNTHESIS after exhaustion", None))
+
+    class _Client:
+        class chat:
+            completions = _Completions()
+
+    out = _run_openai_tool_loop(
+        _Client(), "m", [{"role": "user", "content": "go"}],
+        tools=[{"type": "function", "function": {"name": "execute_python"}}],
+        tool_executor=lambda name, args: "tool output", max_iters=3,
+    )
+    assert out == "SYNTHESIS after exhaustion" and asked == [True] * 3 + [False] * 2

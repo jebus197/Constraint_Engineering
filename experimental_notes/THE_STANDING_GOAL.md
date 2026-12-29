@@ -11,7 +11,7 @@ The block between the INJECT markers below is read by
 `[tasks]` summary and the `[entries]` roster. Edit the block to change what a
 future session is told; edit nothing else and the delivery keeps working.
 
-## WHERE IT STANDS, 2026-12-28
+## WHERE IT STANDS, 2026-12-29
 
 The orchestrator run took place on 25 and 26 December 2026 and converged after 6
 rounds (`experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`). The
@@ -19,9 +19,24 @@ complete autonomy quoted below was given up to that run. On 2026-12-23 (08:03 GM
 chat) he added:
 *"You should ensure you do what is need to maintain this autonomy, up until the
 start of the Orchestrator experiment. Then we can decide if its something we should
-keep."* That decision is his and is not made yet. The remaining runway holds paid
-experiments, and he ruled on 2026-10-29: *"No paid dispatch can happen without my
-express authorisation."*
+keep."* On 2026-12-28 (15:52 GMT, in chat) he decided the half that can be decided now:
+*"Autonomy over an agreed batch of work? Sure. But autonomy throughout the entirety of
+the remainder of the project? We can see."* So the autonomy holds inside an agreed batch,
+and nothing here may be read as more than that.
+
+The remaining runway holds paid experiments, and he ruled on 2026-10-29: *"No paid
+dispatch can happen without my express authorisation."* In the same message of 2026-12-28
+he gave it for 1 batch, *"the outstanding immune cell/B-Cell exams and build out
+experiments"*: *"I am aware this is a paid test. I authorise the spend."* It covers that
+batch and nothing after it.
+
+On 2026-12-29 (10:52 GMT, in chat) he named the whole task again and set its bound: *"The task
+was/is finite. Build out/test the remaining B-Cell builds and complete the previously agreed UX
+work. If you are trawling through past historical work, the only things that need fixing are
+anything that might stop a future experimental run from either running successfully, or from
+converging."* At 11:31 he agreed to the whole board and the 13 slow test files for this batch,
+and to the pause: *"If I run out of allowance, that is when we can pause as I originally intended
+until January 2nd and reassess then."*
 
 ## HIS WORDS, VERBATIM
 
@@ -107,9 +122,15 @@ AUTONOMY: carry out what he has agreed without asking again, and put work he has
 agreed to him before it starts. WITHIN agreed work he is the HIL for 4
 categories ONLY — computationally irreducible, safety, legal/ethical, or a fundamental change in
 how CDSFL works as a whole. A hard or contested judgement is NOT one of the 4.
-The complete autonomy ran up to the orchestrator run; whether it goes on is his
-to say (23 December 2026: "Then we can decide if its something we should
-keep."), and he has not said yet.
+The complete autonomy ran up to the orchestrator run. Beyond it, 28 December 2026:
+"Autonomy over an agreed batch of work? Sure. But autonomy throughout the entirety
+of the remainder of the project? We can see." So: inside an agreed batch only.
+THE AGREED BATCH SINCE 28 December 2026: "the outstanding immune cell/B-Cell exams and
+build out experiments", with the severity protocols of the other domains (STAGE 0 of
+the runway). For it, and for nothing else: "I authorise the spend." After it, his words of
+29 December: "complete the previously agreed UX work". REPAIR ONLY what might stop a run "from
+either running successfully, or from converging"; the rest gets a ticket. When the weekly
+allowance is used up, the work pauses until 2 January 2027 and is reassessed with him.
 AFTER EVERY BATCH -- not during it, not before it: put the work to a free
 panel, then TEST what the panel proposes before adopting any of it. A panel's
 proposal is a hypothesis, not a fix. His words, 2026-11-21: "after every

@@ -87,11 +87,14 @@ def test_the_run_is_started_with_a_limit_that_fits_the_machine(monkeypatch, tmp_
     limit = int(argv[argv.index("--max-process-mib") + 1])
     whole = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**20
     assert whole / 4 < limit < whole / 2, (limit, whole)
-    # The watch outlasts the longest run a settings file allows, and the round in which its time runs out.
+    # The watch outlasts the longest run a settings file allows, and the round in which its time runs out. This is the
+    # simulated start. A paid one hands over the hours of its own file and 12 more (`bench/paid_start.py`), which
+    # test_nothing_simulation_only_reaches_a_paid_run holds: since 2026-12-28 those files allow 72 hours.
+    from bench.reference_runner_v3 import RunnerConfig
     hours = float(argv[argv.index("--max-hours") + 1])
     caps = {p.name: json.loads(p.read_text(encoding="utf-8")).get("wall_clock_cap_s") or 0
-            for p in (REPO / "bench").glob("exp5*_configs/*.json")}
-    assert max(caps.values()) >= 86400, caps
+            for p in (REPO / "bench").glob("b20_configs/*.json")} | {"the default": RunnerConfig().wall_clock_cap_s}
+    assert max(caps.values()) >= 28800, caps
     assert hours * 3600 >= 1.25 * max(caps.values()), (hours, max(caps, key=caps.get))
 
 

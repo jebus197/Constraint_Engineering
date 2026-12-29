@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import ast
 import concurrent.futures
+import contextlib
 import glob as globmod
 import json
 import os
@@ -149,8 +150,10 @@ _CLAUDE_CLI_CACHE = CLAUDE_CLI
 _UNIVERSAL = Path(__file__).parent / "directives" / "universal"
 
 
-def _ask_claude(prompt: str, timeout: float, *options: str) -> "sp.CompletedProcess":
+def _ask_claude(prompt: str, timeout: float, *options: str,
+                alone: bool = True) -> "sp.CompletedProcess":
     """1 question of a cell to the Claude program, under the full CDSFL text and no other.
+    `alone=False` lets several of them run at the same time.
 
     HIS INSTRUCTION, 2026-12-25, verbatim: "our orchestrator in this experiment is to run
     exclusively under the full CDSFL system prompt, and not anything else. (As should the
@@ -158,17 +161,27 @@ def _ask_claude(prompt: str, timeout: float, *options: str) -> "sp.CompletedProc
     bare, so it came up with the operator's own instruction files and hooks, which his ruling of
     2026-08-31 keeps from every seat, and with whatever keys the run held.
     """
-    from bench.experiment_11_orchestrator import seat_environment
+    from bench.cost_ledger import keep, note
+    from bench.experiment_11_orchestrator import WHAT_CDSFL_IS, notice_of_a_filter, seat_environment
     system = "\n\n".join((_UNIVERSAL / name).read_text(encoding="utf-8")
                          for name in ("cdsfl_core_formal.md", "cdsfl_operational.md"))
-    # Bug#4 fix: serialise claude CLI calls to prevent contention
-    with _CLAUDE_CLI_LOCK:
-        return sp.run(
-            [_get_claude_cli(), "-p", "--system-prompt", system, "--setting-sources", "",
-             "--no-session-persistence", *options],
-            input=prompt, capture_output=True, text=True, timeout=timeout,
-            env={**seat_environment(), "CLAUDE_CODE_DISABLE_ATTACHMENTS": "1",
-                 "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})
+    for asked in (prompt, WHAT_CDSFL_IS + prompt):       # the 2nd only where a safety filter stopped the 1st
+        # Bug#4 fix: serialise claude CLI calls to prevent contention
+        with _CLAUDE_CLI_LOCK if alone else contextlib.nullcontext():
+            try:
+                got = sp.run(
+                    [_get_claude_cli(), "-p", "--system-prompt", system, "--setting-sources", "",
+                     "--no-session-persistence", *options],
+                    input=asked, capture_output=True, text=True, timeout=timeout,
+                    env={**seat_environment(), "CLAUDE_CODE_DISABLE_ATTACHMENTS": "1",
+                         "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})
+            except Exception as e:
+                note("cell", options=options, question=keep(asked), error=f"{type(e).__name__}: {e}"[:300])
+                raise
+        note("cell", options=options, question=keep(asked), said=keep(got.stdout), ended=got.returncode)
+        if not notice_of_a_filter(got.returncode, got.stdout, got.stderr):
+            break
+    return got
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -281,6 +294,8 @@ class CellVerdict:
     evidence: str         # explanation
     tool_used: str        # which tool produced this verdict
     elapsed_s: float = 0.0
+    claim_type: str = ""             # the kind of claim, where the cell knows it
+    check: Optional[Dict[str, Any]] = None     # what was calculated, so that anybody can calculate it again
 
 
 @dataclass
@@ -3194,6 +3209,59 @@ def b_cell_verify(triaged: List[TriagedFinding]) -> List[CellVerdict]:
     return verdicts
 
 
+# ── The specialist cell on a prose text, since 2026-12-28 ─────────────────────
+
+#: The free Claude program, on the strongest model at its highest level, without tools. On the 56 findings of the 2 made-up
+#: texts (experimental_notes/evidence/the_cells_2026-12-28/, 29 December): 52 judged rightly, 0 wrongly, 4 left open.
+_TRANSLATOR = ("--model", "opus", "--effort", "max", "--tools", "", "--output-format", "text")
+#: For all questions of 1 round together: 1 took up to 530 s. What has no answer by then is reported as not calculated, and
+#: can be asked for after the run. A round that ran into the pipeline's own limit instead would leave no word of it.
+_SPECIALIST_S = 3300.0
+
+
+def prose_target(source_paths: List[str]) -> Optional[Path]:
+    """The text under review, where it is no Python file: the first path, the others are context to read."""
+    text = Path(source_paths[0]) if source_paths else None
+    return text if text and not is_python_target(text) and text.is_file() else None
+
+
+def specialist_calculations(triaged: List[TriagedFinding], text: Path) -> List[CellVerdict]:
+    """The specialist's verdict on every finding about a prose text: `bench/checked_calculation.py`.
+
+    The tools of `_specialist_b_cell_dispatch` take a finding's prose for a formula. In the 2 exams of
+    July they turned down 23 of 65 proven findings and confirmed 16, none of them on a sound test
+    (experimental_notes/evidence/the_cells_2026-12-28/). Here the free model writes down what the text
+    states and what the finding puts in its place, and the harness calculates both.
+    """
+    from bench import checked_calculation
+    if not _get_claude_cli():
+        _shadow_log.warning("Specialist: no Claude program, so nothing was calculated")
+        return []
+
+    until = time.monotonic() + _SPECIALIST_S
+
+    def ask(question: str) -> str:
+        try:
+            answer = _ask_claude(question, max(1.0, min(1800.0, until - time.monotonic())), *_TRANSLATOR, alone=False)
+        except (OSError, sp.SubprocessError) as e:
+            _shadow_log.warning("Specialist: the translator did not answer: %s", e)
+            return ""
+        if answer.returncode:
+            _shadow_log.warning("Specialist: the translator failed: %s", (answer.stderr or answer.stdout)[-300:])
+        return "" if answer.returncode else answer.stdout
+
+    asked = {tf.finding.finding_id: tf for tf in triaged if not tf.is_duplicate}
+    found = checked_calculation.verdicts(
+        [{"finding": fid, "finding_text": f"{tf.finding.description}\n\nPROPOSED FIX:\n{tf.finding.proposed_fix}"}
+         for fid, tf in asked.items()], text.read_text(encoding="utf-8"), ask)
+    return [CellVerdict(
+        cell_type=CellType.B_CELL, finding_id=fid, verdict=v["verdict"],
+        confidence=0.15 if v["verdict"] == "UNCERTAIN" else 0.95,
+        evidence=v["evidence"] + ("" if v["verdict"] == "UNCERTAIN" else " [specialist:checked_calculation]"),
+        tool_used="checked_calculation", claim_type=asked[fid].claim_type.value, check=v["check"],
+    ) for fid, v in found.items()]
+
+
 # ── Specialist B-Cell Dispatch (Phase B4) ──────────────────────────────────────
 
 def _specialist_b_cell_dispatch(
@@ -4742,6 +4810,31 @@ def dendritic_cell_v2(
 
 # ── NK Cell v2 — FP continue fix + intra-round dedup ─────────────────
 
+#: The number of a claim in a text under review, such as CH-07. SHA-256 or SW-14-REF-01 are none.
+_CLAIM_NUMBER = re.compile(r"(?<![A-Za-z0-9-])[A-Z]{2}-\d{2}(?!-?[0-9A-Za-z])")
+
+
+def _claims_accused(f: Finding) -> Set[str]:
+    """The claims of the text a finding accuses, by the scorer's own rule: in its description, else in its fix,
+    else in its test. A claim it only cites ("the paragraph after CH-33") counts where it accuses none."""
+    from bench.score_exam import _normalise, claim_roles
+    for text in (f.description, f.proposed_fix, f.falsifier_code):
+        if first := _CLAIM_NUMBER.search(_normalise(text or "")):
+            accused, _, named, beside = claim_roles(text, first.group()[:2])
+            return accused | beside or named
+    return set()
+
+
+def _alike(f: Finding, other: Finding) -> float:
+    """How far 2 findings are the same, 0.0 where both accuse claims of the text and none in common.
+
+    By their words alone 7 of 56 proven findings of the exams of July were called repeats of a finding on
+    another claim (experimental_notes/seat_evidence/joint_the_6_decisions_2026-12-28/, folder D_repeats).
+    """
+    mine, theirs = _claims_accused(f), _claims_accused(other)
+    return 0.0 if mine and theirs and not mine & theirs else _finding_similarity(f, other)
+
+
 def nk_cell_v2(
     triaged: List[TriagedFinding],
     prior_findings: List[Finding],
@@ -4749,6 +4842,7 @@ def nk_cell_v2(
                             # vocabulary caused 90-100% false DUPLICATE by mid-run.
                             # At 0.50, same-class needs Jaccard >= 0.286 (real overlap).
     false_positive_db: Optional[List[Dict[str, Any]]] = None,
+    patterns_decide: bool = True,
 ) -> Tuple[List[TriagedFinding], List[CellVerdict]]:
     """NK Cell v2: fixes control flow leak + adds intra-round dedup.
 
@@ -4759,6 +4853,10 @@ def nk_cell_v2(
     4. Bug-closed gate: if a prior finding already has a verified fix,
        new findings about the same bug are closed immediately.
        First verified fix wins (Occam's razor / good-enough principle).
+
+    `patterns_decide=False`: a finding whose words fit a known false positive is noted and not turned
+    down. So on a prose text, where the specialist calculates: both times the list ever turned a finding
+    down, the finding had been proven (exam 48, C0004 and C0022).
     """
     fp_db = false_positive_db or _KNOWN_FALSE_POSITIVES
     verdicts: List[CellVerdict] = []
@@ -4774,7 +4872,7 @@ def nk_cell_v2(
         best_match: Optional[str] = None
         best_match_finding: Optional[Finding] = None
         for pf in prior_findings:
-            sim = _finding_similarity(f, pf)
+            sim = _alike(f, pf)
             if sim > best_sim:
                 best_sim = sim
                 best_match = pf.finding_id
@@ -4832,7 +4930,7 @@ def nk_cell_v2(
         intra_best_sim = 0.0
         intra_best_match: Optional[str] = None
         for af in accepted_this_round:
-            sim = _finding_similarity(f, af)
+            sim = _alike(f, af)
             if sim > intra_best_sim:
                 intra_best_sim = sim
                 intra_best_match = af.finding_id
@@ -4863,12 +4961,12 @@ def nk_cell_v2(
                     verdicts.append(CellVerdict(
                         cell_type=CellType.NK_CELL,
                         finding_id=f.finding_id,
-                        verdict="REJECTED",
-                        confidence=0.90,
+                        verdict="REJECTED" if patterns_decide else "UNCERTAIN",
+                        confidence=0.90 if patterns_decide else 0.40,
                         evidence=f"[NK_v2] Known FP: {fp['source']}",
                         tool_used="v2_false_positive_db",
                     ))
-                    is_fp = True
+                    is_fp = patterns_decide
                     break
 
         if is_fp:
@@ -4882,8 +4980,8 @@ def nk_cell_v2(
             verdicts.append(CellVerdict(
                 cell_type=CellType.NK_CELL,
                 finding_id=f.finding_id,
-                verdict="REJECTED",
-                confidence=0.6,
+                verdict="REJECTED" if patterns_decide else "UNCERTAIN",
+                confidence=0.6 if patterns_decide else 0.40,
                 evidence=f"[NK_v2] Late-round high severity ({f.severity:.2f} at R{f.round_idx}) — possible inflation",
                 tool_used="v2_anomaly_detection",
             ))
@@ -4929,7 +5027,7 @@ def _verdict_domain(v: CellVerdict) -> str:
     tool = v.tool_used.lower()
     if any(k in tool for k in ("ct", "falsif", "code", "snippet")):
         return _DOMAIN_CODE
-    elif any(k in tool for k in ("sympy", "z3", "smt", "stats")):
+    elif any(k in tool for k in ("sympy", "z3", "smt", "stats", "calculation")):
         return _DOMAIN_MATH
     elif any(k in tool for k in ("dedup", "false_positive", "anomaly", "similar")):
         return _DOMAIN_PATTERN
@@ -5915,9 +6013,11 @@ def formalisation_agent(
         # Would preconditions have mattered?
         # A REJECTED verdict on a claim with extractable preconditions
         # is a candidate for false rejection (context erasure).
+        # Not where the whole text was calculated: there no condition can have been lost on the way.
         potential_false_rejection = (
             bcell_verdict == "REJECTED"
             and len(preconditions) > 0
+            and not bcell_v.check
         )
 
         record = {
@@ -6221,8 +6321,12 @@ def run_immune_pipeline(
                 domain_config,
             )
 
-        # 2b: B-Cell v1 (SymPy + z3 + stats — still primary for non-AST claims)
-        futures["b_cell"] = pool.submit(b_cell_verify, triaged)
+        # 2b: B-Cell v1 (SymPy + z3 + stats — still primary for non-AST claims).
+        # Not on a prose text: it reads a finding's prose as a formula, and in July it confirmed a
+        # false "p = 0.021 < 0.05" 3 times because the finding quoted it.
+        text = prose_target(source_paths)
+        if text is None:
+            futures["b_cell"] = pool.submit(b_cell_verify, triaged)
 
         # 2b': B-Cell v2 AST-grounded z3 (WP6a: now ACTIVE)
         futures["b_cell_v2"] = pool.submit(
@@ -6232,7 +6336,9 @@ def run_immune_pipeline(
         # 2b'': B-Cell specialist (Phase B4: SHADOW mode)
         # Routes claims to domain-specific tools from TOML config.
         # Runs in parallel, results logged but don't affect verdicts.
-        if domain_config:
+        if text is not None:
+            futures["b_cell_specialist"] = pool.submit(specialist_calculations, triaged, text)
+        elif domain_config:
             futures["b_cell_specialist"] = pool.submit(
                 _specialist_b_cell_dispatch, triaged, domain_config,
             )
@@ -6256,14 +6362,15 @@ def run_immune_pipeline(
                 merged_fp_db = (false_positive_db or _KNOWN_FALSE_POSITIVES) + domain_fps
         futures["nk_v2"] = pool.submit(
             nk_cell_v2, triaged_for_nk, prior_findings, tau_sim,
-            merged_fp_db,
+            merged_fp_db, text is None,
         )
 
         # Collect results — all active cells feed all_verdicts
         specialist_verdicts: List[CellVerdict] = []
         for name, future in futures.items():
             try:
-                result = future.result(timeout=ct_timeout + 30)
+                # The specialist asks the free model several times on a prose text and may take longer.
+                result = future.result(timeout=_SPECIALIST_S + 900 if name == "b_cell_specialist" else ct_timeout + 30)
                 if name == "nk_v2":
                     # NK v2 returns (triaged, verdicts) tuple
                     nk_triaged_result, nk_verdicts = result
@@ -6274,7 +6381,7 @@ def run_immune_pipeline(
                     # 1E.3 (2026-04-17): LIVE for math/stats/bio/info-sci,
                     # SHADOW for physics/chemistry/engineering (constraint S5).
                     specialist_verdicts = result
-                    if domain in LIVE_SPECIALIST_DOMAINS:
+                    if domain in LIVE_SPECIALIST_DOMAINS or text is not None:
                         all_verdicts.extend(specialist_verdicts)
                         for v in specialist_verdicts:
                             tool_usage[v.tool_used] = (
@@ -6489,7 +6596,15 @@ def run_immune_pipeline(
     # NEUTRAL, mark finding.verified = True. This enables the bug-closed
     # gate in subsequent rounds: first verified fix wins, bug closed.
     t0_fix_eval = time.monotonic()
-    fix_candidates = [f for f in filtered if f.proposed_fix.strip()]
+    # On a prose text the calculation decides instead: it confirms a finding only where the finding's
+    # own correction holds. A type checker calls nearly every change of prose harmful, or, where its
+    # noise stays equal, verified.
+    if text is not None:
+        proven = {v.finding_id for v in specialist_verdicts if v.verdict == "CONFIRMED"}
+        for f in filtered:
+            if f.finding_id in proven:
+                object.__setattr__(f, 'verified', True)
+    fix_candidates = [f for f in filtered if f.proposed_fix.strip()] if text is None else []
     fix_eval_results: List = []
     if fix_candidates and source_paths:
         try:
@@ -6534,7 +6649,7 @@ def run_immune_pipeline(
             continue  # Has a fix, is verified, or already escalated — skip
         # Check if this bug was seen in a prior round with no fix
         for pf in prior_findings:
-            if _finding_similarity(f, pf) >= tau_sim:
+            if _alike(f, pf) >= tau_sim:
                 if not pf.proposed_fix.strip() and not pf.verified:
                     # Same bug, seen before, still no fix → escalate
                     object.__setattr__(f, 'escalated', True)

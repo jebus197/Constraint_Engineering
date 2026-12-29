@@ -14,6 +14,7 @@ import collections
 import json
 import os
 import pathlib
+import re
 import sys
 import tempfile
 
@@ -40,6 +41,12 @@ rest = mp.mpf("0.75") * mp.mpf("0.5") * (1 - q) / (1 - q / 2) + mp.mpf("0.25") *
 print("the model gives", sp.N(by_the_model.subs(given), 4), "=", mp.nstr(rest * mp.mpf("0.85") + mp.mpf("0.15"), 4))
 
 
+# The line of q and the value that ends it. The harness read q so until 2026-12-29.
+Q_LINE = re.compile(r"^\s*q\s*[=:].*$", re.MULTILINE)
+TRAILING_FLOAT = re.compile(r"[=\u2248\u2243]\s*\**\s*`?\s*([0-9]*\.?[0-9]+)(?![0-9])(?!\.[0-9])(?!\s*[*\u00d7x+\-/]\s*[0-9])"
+                            r"(?!.*[=\u2248\u2243]\s*\**\s*`?\s*[0-9])")
+
+
 def number(pattern, text):
     m = pattern.search(text)
     return float(m.group(1)) if m else None
@@ -56,8 +63,8 @@ for path in answers():
             continue
         try:
             old, sk, nu = (number(r, section) for r in (R._RK_RE_R_OLD, R._RK_RE_SK, R._RK_RE_NU_EFF))
-            line = R._RK_RE_Q_LINE.search(section)
-            trail = R._RK_RE_TRAILING_FLOAT.search(line.group()) if line else None
+            line = Q_LINE.search(section)
+            trail = TRAILING_FLOAT.search(line.group()) if line else None
             product = float(trail.group(1)) if trail else None
             if product is None:
                 product = number(R._RK_RE_ETA, section) * number(R._RK_RE_D, section) * number(R._RK_RE_P, section)

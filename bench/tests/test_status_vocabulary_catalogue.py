@@ -418,6 +418,13 @@ class TestWhatWaitsForAPersonIsListed:
             "outcome": "INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE", "detail": "ERROR on it"}},
          "its test shows the fault, and no tool has seen that test fall silent on a repaired "
          "file: ERROR on it"),
+        # Its test and the harness's own calculation disagree, either way round (2026-12-29).
+        ({"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "discrimination": {"outcome": rr.DISC_PASSED},
+          "calculated": {"verdict": "REJECTED", "evidence": "37 µm holds"}},
+         "its test shows the fault, and the harness's own calculation says the opposite: 37 µm holds"),
+        ({"status": "REFUTED", "falsifier_verdict": "REFUTED",
+          "calculated": {"verdict": "CONFIRMED", "evidence": "10.3 ms does not hold"}},
+         "its test does not show the fault, and the harness's own calculation says the opposite: 10.3 ms does not"),
     ])
     def test_it_is_listed_with_its_reason(self, fields, message):
         listed = self._listed(**fields)
@@ -431,6 +438,10 @@ class TestWhatWaitsForAPersonIsListed:
         {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "escalated": True,
          "discrimination": {"outcome": rr.DISC_PASSED}},
         {"status": "REFUTED", "falsifier_verdict": "REFUTED"},
+        # The calculation agrees with its test, or left it open.
+        {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "discrimination": {"outcome": rr.DISC_PASSED},
+         "calculated": {"verdict": "CONFIRMED", "evidence": ""}},
+        {"status": "REFUTED", "falsifier_verdict": "REFUTED", "calculated": {"verdict": "UNCERTAIN", "evidence": ""}},
         # It lives on in another entry.
         {"status": "MERGED", "hil_escalated": True},
         {"status": "DUPLICATE", "falsifier_verdict": "CONFIRMED"},

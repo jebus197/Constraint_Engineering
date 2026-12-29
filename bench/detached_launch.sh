@@ -3,7 +3,7 @@
 # runners MUST survive the Claude Code host process. setsid-equivalent
 # detachment via nohup + disown; logs are the only tether.
 CONFIG="$1"; LOG="$2"; RESUME="$3"
-cd /Users/georgejackson/Developer_Projects/Constraint_Engineering
+cd "$(dirname "$0")/.." || exit 1    # its own project, never another copy's
 nohup env -u ANTHROPIC_BASE_URL -u MallocNanoZone -u MallocStackLogging \
   python3 bench/launch_exp42.py --config "$CONFIG" $RESUME >> "$LOG" 2>&1 &
 PID=$!

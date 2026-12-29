@@ -26,9 +26,9 @@ roster grows, this goes red before anything is launched.
 LOGS it, which is a warning rather than confinement.
 """
 
+import dataclasses
 import json
 import sys
-import types
 from pathlib import Path
 
 import pytest
@@ -38,6 +38,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "bench"))
 
 import launcher_core  # noqa: E402
+from bench import paid_start  # noqa: E402
 from bench.reference_runner_v3 import (  # noqa: E402
     RunnerConfig, _declared_models, _runner_config_models_default,
     base_model_label,
@@ -64,19 +65,25 @@ def _cfg(models):
 
 
 def _labels(kept):
-    return sorted(base_model_label(getattr(m, "label", m)) for m in kept)
+    return sorted(m.label for m in kept)
+
+
+def _reached(exp, declared):
+    """Whom a run of this arm asks: the start cuts the list, and the run filters what is left."""
+    paid_start.declared_reviewers(exp, _cfg(declared))
+    return _declared_models(exp, _cfg(declared))
 
 
 def test_the_arms_exist():
-    assert len(ARMS) == 3, [p.name for p in ARMS]
+    assert len(ARMS) == 4, [p.name for p in ARMS]
 
 
 @pytest.mark.parametrize("arm", ARMS, ids=lambda p: p.stem)
 def test_the_arm_reaches_exactly_what_it_declares_today(arm):
     """THE PROPERTY, against the live roster."""
     declared = _declared(arm)
-    kept = _declared_models(launcher_core.load_experiment_config(), _cfg(declared))
-    assert _labels(kept) == sorted(base_model_label(m) for m in declared), (
+    kept = _reached(launcher_core.load_experiment_config(), declared)
+    assert _labels(kept) == sorted(declared), (
         f"{arm.name} declares {declared} but would reach {_labels(kept)}")
 
 
@@ -125,12 +132,11 @@ def test_it_would_still_bind_if_a_sixth_seat_joined(arm):
     frozen pre-registration file and therefore the founder's decision, not this
     file's. Do not weaken this test to make it pass."""
     declared = _declared(arm)
-    live = [m.label for m in launcher_core.load_experiment_config().models]
-    grown = types.SimpleNamespace(
-        models=[types.SimpleNamespace(label=lbl, timeout=10)
-                for lbl in live + ["Fable"]])
-    kept = _declared_models(grown, _cfg(declared))
-    assert _labels(kept) == sorted(base_model_label(m) for m in declared), (
+    grown = launcher_core.load_experiment_config()
+    assert "Fable" in {m.label for m in grown.models}
+    grown.models.append(dataclasses.replace(grown.models[0], label="Newcomer"))
+    kept = _reached(grown, declared)
+    assert _labels(kept) == sorted(declared), (
         f"{arm.name} declares {len(declared)} seat(s) but would reach "
         f"{_labels(kept)} once a 6th seat joins the roster, because its "
         f"declaration is indistinguishable from the stale hardcoded default "

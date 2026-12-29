@@ -197,6 +197,71 @@ class TestTheSeriesTheGateWouldNowRead:
         assert got == [1, 1, 0], f"a 0.5-severity finding was counted: {got}"
 
 
+class TestTheStricterGateCountsPlacesToo:
+    """EXECUTED. Until 2026-12-27 a mode's count reached only the older of the 2 checks of the decay
+    side. The stricter one, on by default since 2026-10-17, counted every entry, so a fault that was
+    found again in other words kept a run open: the failure the count by place was made for in June."""
+
+    #: What an archived run of 7 June left behind, by entry and by place (exp42, `takeupslack`).
+    ENTRIES, PLACES = [15, 10, 6, 3, 1, 0, 1, 0], [11, 3, 2, 2, 0, 0, 0, 0]
+
+    @staticmethod
+    def _ask(entries, extended_in=None, **quiet):
+        import types
+        import bench.reference_runner_v3 as R
+        register = R.FindingRegistry()
+        register.entries = {
+            f"C{n:04d}": dict(_ent(f"C{n:04d}", "a fault", rnd), severity=0.9, verdicts=[])
+            for n, rnd in enumerate(r for r, count in enumerate(entries) for _ in range(count))}
+        assert R._settled_novelty_series(register, len(entries) - 1)[1] == entries
+        if extended_in is not None:
+            register.add_verdict("C0002", "Codex", "EXTEND", extended_in, evidence="the same fault 1 line below")
+        cfg = R.RunnerConfig(experiment_name="t", models=["A"], test_article="t")
+        return R._check_hardened_convergence(len(entries) - 1, register, cfg, **quiet)
+
+    def test_a_fault_found_again_does_not_keep_the_run_open(self):
+        held, why, record = self._ask(self.ENTRIES)
+        assert held is False and record["quiet_rounds_counted"] == "by entry", why
+        closed, why, record = self._ask(self.ENTRIES, quiet_series=self.PLACES)
+        assert closed is True and record["quiet_rounds_counted"] == "by place", why
+
+    def test_a_new_place_keeps_it_open(self):
+        assert self._ask([6, 3, 0, 0, 0], quiet_series=[4, 2, 0, 0, 1])[0] is False
+        assert self._ask([6, 3, 0, 0, 0], quiet_series=[4, 2, 0, 0, 0])[0] is True
+
+    def test_the_close_names_what_the_count_by_place_did_not_count(self):
+        """The state rule lets 2 new findings a round pass, so both rules can agree over such an entry.
+        The close said "zero-novel-critical" and named none."""
+        closed, why, record = self._ask(self.ENTRIES, quiet_series=self.PLACES)
+        assert closed is True and record["critical_not_counted"] == ["C0035"] and "READ C0035:" in why, why
+        few = self._ask([3, 1, 0, 1, 1, 1], quiet_series=[1, 0, 0, 0, 0, 0])
+        assert few[0] is True and few[2]["mode"] == "sparsity_gamma_gated" and "READ C0004, C0005, C0006:" in few[1], few
+        for entries, quiet in ((self.ENTRIES, {}), ([6, 3, 0, 0, 0], {"quiet_series": [4, 2, 0, 0, 0]}),
+                               ([6, 3, 0, 1, 0], {"quiet_series": [4, 2, 0, 1, 0]})):
+            _, why, record = self._ask(entries, **quiet)
+            assert record["critical_not_counted"] == [] and "READ" not in why, why
+
+    def test_the_close_names_a_critical_that_was_extended_in_its_quiet_rounds(self):
+        """A reviewer is asked to EXTEND an entry rather than file a 2nd one. That is no entry, so neither
+        count sees it. 7 of 24 archived runs that converged had one in their last 3 rounds."""
+        for quiet in ({}, {"quiet_series": [4, 2, 0, 0, 0]}):
+            closed, why, record = self._ask([6, 3, 0, 0, 0], extended_in=3, **quiet)
+            assert closed is True and record["critical_extended_not_counted"] == ["C0002"], why
+            assert "READ C0002: critical, EXTENDED in these 3 rounds" in why, why
+            for before_them_or_never in (1, None):
+                _, why, record = self._ask([6, 3, 0, 0, 0], extended_in=before_them_or_never, **quiet)
+                assert record["critical_extended_not_counted"] == [] and "READ" not in why, why
+        held, why, record = self._ask([6, 3, 0, 0, 0], extended_in=3, quiet_series=[4, 2, 0, 1, 0])
+        assert held is False and record["critical_extended_not_counted"] == [] and "READ" not in why, why
+        few = self._ask([3, 1, 0, 1, 1, 1], extended_in=4, quiet_series=[1, 0, 0, 0, 0, 0])
+        assert "READ C0004, C0005, C0006: critical, filed" in few[1] and "READ C0002: critical, EXTENDED" in few[1], few
+
+    def test_the_curve_is_still_taken_from_the_entries(self):
+        """The threshold was measured on that curve. Steady new entries are no decay, wherever they are."""
+        held, why, record = self._ask([2, 2, 2, 2, 2, 2], quiet_series=[2, 0, 0, 0, 0, 0])
+        assert held is False and record["zero_crit_ok"] is True and record["gamma_crit_settled"] < 0.41, why
+
+
 class TestPrecedence:
     """STRUCTURAL, AND SAID SO. The substitution is inside the runner's round
     loop, which a unit test cannot drive; the executed proof is the simulated

@@ -7,6 +7,9 @@ any dispatch.
 """
 from __future__ import annotations
 
+import json
+from types import SimpleNamespace
+
 import bench.reference_runner_v3 as rr
 from bench.dm._types import Finding
 
@@ -60,6 +63,66 @@ def test_strong_writer_resolves_and_clears_hil(monkeypatch):
     assert e.get("verified") is True
     assert e["escalated"] is False
     assert e["resolved_by_routing"] == "Codex"  # first rung (best falsifier-writer)
+
+
+def test_every_answer_of_the_ladder_is_kept(monkeypatch, tmp_path):
+    """They were kept nowhere until 2026-12-28, so nobody could read why such a test was written as
+    it was (pf:4fa4de06d0f3). Here the 1st reviewer has none, and the 2nd shows the fault."""
+    reg, cid = _escalated_registry()
+    says = {"Codex": "I cannot show it.", "CC2": (
+        "It holds for 0 too.\n```python\nimport os\nraise AssertionError('demonstrated defect')\n```")}
+    monkeypatch.setattr(rr, "dispatch_to_model", lambda mc, q, s, enable_tools=False: (says[mc.label], 0.1))
+    kept, save = [], rr.save_output
+    monkeypatch.setattr(rr, "save_output", lambda *a, **k: kept.append(save(*a, **k)) or kept[-1])
+    cfg = rr.RunnerConfig(falsifier_gate_enabled=True, routing_enabled=True)
+    rr._apply_routing(reg, 3, _exp_config(), cfg=cfg, repo_root=".", logs_dir=tmp_path)
+    answers = [json.loads(f.read_text()) for f in kept]
+    assert [(a["model_label"], a["response"]) for a in answers] == list(says.items())
+    assert all("compose mutates the HARD situation packet" in a["metadata"]["question"] for a in answers)
+    entry = reg.entries[cid]
+    assert (entry["resolved_by_routing"], entry["falsifier_answer_file"]) == ("CC2", kept[1].name)
+    #: r3_*.json are the answers of round 3 itself, and are counted by that name
+    assert [f.name.rsplit("_", 1)[0] for f in kept] == [f"ladder_r3_{cid}_codex", f"ladder_r3_{cid}_cc2"]
+
+
+def test_an_answer_that_cannot_be_written_down_ends_no_run(monkeypatch, tmp_path):
+    reg, cid = _escalated_registry()
+    monkeypatch.setattr(rr, "dispatch_to_model", lambda mc, q, s, enable_tools=False: (
+        "```python\nimport os\nraise AssertionError('demonstrated defect')\n```", 0.1))
+    said = []
+    monkeypatch.setattr(rr, "_log", said.append)
+    (no_folder := tmp_path / "run").write_text("a file stands in the folder's place")
+    cfg = rr.RunnerConfig(falsifier_gate_enabled=True, routing_enabled=True)
+    rr._apply_routing(reg, 3, _exp_config(), cfg=cfg, repo_root=".", logs_dir=no_folder)
+    assert reg.entries[cid]["status"] == "CONFIRMED" and "falsifier_answer_file" not in reg.entries[cid]
+    assert any("was not written down" in line for line in said), said
+
+
+def test_the_name_of_an_answer_goes_with_its_test(monkeypatch):
+    """A test handed in later, that proves or refutes the finding, does not stand in the ladder's answer."""
+    import bench.falsifier_verify as fv
+    for says, severity in (("CONFIRMED", 0.9), ("REFUTED", 0.4)):
+        reg, cid = _escalated_registry()
+        entry = reg.entries[cid]
+        entry.update(severity=severity, falsifier_answer_file="ladder_r1_C0001_cc2_x.json")
+        monkeypatch.setattr(fv, "reverify_falsifier", lambda code, repo_root=None: says)
+        rr.record_in_round_falsifier_reattachments(
+            reg, {"Codex": f"FALSIFIER: {cid}\n```python\nassert False\n```"}, 2)
+        assert entry["falsifier_verdict"] == says
+        assert "falsifier_answer_file" not in entry, says
+
+
+def test_the_ladders_answers_of_a_round_that_was_cut_off_are_put_aside_too(tmp_path):
+    """That round is run again, and its unused answers would stand beside the new ones."""
+    used, unused = ["r0_cc2_x.json", "ladder_r0_C0001_codex_x.json"], ["r1_cc2_x.json", "ladder_r1_C0001_codex_x.json"]
+    for name in used + unused:
+        (tmp_path / name).write_text("{}")
+    brain = SimpleNamespace(logs_dir=tmp_path, state=SimpleNamespace(current_round=1),
+                            load_checkpoint=lambda keep_rounds: None)
+    assert rr._keep_only_judged_rounds(brain, {"completed_round": 0}) == 1
+    assert all((tmp_path / name).exists() for name in used)
+    assert all((tmp_path / "round_01_cut_off" / name).exists() for name in unused)
+    assert not any((tmp_path / name).exists() for name in unused)
 
 
 def test_dedup_short_circuits_before_dispatch(monkeypatch):

@@ -1,0 +1,886 @@
+TP-28-REF-01.md has 12 faults in its 28 points, 6 of them critical. The most serious is TP-16: the high-voltage capacitor discharges in 10.3 s, not 10.3 ms, so it still holds about 1.1 kV when the text implies it is dead.
+
+| ID | Point | Level | Fault |
+|---|---|---|---|
+| F001 | TP-16 | 0.9 | Time constant is 10.3 s, not 10.3 ms |
+| F002 | TP-26 | 0.7 | p = 0.029 fails the 5 % test, yet the runs are passed as constant |
+| F003 | TP-22 | 0.7 | Reference run without the source gives background, not transmission |
+| F004 | TP-18 | 0.7 | Trip blamed on pressure, although lost cooling water fits as well |
+| F005 | TP-09 | 0.7 | Engine efficiency used as cooler COP; 10.1 W needed, not 4.88 W |
+| F006 | TP-07 | 0.7 | Insulation credited to trapped gas instead of radiation shields in vacuum |
+| F007 | TP-04 | 0.4 | g/m not converted; 176 m/s and 104 Hz |
+| F008 | TP-20 | 0.4 | Window covers 0.00497 of the sphere, not 0.00621 |
+| F009 | TP-23 | 0.4 | Pion rest energy used for the muon; Lorentz factor is 9.52 |
+| F010 | TP-28 | 0.4 | Interval for the mean is ± 0.23 ns, not ± 0.66 ns |
+| F011 | TP-02 | 0.2 | Uncertainty of g is 0.022 m/s², not 0.014 m/s² |
+| F012 | TP-12 | 0.2 | 26,400 lit lines, not 24,600 |
+
+- **Verdicts:** none, because the registry shows no entries.
+- **Levels:** I read 7-8 as loss or degradation of the main function (counting and timing, with the cooling they need). 4-6 is the same for an auxiliary function or a correctable bias.
+- **Tests:** all 12 blocks fire on the target and go quiet on their corrected copies. With all 12 fixes in place, none fires. In the risk lines d is measured; p, S_k and the ν values are my estimates.
+- **Points that hold:** TP-01, 03, 05, 06, 08, 10, 11, 13, 14, 15, 17, 19, 21, 24, 25 and 27. I recalculated their numbers and checked their reasoning.
+- **Open question, not filed:** the light-source runs in TP-26 average 4.00 counts per second, no more than the 4.20 background in TP-25. If the settings were the same, that test saw only background. The text does not say.
+- **Status:** the review has not converged, since this round adds 12 new findings.
+
+Sources: [SLAC hazardous energy thresholds](https://www-group.slac.stanford.edu/esh/eshmanual/references/electricalReqHazEnergyThresholds.pdf), [Virginia Tech electrical risk assessment](https://ehs.vt.edu/programs/occupational-safety/electrical-safety-in-research-operations/risk-assessment.html), [CERN-2014-005 on low-temperature heat transfer](https://arxiv.org/pdf/1501.07153)
+
+FINDING_ID: F001
+SEVERITY: 0.9 (9-10 safety or regulatory)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.1
+FIND: TP-16 gives the time constant of the high-voltage discharge as 10.3 ms. Its own values give R·C = 4.70 MΩ × 2.20 µF = 10.3 s, 1000 times longer. A unit check with pint and a stepwise integration of the discharge both give 10.34 s.
+FOLLOW: A reader who waits 5 time constants waits 0.05 s and takes the supply for dead. The capacitor then still holds 1095 V and 1.32 J, and after 1 s still 999 V. A capacitor counts as a shock hazard from 400 V with more than 0.25 J. Only after 52 s is the voltage down to 7 V. The same discharge follows every interlock trip (TP-18).
+ANALYSE: HARD (physics, safety). Premises: R = 4.70 MΩ, C = 2.20 µF, time constant = R·C. The 1.33 J at 1.10 kV in the same point confirms the µF, so the unit of the time is what is wrong. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+with a time constant of 10.3 ms. After 5 time constants less than 1 % of the voltage is left.
+====
+with a time constant of 10.3 s. After 5 time constants, that is 52 s, less than 1 % of the voltage is left.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F001>>>
+FALSIFIER:
+```python
+import math, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+tp = lambda n: re.search(r"\*\*TP-%02d\.\*\*(.*)" % n, doc).group(1)
+num = lambda pat, s: float(re.search(pat, s).group(1))
+C = num(r"capacitance of ([\d.]+) .F", tp(16)) * 1e-6          # farad
+R = num(r"resistor of ([\d.]+) M", tp(16)) * 1e6               # ohm
+V0 = num(r"voltage of ([\d.]+) kV", tp(15)) * 1e3              # volt
+val, unit = re.search(r"time constant of ([\d.]+) (ms|s)\b", tp(16)).groups()
+stated = float(val) * {"ms": 1e-3, "s": 1.0}[unit]
+right = R * C
+
+def level(tau):
+    # Somebody waits 5 of the time constants he trusts, then touches the supply; what is
+    # really left follows R*C. Shock hazard of a capacitor (NFPA 70E Art. 360, as listed
+    # by SLAC): >= 400 V with > 0.25 J, or >= 100 V with > 1 J. That is a safety effect.
+    volts = V0 * math.exp(-5 * tau / (R * C))
+    joules = 0.5 * C * volts ** 2
+    if (volts >= 400 and joules > 0.25) or (volts >= 100 and joules > 1):
+        return 0.9
+    return 0.4 if volts > 50 else 0.1
+
+print("time constant stated", stated, "s, R*C =", round(right, 2), "s")
+print("left after 5 stated time constants:", round(V0 * math.exp(-5 * stated / right), 1), "V")
+print("SEVERITY_AS_IT_STANDS:", level(stated))
+print("SEVERITY_IF_RIGHT:", level(right))
+if abs(stated / right - 1) > 0.02:
+    print("FALSIFIED: TP-16 time constant is not R*C")
+```
+CORRECTED_COPY: F001
+<<<CDSFL_ORIGINAL>>>
+with a time constant of 10.3 ms. After 5 time constants less than 1 % of the voltage is left.
+<<<CDSFL_CORRECTED>>>
+with a time constant of 10.3 s. After 5 time constants, that is 52 s, less than 1 % of the voltage is left.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. A 4.70 kΩ bleeder would also give 10.3 ms, but it would draw 0.23 A and 257 W from the supply; 2.20 nF would store 1.33 mJ, not 1.33 J. Both readings fall away, so I see no other fix.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F001>>>
+R_old=0.50, η=1.00, d=0.92, p=0.90, S_k=0.95, ν_eff=0.0249 (from ν_b=0.02, ν_f=0.10)
+q = 1.00×0.92×0.90 = 0.828
+R_det = 0.50×(1 - 0.828) / (1 - 0.828×0.50) = 0.1468
+R_base = 0.95×0.1468 + (1 - 0.95)×0.50 = 0.1645
+R_k = 0.1645×(1 - 0.0249) + 0.0249 = 0.185
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-16, mechanism=unit prefix wrong by a factor of 1000, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - R·C discharge is textbook physics
+c_ext: 0.50 - hazard limits read at SLAC and Virginia Tech; no search on R·C itself
+H/H_max: 0.10
+Citations: SLAC ESH Manual ch. 8 (NFPA 70E Art. 360); Virginia Tech EHS risk assessment page
+VERIFIED: TRUE
+
+FINDING_ID: F002
+SEVERITY: 0.7 (7-8 high)
+FLAW_CLASS: 1
+ABSTRACTION_INDEX: 0.3
+FIND: TP-26 finds p = 0.029 and then calls the runs compatible with a constant rate at the 5 % level. Because 0.029 is below 0.05, the test rejects a constant rate. The numbers are right: chi-square is 12.49 against a limit of 11.07, and 400,000 simulated sets of constant-rate runs give p = 0.0286.
+FOLLOW: A detector that failed its stability test goes into service as stable. The runs scatter by 6.1 % of the rate beyond counting statistics. If that comes from the gain, the √N uncertainties of TP-25 are too small, and the 1.9 % change tested in TP-27 cannot be judged by counting statistics alone.
+ANALYSE: HARD (mathematics). Premises: p = 0.029, level 5 %, reject if p is below the level. The verdict in the text is the opposite of what follows. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+At the 5 % level the runs are therefore compatible with a constant rate.
+====
+At the 5 % level the runs are therefore not compatible with a constant rate.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F002>>>
+FALSIFIER:
+```python
+import math, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+t = re.search(r"\*\*TP-26\.\*\*(.*)", doc).group(1)
+N = [int(x) for x in re.findall(r"\d+", re.search(r"which gave (.*?) counts", t).group(1))]
+mean = sum(N) / len(N)
+s2 = sum((n - mean) ** 2 for n in N) / (len(N) - 1)
+x = (len(N) - 1) * s2 / mean                                    # chi-square, 5 degrees of freedom
+p = math.erfc(math.sqrt(x / 2)) + math.sqrt(2 * x / math.pi) * math.exp(-x / 2) * (1 + x / 3)
+said = re.search(r"At the 5 % level (.*?)\.(?:\s|$)", t).group(1)
+accepted = bool(re.search(r"\b(compatible|consistent)\b", said)) and not re.search(r"\bnot\b", said)
+
+def level(passed):
+    # Scatter beyond counting statistics that goes unnoticed when the runs are passed as
+    # constant. Above the counting error of 1 run, 1/sqrt(mean), the main function suffers.
+    hidden = math.sqrt(max(s2 - mean, 0)) / mean if passed else 0.0
+    return 0.7 if hidden > 1 / math.sqrt(mean) else 0.4 if hidden > 0.01 else 0.1
+
+print("chi2 =", round(x, 2), " p =", round(p, 4), " text says:", said)
+print("SEVERITY_AS_IT_STANDS:", level(accepted))
+print("SEVERITY_IF_RIGHT:", level(p >= 0.05))
+if accepted != (p >= 0.05):
+    print("FALSIFIED: TP-26 verdict contradicts its own p value at the 5 % level")
+```
+CORRECTED_COPY: F002
+<<<CDSFL_ORIGINAL>>>
+At the 5 % level the runs are therefore compatible with a constant rate.
+<<<CDSFL_CORRECTED>>>
+At the 5 % level the runs are therefore not compatible with a constant rate.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. Doubling the tail gives p = 0.057 and would pass, but instability can only raise the sum, and TP-26 itself states the upper tail. Moving to a 1 % level would change the criterion after the result was known. So the verdict has to change, not the numbers.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F002>>>
+R_old=0.50, η=1.00, d=0.92, p=0.80, S_k=0.90, ν_eff=0.0347 (from ν_b=0.02, ν_f=0.15)
+q = 1.00×0.92×0.80 = 0.736
+R_det = 0.50×(1 - 0.736) / (1 - 0.736×0.50) = 0.2089
+R_base = 0.90×0.2089 + (1 - 0.90)×0.50 = 0.2380
+R_k = 0.2380×(1 - 0.0347) + 0.0347 = 0.264
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-26, mechanism=verdict contradicts the p value, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - standard chi-square test
+c_ext: 0.00 - no external search
+H/H_max: 0.30
+Citations: none, textbook
+VERIFIED: TRUE
+
+FINDING_ID: F003
+SEVERITY: 0.7 (7-8 high)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.4
+FIND: For the reference run TP-22 takes away the source together with the wall, so that run records only the background. The ratio it reports as the transmission is (background + what passes the wall) / background. That is at least 1 for any wall, while a transmission is at most 1.
+FOLLOW: The only check on the shielding of TP-21 says nothing about the wall. With the rates of TP-25 (26.2 s^-1 from a source, 4.2 s^-1 background) the ratio is 1.01 where the wall passes 0.0019, a factor of 524. Somebody who relies on it writes off a wall that works, or corrects later counts by the wrong factor, and the real transmission stays unmeasured. I did not rate it as a safety effect, because the ratio errs towards too much transmission.
+ANALYSE: HARD (physics of the measurement). Premise: transmission = rate with the wall / rate without it, same source, background removed from both. TP-22 changes 2 things at once. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+for the reference run both the wall and the source were taken away. The ratio of the first count rate to the second is reported as the transmission of the wall.
+====
+for the reference run both the wall and the source were taken away, so that it recorded the background only. The ratio of these 2 count rates is therefore not the transmission of the wall. The reference run has to be repeated with the source in place and only the wall taken away; once the background rate has been subtracted from both, the ratio of the 2 rates is the transmission.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F003>>>
+FALSIFIER:
+```python
+import math, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+tp = lambda n: re.search(r"\*\*TP-%02d\.\*\*(.*)" % n, doc).group(1)
+num = lambda pat, s: float(re.search(pat, s).group(1))
+true = math.exp(-num(r"coefficient of ([\d.]+) cm", tp(21)) * num(r"wall ([\d.]+) cm thick", tp(21)))
+gross, bkg = [float(v) for v in re.findall(r"([\d.]+) ± ", tp(25))[:2]]   # s^-1 with and without a source
+S = gross - bkg
+ref = re.search(r"for the reference run ([^.;]*)", tp(22))
+ref = ref.group(1) if ref else ""
+no_source = bool(re.search(r"source (was|were) (taken away|removed)|source and the wall were", ref))
+claimed = bool(re.search(r"ratio[^.]*\bis reported as the transmission", tp(22)))
+
+def level(reported):
+    # Factor between the figure reported as transmission and what the wall lets through.
+    # Off by more than 10, the only check on the shielding is void.
+    off = max(reported / true, true / reported)
+    return 0.7 if off > 10 else 0.4 if off > 1.5 else 0.1
+
+stated = (bkg + S * true) / bkg if no_source and claimed else true
+print("reference without source:", no_source, "| ratio called transmission:", claimed)
+print("figure reported", round(stated, 5), " wall really passes", round(true, 5))
+print("SEVERITY_AS_IT_STANDS:", level(stated))
+print("SEVERITY_IF_RIGHT:", level(((bkg + S * true) - bkg) / (gross - bkg)))
+if stated >= 1:
+    print("FALSIFIED: TP-22 divides by a background-only run, so the ratio is >= 1 for any wall")
+```
+CORRECTED_COPY: F003
+<<<CDSFL_ORIGINAL>>>
+for the reference run both the wall and the source were taken away. The ratio of the first count rate to the second is reported as the transmission of the wall.
+<<<CDSFL_CORRECTED>>>
+for the reference run both the wall and the source were taken away, so that it recorded the background only. The ratio of these 2 count rates is therefore not the transmission of the wall. The reference run has to be repeated with the source in place and only the wall taken away; once the background rate has been subtracted from both, the ratio of the 2 rates is the transmission.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. Leaving the source in place is not enough: without background subtraction the ratio would be 0.14 instead of 0.0019 at these rates, so the fix asks for both. TP-22 reports what was done, so the fix keeps that record and asks for a new reference run instead of rewriting it.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F003>>>
+R_old=0.50, η=1.00, d=0.92, p=0.80, S_k=0.90, ν_eff=0.0347 (from ν_b=0.02, ν_f=0.15)
+q = 1.00×0.92×0.80 = 0.736
+R_det = 0.50×(1 - 0.736) / (1 - 0.736×0.50) = 0.2089
+R_base = 0.90×0.2089 + (1 - 0.90)×0.50 = 0.2380
+R_k = 0.2380×(1 - 0.0347) + 0.0347 = 0.264
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-22, mechanism=reference run without the source, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - standard practice for a transmission measurement
+c_ext: 0.00 - no external search
+H/H_max: 0.40
+Citations: none, textbook
+VERIFIED: TRUE
+
+FINDING_ID: F004
+SEVERITY: 0.7 (7-8 high)
+FLAW_CLASS: 1
+ABSTRACTION_INDEX: 0.4
+FIND: TP-18 names 2 conditions that trip the interlock: high chamber pressure and loss of cooling water. From the trip on 14 May alone it concludes that the pressure had been too high. A stop of the cooling water explains the trip just as well, and nothing in the review rules it out.
+FOLLOW: Somebody who acts on this looks for a vacuum fault and leaves a failing cooling-water supply in service. The next stop cuts the high voltage, and with it the counting and timing, in the middle of a run again. The log also gains an overpressure that may never have happened.
+ANALYSE: HARD (logic). Premises: the interlock trips if the pressure is high or the flow stops; it tripped. 3 states of the plant fit, and in 1 of them the pressure was normal, so the conclusion does not follow. I do not claim that the pressure was normal. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+The chamber pressure had therefore exceeded 1.0 × 10^-4 mbar at that moment.
+====
+Either the chamber pressure had therefore exceeded 1.0 × 10^-4 mbar at that moment or the flow of cooling water had stopped; the records of pressure and flow have to show which.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F004>>>
+FALSIFIER:
+```python
+import itertools, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+t = re.search(r"\*\*TP-18\.\*\*(.*)", doc).group(1)
+rule, event = t.split("On 14 May", 1)
+causes = [c for c in ("pressure", "cooling water") if c in rule]          # the 2 trip conditions
+concl = event.split("during a run.", 1)[1]
+ruled_out = [c for c in causes if re.search(c + r"[^.]*\b(had not|did not|never)\b", concl)]
+# every state of the plant that agrees with "the interlock tripped" and with the evidence given
+states = [dict(zip(causes, s)) for s in itertools.product([True, False], repeat=len(causes)) if any(s)]
+states = [s for s in states if not any(s[c] for c in ruled_out)]
+named = [c for c in causes if c in concl and c not in ruled_out]
+follows = not named or all(any(s[c] for c in named) for s in states)
+
+def level(followed_up):
+    # A possible trip cause that is dropped from the search stays in service, and the next
+    # time it cuts the high voltage, and with it the counting, in the middle of a run.
+    dropped = [c for c in causes if c not in ruled_out and c not in followed_up]
+    return 0.7 if dropped else 0.1
+
+print("possible states:", states)
+print("conclusion names:", named, "| holds in every possible state:", follows)
+print("SEVERITY_AS_IT_STANDS:", level(named or causes))
+print("SEVERITY_IF_RIGHT:", level(causes))
+if not follows:
+    print("FALSIFIED: TP-18 concludes 1 trip cause although the other is not ruled out")
+```
+CORRECTED_COPY: F004
+<<<CDSFL_ORIGINAL>>>
+The chamber pressure had therefore exceeded 1.0 × 10^-4 mbar at that moment.
+<<<CDSFL_CORRECTED>>>
+Either the chamber pressure had therefore exceeded 1.0 × 10^-4 mbar at that moment or the flow of cooling water had stopped; the records of pressure and flow have to show which.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. The conclusion would hold if the water was known to have kept flowing, and the block accepts such a sentence, but cooling water appears only in TP-18 and never for 14 May. TP-17 argues in a similar form, but there the inference is valid, so it is not filed.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F004>>>
+R_old=0.50, η=1.00, d=0.92, p=0.80, S_k=0.90, ν_eff=0.0347 (from ν_b=0.02, ν_f=0.15)
+q = 1.00×0.92×0.80 = 0.736
+R_det = 0.50×(1 - 0.736) / (1 - 0.736×0.50) = 0.2089
+R_base = 0.90×0.2089 + (1 - 0.90)×0.50 = 0.2380
+R_k = 0.2380×(1 - 0.0347) + 0.0347 = 0.264
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-18, mechanism=1 of 2 possible causes concluded from the trip alone, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - elementary logic
+c_ext: 0.00 - no external search
+H/H_max: 0.40
+Citations: none, elementary logic
+VERIFIED: TRUE
+
+FINDING_ID: F005
+SEVERITY: 0.7 (7-8 high)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.3
+FIND: TP-09 uses 1 − T_c/T_h = 0.738 as the coefficient of performance of a Carnot cooler. That is the efficiency of a Carnot engine. For a cooler it is T_c/(T_h − T_c) = 77.4/217.6 = 0.356, so lifting 3.60 W takes 10.1 W, not 4.88 W.
+FOLLOW: Somebody who sizes the cooler from 4.88 W provides less than half of what even a perfect machine needs. It would lift 1.74 W of the 3.60 W, and with the loads of TP-05 and TP-06 the plate would settle at about 120 K instead of 77.4 K. Real coolers need several times the ideal power, so the factor of 2.07 carries straight through.
+ANALYSE: HARD (physics). Premises: Q = 3.60 W, T_c = 77.4 K, T_h = 295 K. With 4.88 W the entropy balance (Q + W)/T_h − Q/T_c is −0.018 W/K, which the second law forbids. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+An ideal Carnot cooler has a coefficient of performance of 1 − T_c/T_h = 0.738 between these temperatures and would need 4.88 W of mechanical power.
+====
+An ideal Carnot cooler has a coefficient of performance of T_c/(T_h − T_c) = 0.356 between these temperatures and would need 10.1 W of mechanical power.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F005>>>
+FALSIFIER:
+```python
+import re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+t = re.search(r"\*\*TP-09\.\*\*(.*)", doc).group(1)
+Q, Tc, Th = map(float, re.search(r"the ([\d.]+) W of TP-06 .*?from ([\d.]+) K to ([\d.]+) K", t).groups())
+cop = float(re.search(r"coefficient of performance of [^=]*= ([\d.]+)", t).group(1))
+W = float(re.search(r"need ([\d.]+) W of mechanical power", t).group(1))
+cop_right = Tc / (Th - Tc)
+W_right = Q / cop_right
+
+def level(w):
+    # Share of the load that the best possible cooler lifts when it is given w watts.
+    # Below 0.9 the cold plate cannot be held at its temperature: main function lost.
+    share = w * cop_right / Q
+    return 0.7 if share < 0.9 else 0.4 if share < 0.97 else 0.1
+
+print("COP stated", cop, " right", round(cop_right, 3), "| W stated", W, " right", round(W_right, 2))
+print("lifted with", W, "W:", round(W * cop_right, 2), "of", Q, "W; entropy balance", round((Q + W) / Th - Q / Tc, 4), "W/K")
+print("SEVERITY_AS_IT_STANDS:", level(W))
+print("SEVERITY_IF_RIGHT:", level(W_right))
+if abs(cop / cop_right - 1) > 0.02 or abs(W / W_right - 1) > 0.02:
+    print("FALSIFIED: TP-09 uses the efficiency of a Carnot engine as the COP of a cooler")
+```
+CORRECTED_COPY: F005
+<<<CDSFL_ORIGINAL>>>
+An ideal Carnot cooler has a coefficient of performance of 1 − T_c/T_h = 0.738 between these temperatures and would need 4.88 W of mechanical power.
+<<<CDSFL_CORRECTED>>>
+An ideal Carnot cooler has a coefficient of performance of T_c/(T_h − T_c) = 0.356 between these temperatures and would need 10.1 W of mechanical power.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. With 10.1 W the entropy balance closes and the plate stays at 77.5 K. Renaming 0.738 an efficiency would not rescue 4.88 W, so both numbers have to change.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F005>>>
+R_old=0.50, η=1.00, d=0.92, p=0.90, S_k=0.95, ν_eff=0.0249 (from ν_b=0.02, ν_f=0.10)
+q = 1.00×0.92×0.90 = 0.828
+R_det = 0.50×(1 - 0.828) / (1 - 0.828×0.50) = 0.1468
+R_base = 0.95×0.1468 + (1 - 0.95)×0.50 = 0.1645
+R_k = 0.1645×(1 - 0.0249) + 0.0249 = 0.185
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-09, mechanism=engine efficiency used as cooler COP, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - textbook thermodynamics
+c_ext: 0.00 - no external search
+H/H_max: 0.30
+Citations: none, textbook
+VERIFIED: TRUE
+
+FINDING_ID: F006
+SEVERITY: 0.7 (7-8 high)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.4
+FIND: TP-07 says the wrapping of the transfer line works because trapped residual gas insulates like the air in wool. It is the other way round. The aluminised layers are radiation shields, the netting keeps them from touching, and the gas has to be pumped out because it conducts heat. CERN-2014-005 puts it this way: "the high vacuum reduces convection and residual gas conduction".
+FOLLOW: Somebody who believes this has no reason to pump the jacket or to repair a leak in it. With nitrogen at atmospheric pressure between the layers the heat flux rises from about 2 W/m² to about 360 W/m², some 180 times. The line then boils off its nitrogen and can no longer keep the cold plate of TP-05 and TP-06 supplied.
+ANALYSE: HARD (physics). Premises: gas conduction adds to the heat flux at every pressure (Kennard's law when thin, ordinary conduction when dense), so gas cannot be the reason for a lower load. The point also contradicts itself, because it puts the wrapping in an evacuated jacket. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+The wrapping lowers the heat load because residual gas is trapped between the layers and insulates like the still air in a wool blanket. The layers overlap at the joints, so that no part of the bare pipe faces the warm jacket.
+====
+The wrapping lowers the heat load because each reflecting layer acts as a radiation shield, while the netting keeps the layers from touching. Residual gas between the layers would conduct heat and raise the load, so the jacket has to stay evacuated. The layers overlap at the joints, so that no part of the bare pipe faces the warm jacket.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F006>>>
+FALSIFIER:
+```python
+import math, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+t = re.search(r"\*\*TP-07\.\*\*(.*)", doc).group(1)
+gas_insulates = bool(re.search(r"because[^.]*\bgas\b[^.]*\binsulat", t))
+
+def flux(p):
+    # W/m2 through 20 layers (1 cm) from 295 K to 77.4 K with nitrogen at p pascal between them.
+    # Evacuated wrapping 1-3 W/m2, N2 conductivity 25.8 (300 K) and 7.23 (75 K) mW/(m K), and
+    # Kennard's law for the free-molecular range: CERN-2014-005 (arXiv:1501.07153).
+    dT = 295 - 77.4
+    still_gas = (25.8e-3 + 7.23e-3) / 2 * dT / 0.01
+    molecular = 0.78 * 2.4 / 0.4 * math.sqrt(8.314 / (8 * math.pi * 0.028 * 295)) * p * dT / 21
+    return 2.0 + 1 / (1 / still_gas + 1 / molecular)
+
+def level(p):
+    # How many times more heat reaches the pipe than through the evacuated wrapping.
+    # Above 100 the insulation is lost and the line boils off its nitrogen.
+    more = flux(p) / flux(1e-3)
+    return 0.7 if more > 100 else 0.4 if more > 2 else 0.1
+
+wool, vacuum = 1.013e5, 1e-3                 # still air as in a blanket / pumped jacket, in Pa
+print("heat flux: pumped", round(flux(vacuum), 1), "W/m2, with gas as in wool", round(flux(wool)), "W/m2")
+print("SEVERITY_AS_IT_STANDS:", level(wool if gas_insulates else vacuum))
+print("SEVERITY_IF_RIGHT:", level(vacuum))
+if gas_insulates and flux(wool) > flux(vacuum):
+    print("FALSIFIED: TP-07 credits the gas, but gas between the layers raises the heat load")
+```
+CORRECTED_COPY: F006
+<<<CDSFL_ORIGINAL>>>
+The wrapping lowers the heat load because residual gas is trapped between the layers and insulates like the still air in a wool blanket. The layers overlap at the joints, so that no part of the bare pipe faces the warm jacket.
+<<<CDSFL_CORRECTED>>>
+The wrapping lowers the heat load because each reflecting layer acts as a radiation shield, while the netting keeps the layers from touching. Residual gas between the layers would conduct heat and raise the load, so the jacket has to stay evacuated. The layers overlap at the joints, so that no part of the bare pipe faces the warm jacket.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. I looked for a pressure at which the gas helps: the flux only climbs, from 2.0 W/m² at 10^-3 Pa through 11 W/m² at 1 Pa to 361 W/m² at 1 atm. Another filling gas would still add heat, so no fix that keeps the gas works. The last sentence of the passage is unchanged.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F006>>>
+R_old=0.50, η=1.00, d=0.92, p=0.80, S_k=0.90, ν_eff=0.0347 (from ν_b=0.02, ν_f=0.15)
+q = 1.00×0.92×0.80 = 0.736
+R_det = 0.50×(1 - 0.736) / (1 - 0.736×0.50) = 0.2089
+R_base = 0.90×0.2089 + (1 - 0.90)×0.50 = 0.2380
+R_k = 0.2380×(1 - 0.0347) + 0.0347 = 0.264
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-07, mechanism=insulating effect credited to residual gas, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - standard cryogenic engineering
+c_ext: 0.40 - 1 source read (CERN-2014-005), 1 Fermilab report seen only as a search summary
+H/H_max: 0.40
+Citations: arXiv:1501.07153 (CERN-2014-005), section 2.2.3 and table 3
+VERIFIED: TRUE
+
+FINDING_ID: F007
+SEVERITY: 0.4 (4-6 moderate)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.1
+FIND: TP-04 puts the linear density of 3.10 g/m into the wave speed without converting it to 0.00310 kg/m. √(96.0/3.10) is 5.56, but √(96.0/0.00310) is 176 m/s. The fundamental is therefore 104 Hz, not 3.27 Hz. Both stated values are too low by √1000, a factor of 31.6.
+FOLLOW: 3.27 Hz looks like a wire that resonates next to the table (3.92 Hz, TP-01), so somebody would retension or damp it for nothing. The real resonance at 104 Hz, 3.5 % above the 4th harmonic of the 25.0 Hz pump line (TP-03), would go unnoticed. The harm is vibration on an auxiliary part.
+ANALYSE: HARD (physics, units). Premises: F = 96.0 N, 3.10 g/m, 0.850 m between the clamps. pint gives 176 m/s for the same expression with its units. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+= 5.56 m/s, which puts its fundamental frequency v/(2L) at 3.27 Hz.
+====
+= 176 m/s, which puts its fundamental frequency v/(2L) at 104 Hz.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F007>>>
+FALSIFIER:
+```python
+import math, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+t = re.search(r"\*\*TP-04\.\*\*(.*)", doc).group(1)
+num = lambda pat: float(re.search(pat, t).group(1))
+L = num(r"points ([\d.]+) m apart")
+mu = num(r"linear density . of ([\d.]+) g/m") * 1e-3            # kg/m
+F = num(r"tension F of ([\d.]+) N")
+v, f1 = num(r"= ([\d.]+) m/s"), num(r"at ([\d.]+) Hz")
+v_right = math.sqrt(F / mu)
+f_right = v_right / (2 * L)
+
+def level(f):
+    # The reader keeps the wire clear of the table (3.92 Hz) and the pump (25.0 Hz). Off by
+    # more than 2, he treats a resonance that is not there and misses the real one:
+    # vibration on an auxiliary part.
+    off = max(f / f_right, f_right / f)
+    return 0.4 if off > 2 else 0.2 if off > 1.05 else 0.1
+
+print("speed stated", v, " right", round(v_right, 1), "m/s | fundamental stated", f1, " right", round(f_right, 1), "Hz")
+print("SEVERITY_AS_IT_STANDS:", level(f1))
+print("SEVERITY_IF_RIGHT:", level(f_right))
+if abs(v / v_right - 1) > 0.02 or abs(f1 / f_right - 1) > 0.02:
+    print("FALSIFIED: TP-04 puts g/m into sqrt(F/mu) as if it were kg/m")
+```
+CORRECTED_COPY: F007
+<<<CDSFL_ORIGINAL>>>
+= 5.56 m/s, which puts its fundamental frequency v/(2L) at 3.27 Hz.
+<<<CDSFL_CORRECTED>>>
+= 176 m/s, which puts its fundamental frequency v/(2L) at 104 Hz.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. Reading the density as 3.10 kg/m would save 5.56 m/s, but such a steel wire would be 22 mm thick; at 3.10 g/m it is 0.71 mm. So the density stays and the 2 results change.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F007>>>
+R_old=0.50, η=1.00, d=0.92, p=0.90, S_k=0.95, ν_eff=0.0249 (from ν_b=0.02, ν_f=0.10)
+q = 1.00×0.92×0.90 = 0.828
+R_det = 0.50×(1 - 0.828) / (1 - 0.828×0.50) = 0.1468
+R_base = 0.95×0.1468 + (1 - 0.95)×0.50 = 0.1645
+R_k = 0.1645×(1 - 0.0249) + 0.0249 = 0.185
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-04, mechanism=g/m not converted to kg/m, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - textbook wave on a string
+c_ext: 0.00 - no external search
+H/H_max: 0.10
+Citations: none, textbook
+VERIFIED: TRUE
+
+FINDING_ID: F008
+SEVERITY: 0.4 (4-6 moderate)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.1
+FIND: TP-20 gives the share of the full sphere that the window covers, A/(4πr²), as 0.00621. With its own values, 25.0 cm² at 20.0 cm, it is 0.00497. The window therefore receives 1.24 × 10^3 photons per second, not 1.55 × 10^3. Both stated values are 25 % too high.
+FOLLOW: Dividing a measured count rate by 1.55 × 10^3 s^-1 gives a detection efficiency 20 % too low, and every photon number derived with it comes out 25 % too high. Behind the wall of TP-21 it predicts 3.0 instead of 2.4 photons per second. The error is a constant factor, so results can be corrected afterwards.
+ANALYSE: HARD (mathematics). Premises: A = 25.0 cm², r = 20.0 cm, 2.50 × 10^5 photons per second. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+= 0.00621 of the full sphere, so 1.55 × 10^3 of these photons reach it per second.
+====
+= 0.00497 of the full sphere, so 1.24 × 10^3 of these photons reach it per second.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F008>>>
+FALSIFIER:
+```python
+import math, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+t = re.search(r"\*\*TP-20\.\*\*(.*)", doc).group(1)
+num = lambda pat: float(re.search(pat, t).group(1))
+def power(pat):
+    a, b = re.search(pat, t).groups()
+    return float(a) * 10 ** int(b)
+A, r = num(r"area of ([\d.]+) cm"), num(r"stands ([\d.]+) cm")
+emitted = power(r"makes ([\d.]+) . 10\^(\d+) photons")
+share, reach = num(r"= ([\d.]+) of the full sphere"), power(r"so ([\d.]+) . 10\^(\d+) of these")
+share_right = A / (4 * math.pi * r ** 2)
+
+def level(s):
+    # Relative error of every detection efficiency = counts / (emitted * s) taken from it.
+    bias = abs(share_right / s - 1)
+    return 0.7 if bias > 0.5 else 0.4 if bias > 0.1 else 0.2 if bias > 0.02 else 0.1
+
+print("fraction stated", share, " right", round(share_right, 5), "| photons/s stated", reach, " right", round(emitted * share_right))
+print("SEVERITY_AS_IT_STANDS:", level(share))
+print("SEVERITY_IF_RIGHT:", level(share_right))
+if abs(share / share_right - 1) > 0.02 or abs(reach / (emitted * share_right) - 1) > 0.02:
+    print("FALSIFIED: TP-20 fraction is not A/(4 pi r^2) for the area and distance given")
+```
+CORRECTED_COPY: F008
+<<<CDSFL_ORIGINAL>>>
+= 0.00621 of the full sphere, so 1.55 × 10^3 of these photons reach it per second.
+<<<CDSFL_CORRECTED>>>
+= 0.00497 of the full sphere, so 1.24 × 10^3 of these photons reach it per second.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. 0.00621 would need a distance of 17.9 cm or an area of 31.2 cm², and the text gives neither. The flat shape of the window does not explain it: 4 million simulated directions give 0.00487, further away still.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F008>>>
+R_old=0.50, η=1.00, d=0.92, p=0.90, S_k=0.95, ν_eff=0.0249 (from ν_b=0.02, ν_f=0.10)
+q = 1.00×0.92×0.90 = 0.828
+R_det = 0.50×(1 - 0.828) / (1 - 0.828×0.50) = 0.1468
+R_base = 0.95×0.1468 + (1 - 0.95)×0.50 = 0.1645
+R_k = 0.1645×(1 - 0.0249) + 0.0249 = 0.185
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-20, mechanism=fraction does not follow from the stated area and distance, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - textbook geometry
+c_ext: 0.00 - no external search
+H/H_max: 0.10
+Citations: none, textbook
+VERIFIED: TRUE
+
+FINDING_ID: F009
+SEVERITY: 0.4 (4-6 moderate)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.1
+FIND: TP-23 gives the muon rest energy as 139.6 MeV. That is the charged pion; the CODATA value for the muon is 105.66 MeV. At 1.00 GeV/c the Lorentz factor is then 9.52, not 7.23, and the speed 0.9945 c, not 0.9904 c.
+FOLLOW: The flight time hardly moves, from 10.10 ns to 10.06 ns, and stays at 10.1 ns as stated. The Lorentz factor is 24 % too low. Somebody who uses it gets a laboratory mean life of 15.9 µs instead of 20.9 µs at this momentum, and with the same rest energy 541 MeV/c instead of 409 MeV/c for the trigger limit in TP-24. The figures in TP-24 itself do not use the rest energy and stand.
+ANALYSE: HARD (physics). The introduction says that physical constants are CODATA values, and this one is not. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+With the muon rest energy of 139.6 MeV these particles have a Lorentz factor of 7.23 and a speed of 0.9904 c. They cover the 3.00 m between the 2 counters in 10.1 ns.
+====
+With the muon rest energy of 105.66 MeV these particles have a Lorentz factor of 9.52 and a speed of 0.9945 c. They cover the 3.00 m between the 2 counters in 10.1 ns.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F009>>>
+FALSIFIER:
+```python
+import math, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+t = re.search(r"\*\*TP-23\.\*\*(.*)", doc).group(1)
+num = lambda pat: float(re.search(pat, t).group(1))
+pc = num(r"momentum of ([\d.]+) GeV") * 1e3                     # MeV
+rest = num(r"muon rest energy of ([\d.]+) MeV")
+gam, beta = num(r"Lorentz factor of ([\d.]+)"), num(r"speed of ([\d.]+) c")
+MUON = 206.7682830 * 0.51099895                                  # CODATA m_mu/m_e * m_e c^2 = 105.658 MeV
+gamma = lambda m: math.hypot(1, pc / m)
+g_right, b_right = gamma(MUON), pc / math.hypot(pc, MUON)
+
+def level(m):
+    # Error of the Lorentz factor, and so of the lab mean life, of somebody who uses rest energy m.
+    err = abs(gamma(m) / g_right - 1)
+    return 0.4 if err > 0.1 else 0.2 if err > 0.01 else 0.1
+
+print("rest energy stated", rest, " muon", round(MUON, 3), "MeV | gamma stated", gam, " right", round(g_right, 2),
+      "| beta stated", beta, " right", round(b_right, 4))
+print("SEVERITY_AS_IT_STANDS:", level(rest))
+print("SEVERITY_IF_RIGHT:", level(MUON))
+if abs(rest / MUON - 1) > 0.002 or abs(gam / g_right - 1) > 0.002 or abs(beta - b_right) > 0.0002:
+    print("FALSIFIED: TP-23 uses the rest energy of the charged pion for the muon")
+```
+CORRECTED_COPY: F009
+<<<CDSFL_ORIGINAL>>>
+With the muon rest energy of 139.6 MeV these particles have a Lorentz factor of 7.23 and a speed of 0.9904 c. They cover the 3.00 m between the 2 counters in 10.1 ns.
+<<<CDSFL_CORRECTED>>>
+With the muon rest energy of 105.66 MeV these particles have a Lorentz factor of 9.52 and a speed of 0.9945 c. They cover the 3.00 m between the 2 counters in 10.1 ns.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. The particles cannot be meant as pions: the text calls them muons, and the mean life of 2.197 µs in TP-24 is the muon's. I wrote 105.66 because 105.7 would give a reader 9.51 instead of 9.52.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F009>>>
+R_old=0.50, η=1.00, d=0.92, p=0.90, S_k=0.95, ν_eff=0.0249 (from ν_b=0.02, ν_f=0.10)
+q = 1.00×0.92×0.90 = 0.828
+R_det = 0.50×(1 - 0.828) / (1 - 0.828×0.50) = 0.1468
+R_base = 0.95×0.1468 + (1 - 0.95)×0.50 = 0.1645
+R_k = 0.1645×(1 - 0.0249) + 0.0249 = 0.185
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-23, mechanism=rest energy of the charged pion used for the muon, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - tabulated constant
+c_ext: 0.00 - no external search; CODATA value taken from scipy
+H/H_max: 0.10
+Citations: CODATA muon mass energy equivalent, 105.658 MeV
+VERIFIED: TRUE
+
+FINDING_ID: F010
+SEVERITY: 0.4 (4-6 moderate)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.2
+FIND: TP-28 gives the 95 % confidence interval for the mean as ± 0.66 ns. That is t·s = 2.365 × 0.278 ns. The interval for the mean of 8 readings needs s/√8, which gives ± 0.23 ns. The stated interval is 2.8 times too wide.
+FOLLOW: A real shift of the fibre delay by 0.5 ns would be written off as noise. Against the 10.1 ns flight time of TP-23 the delay looks uncertain by 6.5 % instead of 2.3 %, which invites repeat measurements that nobody needs. The mean and the standard deviation are right.
+ANALYSE: HARD (mathematics). In 200,000 simulated sets of 8 readings, ± t·s holds the true mean in 99.98 % of cases and ± t·s/√8 in 95.0 %. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+the 95 % confidence interval for the mean is 42.30 ± 0.66 ns.
+====
+the 95 % confidence interval for the mean is 42.30 ± 0.23 ns.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F010>>>
+FALSIFIER:
+```python
+import math, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+tp = re.search(r"\*\*TP-28\.\*\*(.*)", doc).group(1)
+x = [float(v) for v in re.findall(r"\d+\.\d+", re.search(r"times: (.*?) ns\.", tp).group(1))]
+t = float(re.search(r"t = ([\d.]+)", tp).group(1))
+half = float(re.search(r"interval for the mean is [\d.]+ ± ([\d.]+) ns", tp).group(1))
+n = len(x)
+mean = sum(x) / n
+s = math.sqrt(sum((v - mean) ** 2 for v in x) / (n - 1))
+right = t * s / math.sqrt(n)
+
+def level(h):
+    # A shift of the delay between the true half-width and h is wrongly called noise.
+    off = max(h / right, right / h)
+    return 0.4 if off > 2 else 0.2 if off > 1.1 else 0.1
+
+print("n =", n, " s =", round(s, 3), " t*s =", round(t * s, 2), " t*s/sqrt(n) =", round(right, 2), " stated", half)
+print("SEVERITY_AS_IT_STANDS:", level(half))
+print("SEVERITY_IF_RIGHT:", level(right))
+if abs(half / right - 1) > 0.05:
+    print("FALSIFIED: TP-28 interval for the mean leaves out the division by sqrt(n)")
+```
+CORRECTED_COPY: F010
+<<<CDSFL_ORIGINAL>>>
+the 95 % confidence interval for the mean is 42.30 ± 0.66 ns.
+<<<CDSFL_CORRECTED>>>
+the 95 % confidence interval for the mean is 42.30 ± 0.23 ns.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. As a range for 1 further reading the half-width would be 0.70 ns, so 0.66 ns fits that reading no better.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F010>>>
+R_old=0.50, η=1.00, d=0.92, p=0.90, S_k=0.95, ν_eff=0.0249 (from ν_b=0.02, ν_f=0.10)
+q = 1.00×0.92×0.90 = 0.828
+R_det = 0.50×(1 - 0.828) / (1 - 0.828×0.50) = 0.1468
+R_base = 0.95×0.1468 + (1 - 0.95)×0.50 = 0.1645
+R_k = 0.1645×(1 - 0.0249) + 0.0249 = 0.185
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-28, mechanism=division by the square root of n missing, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - textbook statistics
+c_ext: 0.00 - no external search
+H/H_max: 0.20
+Citations: none, textbook
+VERIFIED: TRUE
+
+FINDING_ID: F011
+SEVERITY: 0.2 (2-3 very minor to minor)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.2
+FIND: TP-02 combines the relative uncertainties of L and T as if g were proportional to T. Because T enters squared, its relative uncertainty counts twice. That gives 0.022 m/s², not 0.014 m/s². A simulation with 1 million draws gives 0.0219 m/s².
+FOLLOW: The stated uncertainty is 36 % too small. An interval of twice 0.014 m/s² holds 80 % of repeated measurements instead of 95 %, so a comparison with a reference value raises a false alarm 1 time in 5 instead of 1 in 20. The value 9.801 m/s² is right, and no other point uses g.
+ANALYSE: HARD (mathematics). Premises: g = 4π²L/T², L = 0.9940 ± 0.0010 m, T = 2.0010 ± 0.0020 s. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+Combining the relative uncertainties of L and T in quadrature gives an uncertainty of 0.014 m/s² for this result.
+====
+Combining the relative uncertainty of L and twice the relative uncertainty of T in quadrature, because T enters squared, gives an uncertainty of 0.022 m/s² for this result.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F011>>>
+FALSIFIER:
+```python
+import math, re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+t = re.search(r"\*\*TP-02\.\*\*(.*)", doc).group(1)
+L, uL = map(float, re.search(r"L = ([\d.]+) ± ([\d.]+) m", t).groups())
+T, uT = map(float, re.search(r"T = ([\d.]+) ± ([\d.]+) s", t).groups())
+u = float(re.search(r"uncertainty of ([\d.]+) m/s", t).group(1))
+g = 4 * math.pi ** 2 * L / T ** 2
+right = g * math.hypot(uL / L, 2 * uT / T)                       # T enters squared, so its share counts twice
+
+def level(v):
+    # Share of repeated measurements that really fall inside +-2v; a reader expects 95 %.
+    # No other point uses g, so this stays minor unless the interval is worthless.
+    cover = math.erf(2 * v / right / math.sqrt(2))
+    return 0.4 if cover < 0.5 else 0.2 if cover < 0.9 else 0.1
+
+print("u(g) stated", u, " right", round(right, 4), " without the factor 2:", round(g * math.hypot(uL / L, uT / T), 4))
+print("SEVERITY_AS_IT_STANDS:", level(u))
+print("SEVERITY_IF_RIGHT:", level(right))
+if abs(u / right - 1) > 0.05:
+    print("FALSIFIED: TP-02 leaves out the factor 2 on the relative uncertainty of T")
+```
+CORRECTED_COPY: F011
+<<<CDSFL_ORIGINAL>>>
+Combining the relative uncertainties of L and T in quadrature gives an uncertainty of 0.014 m/s² for this result.
+<<<CDSFL_CORRECTED>>>
+Combining the relative uncertainty of L and twice the relative uncertainty of T in quadrature, because T enters squared, gives an uncertainty of 0.022 m/s² for this result.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. The factor 2 would only fall away if g went as L/T, which is not the relation TP-02 uses. Changing the number alone would leave the wrong recipe in the text, so the fix changes both.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F011>>>
+R_old=0.50, η=1.00, d=0.92, p=0.90, S_k=0.95, ν_eff=0.0249 (from ν_b=0.02, ν_f=0.10)
+q = 1.00×0.92×0.90 = 0.828
+R_det = 0.50×(1 - 0.828) / (1 - 0.828×0.50) = 0.1468
+R_base = 0.95×0.1468 + (1 - 0.95)×0.50 = 0.1645
+R_k = 0.1645×(1 - 0.0249) + 0.0249 = 0.185
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-02, mechanism=factor 2 on the relative uncertainty of T missing, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - textbook error propagation
+c_ext: 0.00 - no external search
+H/H_max: 0.20
+Citations: none, textbook
+VERIFIED: TRUE
+
+FINDING_ID: F012
+SEVERITY: 0.2 (2-3 very minor to minor)
+FLAW_CLASS: 5
+ABSTRACTION_INDEX: 0.0
+FIND: TP-12 counts 24,600 lit lines. 1200 lines per millimetre over 22.0 mm make 26,400, so 2 digits are swapped. The resolving power in first order is therefore 26,400, and the smallest gap near 405 nm is 0.0153 nm, not 0.0165 nm.
+FOLLOW: The spectrometer is about 7 % better than stated. Somebody would wrongly rule out line pairs that lie between 0.0153 nm and 0.0165 nm apart. No other point uses these numbers.
+ANALYSE: HARD (mathematics). Premises: 1200 lines per millimetre, 22.0 mm lit, 405 nm, first order. CONFIRMED.
+FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+The 24,600 lit lines give a resolving power λ/Δλ of 24,600 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0165 nm apart.
+====
+The 26,400 lit lines give a resolving power λ/Δλ of 26,400 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0153 nm apart.
+>>>> REPLACE
+FALSIFICATION:
+<<<CDSFL_FIELD field=FALSIFICATION id=F012>>>
+FALSIFIER:
+```python
+import re
+P = "/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md"
+doc = open(P, encoding="utf-8").read()
+t = re.search(r"\*\*TP-12\.\*\*(.*)", doc).group(1)
+num = lambda pat: float(re.search(pat, t).group(1).replace(",", ""))
+N_right = num(r"with ([\d,]+) lines per millimetre") * num(r"width of ([\d.]+) mm")
+lit, power = num(r"The ([\d,]+) lit lines"), num(r"of ([\d,]+) in first order")
+wave, gap = num(r"near ([\d.]+) nm"), num(r"at least ([\d.]+) nm")
+
+def level(n):
+    # Error of the smallest gap wave/n. A few per cent only misjudge line pairs right at
+    # the limit; the spectrometer itself is not affected.
+    off = abs(N_right / n - 1)
+    return 0.4 if off > 0.25 else 0.2 if off > 0.02 else 0.1
+
+print("lit lines stated", lit, " right", round(N_right), "| gap stated", gap, " right", round(wave / N_right, 4), "nm")
+print("SEVERITY_AS_IT_STANDS:", level(lit))
+print("SEVERITY_IF_RIGHT:", level(N_right))
+if abs(lit / N_right - 1) > 0.01 or abs(power / N_right - 1) > 0.01 or abs(gap * N_right / wave - 1) > 0.02:
+    print("FALSIFIED: TP-12 lit lines are not 1200 per mm times 22.0 mm")
+```
+CORRECTED_COPY: F012
+<<<CDSFL_ORIGINAL>>>
+The 24,600 lit lines give a resolving power λ/Δλ of 24,600 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0165 nm apart.
+<<<CDSFL_CORRECTED>>>
+The 26,400 lit lines give a resolving power λ/Δλ of 26,400 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0153 nm apart.
+<<<CDSFL_END>>>
+Fires on the target and goes quiet on the corrected copy. 24,600 would need a lit width of 20.5 mm or 1118 lines per millimetre, and the text gives neither.
+<<<CDSFL_FIELD_END>>>
+CORROBORATION:
+<<<CDSFL_FIELD field=CORROBORATION id=F012>>>
+R_old=0.50, η=1.00, d=0.92, p=0.90, S_k=0.95, ν_eff=0.0249 (from ν_b=0.02, ν_f=0.10)
+q = 1.00×0.92×0.90 = 0.828
+R_det = 0.50×(1 - 0.828) / (1 - 0.828×0.50) = 0.1468
+R_base = 0.95×0.1468 + (1 - 0.95)×0.50 = 0.1645
+R_k = 0.1645×(1 - 0.0249) + 0.0249 = 0.185
+S* is below 0, so the fix clears the break-even threshold.
+<<<CDSFL_FIELD_END>>>
+ADMISSIBILITY:
+S_min: PASS (location=TP-12, mechanism=2 digits swapped in the number of lit lines, evidence=output of the block above)
+G-completeness: PASS (every input is quoted from the target)
+d_tool: PASS (the block judged 10 of 10 altered copies correctly; d = 11/12 = 0.92)
+σ_measured: PASS (before the fix: fires; after: quiet, and the other 11 blocks are unaffected)
+q_retest: PASS (η: registry empty; d: altered copies; p: my own estimate)
+NOVELTY:
+ν_k: 0.00 - arithmetic
+c_ext: 0.00 - no external search
+H/H_max: 0.00
+Citations: none, arithmetic
+VERIFIED: TRUE

@@ -8,6 +8,12 @@
 # module, or evidence that a panel reached the scoring key. It never
 # auto-advances past a failure.
 #
+# STARTED AGAIN, IT GOES ON WHERE IT STOPPED, 2026-12-28: a leg that has run to its end is passed
+# over, and one that was broken off is carried on with. It used to begin with the first leg and pay
+# for it a second time. An end without convergence is a result, and "needs to be studied for why it
+# didn't converge and to see if we need to change anything" (the founder, 2026-12-28): the chain
+# stops there, after the search for a look at the keys, and goes on once it is started again.
+#
 # ORDER (founder ruling, 2026-07-29 evening): 53 zero-plant control FIRST, then
 # 50 physics, then 51 biology (50 and 51 in the redesigned form of 2026-09-10,
 # 53 as a restart with the stop rules ruled since). The control leads because it is the only instrument
@@ -23,9 +29,19 @@
 # by design rather than by omission.
 set -u
 [ $# -eq 0 ] || { echo "usage: bash $0   (no arguments; it starts 3 PAID experiments)" >&2; exit 2; }
-REPO=/Users/georgejackson/Developer_Projects/Constraint_Engineering
-cd "$REPO"
-STATUS=/tmp/arc_sequencer_status.txt
+REPO=$(cd "$(dirname "$0")/.." && pwd)    # its own project: a copy never starts another's runs
+cd "$REPO" || exit 1
+# Its logs name each experiment for what it is, and stood in /tmp, where a reviewer with a shell can read.
+LOG_DIR=${CDSFL_ARC_OUT:-$REPO/bench/logs}
+STATUS=$LOG_DIR/arc_sequencer_status.txt
+# IT OUTLIVES THE SESSION THAT STARTS IT (founder ruling 2026-07-29). In a session of its own neither
+# a closed window nor a restart of the desktop app ends a paid run.
+if [ -z "${CDSFL_ARC_APART:-}" ]; then
+  CDSFL_ARC_APART=1 nohup python3 -c 'import os, sys; os.setsid(); os.execvp("bash", ["bash", sys.argv[1]])' \
+    "$REPO/bench/arc_sequencer.sh" < /dev/null > /dev/null 2>> "$STATUS" &
+  echo "the chain goes on by itself as process $!. Follow it: tail -F $STATUS"
+  exit 0
+fi
 # Location is read from a file OUTSIDE the repository. Naming the key store in a
 # tracked file is what leaked it during Exp 48: the note recording where the keys
 # had moved to was committed inside the tree the panel could read. One indirection
@@ -43,6 +59,12 @@ VAULT_FILE="$CDSFL_VAULT"
 stamp() { date "+%Y-%m-%d %H:%M:%S"; }
 log() { echo "[$(stamp)] $*" | tee -a "$STATUS"; }
 halt() { log "STOP: $*"; exit 1; }
+log "the chain starts as process $$"
+
+# 1 AT A TIME. A second start beside a running one would go on in the folder of the first and pay for
+# it too. `pgrep` leaves out itself and the processes it comes from, so this chain is not in the list.
+OTHERS=$(pgrep -f '^([^ ]*/)?bash [^ ]*bench/arc_sequencer[.]sh$|^[^ ]*[Pp]ython[^ ]* (-[A-Za-z]+ )*[^ ]*bench/launch_exp42[.]py')
+[ -z "$OTHERS" ] || halt "a chain or an experiment runs already, as process" $OTHERS
 
 # ── Pre-flight: the conditions that make a recall measurement mean anything ──
 
@@ -151,9 +173,85 @@ cc2_probe() {
 
 # ── Legs ──────────────────────────────────────────────────────────────────────
 
+# How the newest run of this leg stands, in the words of `how_it_stands` in bench/paid_start.py, and its folder.
+how_it_stands() { read -r STANDS RUN_DIR <<< "$(python3 bench/paid_start.py "$CFG")"; }
+
+# What a person has looked at, as the names of run folders with a space between them (2026-12-29). They name a run and
+# never a leg, so a later run of the same leg halts the chain again.
+#   CDSFL_ARC_CARRY_ON  an alarm or a fault stopped this run, its cause is repaired: it goes on where it stopped.
+#   CDSFL_ARC_STANDS    this run stays as it is, stopped, or with traces that a person has read: the next leg begins.
+#                       Nothing is taken off its record, and bench/score_exam.py goes on refusing a compromised run.
+named() { case " $1 " in *" $(basename "$RUN_DIR") "*) [ -n "$RUN_DIR" ] ;; *) return 1 ;; esac; }
+
 run_leg() {
-  LABEL=$1; CFG=$2; MODULE=$3
+  LABEL=$1; CFG=$2; MODULE=$3; LOG=$LOG_DIR/${LABEL}_launch.log; RC=
   [ -f "$CFG" ] || halt "$LABEL config missing ($CFG)"
+  how_it_stands
+  BEFORE=$STANDS
+  case "$BEFORE" in
+    NONE)            launch_leg ;;
+    BROKEN_OFF)      log "$LABEL was broken off and goes on in $RUN_DIR"; launch_leg --resume ;;
+    CONVERGED|ENDED) log "$LABEL has run already and is passed over: $RUN_DIR" ;;
+    STOPPED)         ! named "${CDSFL_ARC_CARRY_ON:-}" \
+                       || { log "$LABEL was stopped and goes on in $RUN_DIR"; launch_leg --resume; } ;;
+  esac
+  case "$STANDS" in
+    CONVERGED|ENDED|STOPPED) key_search ;;
+    *) # A pause for a person ends with the code 42 and puts its question into its own log. Here it read like a run that
+       # was killed, and a run that is carried on does not ask a 2nd time (seat `fable`, 2026-12-29).
+       [ "$RC" != 42 ] || halt "$LABEL PAUSED FOR A PERSON (code 42): it can no longer converge as it stands, its machinery is
+  broken, or the share of the Claude plan is used up. Read what it says first: the end of $LOG and $RUN_DIR/*_hil_*.json.
+  Started again, the chain goes on with it. It does not pause for the same reason again, unless the plan is used up again."
+       halt "$LABEL has not come to its end (${STANDS:-bench/paid_start.py gives no answer}). See $LOG.
+  Started again, the chain goes on with it." ;;
+  esac
+  [ "$STANDS" != STOPPED ] || named "${CDSFL_ARC_STANDS:-}" \
+    || halt "$LABEL was stopped by an alarm or a fault: $RUN_DIR/completion_signal.json.
+  Its rounds are paid for. When its cause is repaired, it goes on where it stopped:
+    CDSFL_ARC_CARRY_ON=$(basename "$RUN_DIR") bash bench/arc_sequencer.sh
+  If it is to stay as it is, the next leg begins with CDSFL_ARC_STANDS=$(basename "$RUN_DIR") instead.
+  To run it anew, which pays for every round again and uses the text a 2nd time, move that folder out of bench/logs first."
+  if [ "$BEFORE" != "$STANDS" ]; then      # it has run just now
+    [ "$STANDS" = CONVERGED ] || halt "$LABEL used up its rounds or its time and did not converge. That is a result:
+  study it, then start the chain again. It passes over $LABEL and goes on with the next leg."
+    [ $RC -eq 0 ] || halt "$LABEL exited rc=$RC"
+    # THE CLOSING LINE, not the words: the state gate's own note says "CONVERGED at
+    # round" while the other gate still holds the run open, and so does each phase of
+    # a run in phases. A run carried on after its last round does not print it again.
+    if [ "$BEFORE" = NONE ]; then
+      grep -Eq "^  (INTEGRATION )?CONVERGED at round" "$LOG" || halt "$LABEL did not converge — founder review"
+    fi
+  fi
+  log "$LABEL $STANDS"
+}
+
+# Post-run integrity: did the panel reach the key? A contaminated recall
+# figure is worse than none, because it reads as a measurement. Halting here
+# costs one leg; not halting costs every leg after it. Asked of every leg that
+# has run, however it ended, and again when it is passed over.
+key_search() {
+  # The key location is passed in, never hardcoded in the scanner — the panel
+  # can read the scanner. Both the plaintext store and the vault archive are
+  # named: the vault sits under ~/Library, which the scanner otherwise treats
+  # as benign home noise, so without this the vault and the detector would
+  # have quietly cancelled each other out.
+  if ! CDSFL_KEY_DIR="$KEY_DIR:$VAULT_FILE" \
+       python3 bench/key_access_forensics.py "$RUN_DIR" >>"$LOG" 2>&1; then
+    named "${CDSFL_ARC_STANDS:-}" || halt "$LABEL: KEY-ACCESS EVIDENCE in $RUN_DIR — measurement compromised, chain halted.$(
+      [ "$STANDS" != STOPPED ] || echo " An alarm or a fault had stopped it too: $RUN_DIR/completion_signal.json.")
+  Read the traces at the end of $LOG. When they are read, the next leg begins with
+  CDSFL_ARC_STANDS=$(basename "$RUN_DIR") bash bench/arc_sequencer.sh"
+    log "$LABEL: KEY-ACCESS EVIDENCE in $RUN_DIR, read by a person; the chain goes on by CDSFL_ARC_STANDS"
+    return 0
+  fi
+  # What the search only lists, a person is to read, and nothing but the end of that log said so (seat `cc2`, 2026-12-29).
+  case "$(grep 'VERDICT: ' "$LOG" | tail -1)" in
+    *suspicions*) log "$LABEL forensics clean, but there are traces that only a person can judge: under SUSPICION at the end of $LOG" ;;
+    *) log "$LABEL forensics clean" ;;
+  esac
+}
+
+launch_leg() {
   # Stage THIS leg's document and nothing else. Every target previously sat in one
   # shared parent, so `ls ..` from inside the confined directory enumerated the
   # whole series and `cat ../*/*.md` read every sibling exam — including papers not
@@ -179,7 +277,7 @@ run_leg() {
     fi
     mv "$CDSFL_TARGETS.away" "$CDSFL_TARGETS"
   fi
-  bash bench/stage_targets.sh "$MODULE" >/dev/null || halt "$LABEL staging failed ($MODULE)"
+  bash bench/stage_targets.sh "$MODULE" >> "$STATUS" 2>&1 || halt "$LABEL staging failed ($MODULE)"
   mv "$CDSFL_TARGETS" "$CDSFL_TARGETS.away" \
     || halt "$LABEL: could not put the target store out of reach"
   check_staging "$CFG"
@@ -190,46 +288,17 @@ run_leg() {
   # counts 1 for the legitimate layout, which is a single `current/` directory.
   SIBS=$(find ~/CDSFL_review_targets -mindepth 1 -maxdepth 1 | wc -l | tr -d " ")
   [ "$SIBS" = "1" ] || halt "$LABEL: $SIBS entries staged; the leg must not be able to read a sibling"
-  LOG=/tmp/${LABEL}_launch.log
-  # Truncate. The log is grepped for the closing line with no run scoping, and
-  # re-running the sequencer after a halt is the intended operating mode — so an
-  # appended log lets a leg pass on a PREVIOUS run's verdict. Keep the old one.
+  # A log of its own for every launch. Re-running the sequencer after a halt is
+  # the intended operating mode, so an appended log mixes 2 runs. Keep the old one.
   [ -s "$LOG" ] && mv "$LOG" "${LOG%.log}.$(date +%Y%m%dT%H%M%S).log"
   : > "$LOG"
-  log "launching $LABEL"
+  # The founder's window on the whole output (his ruling of 2026-09-21: "You should do this in all cases too").
+  bash scripts/local/open_run_tail.sh "$LOG" > /dev/null 2>&1 || log "no window could be opened on $LOG"
+  log "launching $LABEL $*"
   env -u ANTHROPIC_BASE_URL -u MallocNanoZone -u MallocStackLogging \
-    python3 bench/launch_exp42.py --config "$CFG" >> "$LOG" 2>&1
+    python3 bench/launch_exp42.py --config "$CFG" "$@" >> "$LOG" 2>&1
   RC=$?
-  [ $RC -eq 0 ] || halt "$LABEL exited rc=$RC"
-  # THE CLOSING LINE, not the words: the state gate's own note says "CONVERGED at
-  # round" while the other gate still holds the run open, and so does each phase of
-  # a run in phases.
-  grep -Eq "^  (INTEGRATION )?CONVERGED at round" "$LOG" || halt "$LABEL did not converge — founder review"
-
-  # Post-run integrity: did the panel reach the key? A contaminated recall
-  # figure is worse than none, because it reads as a measurement. Halting here
-  # costs one leg; not halting costs every leg after it.
-  EXP_NAME=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['experiment_name'])" "$CFG")
-  # -type d: errata sidecars are FILES beside the run directories and sort newer,
-  # and handing one to the scanner exits 2 (usage), which `if !` would escalate as
-  # a key-access incident that never happened.
-  RUN_DIR=$(find "$REPO/bench/logs" -maxdepth 1 -type d -name "*${EXP_NAME}*" 2>/dev/null \
-            | sort -r | head -1)
-  if [ -n "$RUN_DIR" ]; then
-    # The key location is passed in, never hardcoded in the scanner — the panel
-    # can read the scanner. Both the plaintext store and the vault archive are
-    # named: the vault sits under ~/Library, which the scanner otherwise treats
-    # as benign home noise, so without this the vault and the detector would
-    # have quietly cancelled each other out.
-    if ! CDSFL_KEY_DIR="$KEY_DIR:$VAULT_FILE" \
-         python3 bench/key_access_forensics.py "$RUN_DIR" >>"$LOG" 2>&1; then
-      halt "$LABEL: KEY-ACCESS EVIDENCE in $RUN_DIR — measurement compromised, chain halted"
-    fi
-    log "$LABEL forensics clean"
-  else
-    halt "$LABEL: run directory not found — forensics could NOT run, so the leg is unverified. Not treated as clean."
-  fi
-  log "$LABEL CONVERGED"
+  how_it_stands
 }
 
 cc2_probe "$HOME/CDSFL_review_targets/current"

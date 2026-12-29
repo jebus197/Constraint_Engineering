@@ -224,6 +224,68 @@ def test_the_second_loaded_copy_of_the_runner_behaves_the_same(staged_project):
         shutil.rmtree(overlay, ignore_errors=True)
 
 
+# ── AND A TEXT THAT STANDS ONLY OUTSIDE THE PROJECT IS A TARGET LIKE ANY OTHER (2026-12-27) ──
+#
+# The exams (exp50, exp51, exp52) and the control without planted faults (exp53) review a text
+# that `bench/stage_targets.sh` lays outside the project and that the project does not hold. A
+# rule of 2026-09-01 refused each of them before the 1st question. The last such run had ended
+# in August, so nobody saw it.
+
+
+@pytest.fixture
+def exam(staged_project):
+    project, staged = staged_project
+    (project / "docs" / "note.md").unlink()
+    return project, str(staged / RUN / "note.md")
+
+
+def _repair(text, new):
+    return {"falsifier_code": _opens(text),
+            "proposed_fix": f"<<<<<<< SEARCH\n{BAD}=======\n{new}>>>>>>> REPLACE\n"}
+
+
+def test_a_text_that_stands_only_outside_goes_through_every_check(exam):
+    import fix_efficacy
+    import reference_runner_v3 as rr
+    project, text = exam
+    assert rr.repo_relative_target(text, project) == text == rr._absolute_target(text)
+    control = rr.run_discrimination_control(
+        {"falsifier_code": _opens(text), "corrected_copy": GOOD},
+        repo_root=str(project), target_rel=text)
+    assert control["outcome"] == "DISCRIMINATES", control
+    good, bad = _repair(text, GOOD), _repair(text, BAD.replace("90 C", "90 C or so"))
+    assert [fix_efficacy.probe(r, text, repo_root=project).outcome for r in (good, bad)] == [
+        "FIX_CURES_ITS_OWN_FALSIFIER", "FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER"]
+    assert fix_efficacy.probe_pair(good, good, text, repo_root=project).outcome == "SAME"
+    assert pathlib.Path(text).read_text() == BAD, "the real text was changed"
+
+
+def test_a_machine_that_cannot_clone_lays_it_out_as_well(exam, monkeypatch):
+    import subprocess
+    import reference_runner_v3 as rr
+    project, text = exam
+    monkeypatch.setattr(rr.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(
+        a[0], 1, "", "clone unavailable"))
+    monkeypatch.setenv("CDSFL_ALLOW_UNCONTAINED_OVERLAY", "1")
+    overlay = rr._build_discrimination_overlay(project, text, GOOD)
+    assert (overlay / "CDSFL_review_targets" / RUN / "note.md").read_text() == GOOD
+    assert pathlib.Path(text).read_text() == BAD, "the real text was changed"
+
+
+@pytest.mark.parametrize("where", [
+    "elsewhere/note.md", "CDSFL_review_targets/../elsewhere/note.md",
+    "CDSFL_review_targets_old/note.md", "CDSFL_review_targets"])
+def test_every_other_path_outside_the_project_stays_refused(exam, tmp_path, where):
+    import reference_runner_v3 as rr
+    for folder in ("elsewhere", "CDSFL_review_targets_old"):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "note.md").write_text(BAD)
+    for asks in (lambda p: rr.repo_relative_target(p, exam[0]),
+                 lambda p: rr._build_discrimination_overlay(exam[0], p, GOOD)):
+        with pytest.raises(ValueError):
+            asks(f"{tmp_path}/{where}")
+
+
 def test_the_archive_table_separates_the_path_from_the_outcome(tmp_path):
     """The producer of the figures quoted above, on 3 records with 1 of them repeated."""
     import importlib.util

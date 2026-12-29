@@ -53,8 +53,8 @@ import reference_runner_v3 as R   # noqa: E402
 from bench import panel_sandbox   # noqa: E402
 from bench.cdsfl_registry import composer   # noqa: E402
 from experiment_11_orchestrator import (  # noqa: E402
-    STALL_RETRY_MIN_WAIT, WOLFRAM_ARGS, seat_environment,
-    stalled_mid_stream)
+    STALL_RETRY_MIN_WAIT, WOLFRAM_ARGS, _stop_at_a_filter, explained_once, notice_of_a_filter,
+    seat_environment, stalled_mid_stream)
 
 #: Vendor label -> simulated stand-in. Order fixed so a run is reproducible.
 #: Founder ruling 2026-08-08 supersedes the earlier ``SIM-A``..``SIM-E`` form:
@@ -263,15 +263,7 @@ def seat_command(model: str, system: str, *extra: str) -> list:
             *WOLFRAM_ARGS(), *extra, "--allowedTools", *SEAT_TOOLS]
 
 
-def under_cdsfl(system: str, question: str) -> tuple:
-    """(system prompt, question), with the full CDSFL text as the system prompt every time.
-    The findings calls hand it over themselves. The calls that write a falsifier, sweep, verify
-    or arbitrate hand over a line of their own, or nothing: that line then opens the question."""
-    core = (UNIVERSAL / "cdsfl_core_formal.md").read_text(encoding="utf-8")
-    if core.split("\n", 1)[0] in (system or ""):
-        return system, question
-    operational = (UNIVERSAL / "cdsfl_operational.md").read_text(encoding="utf-8")
-    return f"{core}\n\n{operational}", f"{system}\n\n{question}" if system else question
+under_cdsfl = R.under_cdsfl
 
 
 def _fenced(command: list, here: str, own: str) -> tuple:
@@ -374,6 +366,8 @@ def make_shim(model: str = "opus", timeout: int = 900,
             # later leg has another copy. macOS spells the same folder with and without /private.
             text = re.sub(f"(?:/private)?{re.escape(here.removeprefix('/private'))}\\b",
                           lambda _: str(REPO), (r.stdout or "").strip())
+            # Then `explained_once` asks again, as in a paid run (2026-12-28).
+            _stop_at_a_filter(label, notice_of_a_filter(r.returncode, text, r.stderr or ""))
             # ANY EXIT CODE BUT 0 IS A FAILURE, WHATEVER WAS PRINTED (2026-12-24). The Claude
             # program prints its own notices where an answer would stand, "You've hit your
             # limit" among them, and ends with 1. Until then only an EMPTY output counted as a
@@ -504,7 +498,7 @@ def make_shim(model: str = "opus", timeout: int = 900,
             f"attempts ({last}). A broken stream is not a reply: refusing to "
             f"record it as one.")
 
-    return _dispatch
+    return explained_once(_dispatch)
 
 
 def make_multiturn_shim(dispatch):
@@ -535,8 +529,15 @@ def make_multiturn_shim(dispatch):
         # HELD TO THE SUBSTANCE TEST OF THE FIRST ROUTE (2026-12-24). His ruling of 2026-10-07 is
         # about every reply, and 437 of the 602 archived stand-in answers came this way, where no
         # test was made: a notice the first route had just refused was accepted here.
-        return dispatch(mc, composed, cdsfl_text, enable_tools=enable_tools,
-                        require_substance=True)
+        # AND None WHERE IT FAILS, AS THE REAL ONE (2026-12-28). It raised, past the place where the runner
+        # writes a failed reviewer down, so the report of a simulated run named none, and a run cut off behind
+        # such a round could not be carried on.
+        try:
+            return dispatch(mc, composed, cdsfl_text, enable_tools=enable_tools,
+                            require_substance=True)
+        except Exception as e:                                       # noqa: BLE001
+            print(f"    [{mc.label}] 2nd way FAILED: {type(e).__name__}: {e}"[:400], flush=True)
+            return None
     return _mt
 
 

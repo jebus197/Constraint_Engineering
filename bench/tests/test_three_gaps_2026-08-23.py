@@ -12,12 +12,15 @@ detect the failure mode this project keeps shipping.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import pathlib
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from bench import cost_ledger
 from bench.cost_ledger import CostLedger, UNMETERED_ROUTES
 from bench.reference_runner_v3 import FindingRegistry
 
@@ -138,6 +141,67 @@ def test_the_ledger_survives_a_resume(tmp_path):
 
 
 # ── GAP 3 ────────────────────────────────────────────────────────────────────
+def test_the_meter_adds_up_what_the_services_named(tmp_path, monkeypatch):
+    """GAP 2 AGAIN, 2026-12-28: the class above estimates and no run ever used it. A run's own record names what each
+    call was billed, and the meter only adds that up: a price that is missing is said, never guessed."""
+    monkeypatch.setenv("CDSFL_CALLS", str(tmp_path))
+    monkeypatch.setenv("CDSFL_CALL", "")
+
+    def write(call, what, **more):
+        monkeypatch.setattr(cost_ledger._NOW, "call", call, raising=False)
+        cost_ledger.note(what, **more)
+    for call, by, route in (("a", "ChatGPT", "openrouter"), ("b", "Gemini", "google"), ("c", "CC2", "claude_cli"),
+                            ("d", "Codex", "openrouter")):
+        write(call, "asked", by=by, route=route)
+    write("a", "sent")
+    write("a", "sent")
+    write("a", "request", ended="length", usage={"prompt_tokens": 1000, "completion_tokens": 200, "cost": "0.25",
+                                                  "completion_tokens_details": {"reasoning_tokens": 150}})
+    write("a", "request", error="Provider disconnected")
+    for call in "abc":
+        write(call, "answered")
+    write("d", "failed")
+    write("", "request", usage={"cost": 1.5})
+    write("", "round", round=1)
+    with open(tmp_path / "calls.jsonl", "ab") as half:
+        half.write('{"what": "request", "usage": {"cost": 9, "é'.encode()[:-1])      # a process killed while it wrote
+    # The next line begins a line of its own all the same, and 1 of its characters ends a line for Python, not for JSON.
+    write("", "request", said="a\u2028b", usage={"cost": 0.5})
+    said = dict(line.split(maxsplit=1) for line in cost_ledger.meter(tmp_path).splitlines())
+    assert said["CC2"] == "1 calls, 0 without an answer, 0 cut off, 0 tokens in, 0 out (0 of them thinking), $0.00"
+    assert said["ChatGPT"] == ("1 calls, 0 without an answer, 1 cut off, 1,000 tokens in, 200 out (150 of them thinking), "
+                               "$0.25; 1 requests of 2 without a known price")
+    assert said["Gemini"].endswith("$0.00, and 1 calls whose service named no price")
+    assert said["not"].startswith("known") and said["not"].endswith("$2.00")
+    assert said["together"] == "$2.25"
+    # The failure has a line of its own where it happens. The word "failed" here woke the watch again in every later
+    # round of the run (rehearsal of 2026-12-29).
+    assert said["Codex"].startswith("1 calls, 1 without an answer, 0 cut off")
+    spec = importlib.util.spec_from_file_location(
+        "the_watch", pathlib.Path(__file__).resolve().parents[2] / "scripts/cy_watchdog_2026-10-02.py")
+    watch = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(watch)
+    assert not watch.TROUBLE.search(cost_ledger.meter(tmp_path)) and watch.TROUBLE.search("  Codex: RuntimeError: x")
+
+
+def test_a_text_that_was_cut_while_it_was_kept_is_kept_anew(tmp_path, monkeypatch):
+    """No room for a moment, or a process killed: the half text stood under the name of the whole one for good."""
+    monkeypatch.setenv("CDSFL_CALLS", str(tmp_path))
+    name = cost_ledger.keep("the whole question")
+    (tmp_path / "texts" / name).write_text("the whole")
+    assert cost_ledger.keep("the whole question") == name
+    assert {p.name: p.read_text() for p in (tmp_path / "texts").iterdir()} == {name: "the whole question"}
+
+
+def test_many_processes_write_into_the_same_record(tmp_path, monkeypatch):
+    monkeypatch.setenv("CDSFL_CALLS", str(tmp_path))
+    texts = [f"{n} " * 2000 for n in range(200)]
+    with ThreadPoolExecutor(8) as many:
+        list(many.map(lambda text: cost_ledger.note("tool", said=text), texts))
+    lines = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+    assert sorted(json.loads(line)["said"] for line in lines) == sorted(texts)
+
+
 def test_the_shadow_log_dir_registers_a_teardown():
     src = pathlib.Path(__file__).resolve().parents[1] / "immune_agents.py"
     text = src.read_text(encoding="utf-8")

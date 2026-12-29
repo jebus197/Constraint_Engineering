@@ -28,7 +28,9 @@ and the only kind source-reading can settle.
 """
 import ast
 import importlib.util
+import os
 import pathlib
+import subprocess
 import sys
 
 import pytest
@@ -187,13 +189,21 @@ class TestTheProbeIsCheap:
             f"the probe prompt is {len(AL.PROBE_PROMPT)} characters; its cheapness "
             f"is the reason it exists")
 
-    def test_the_caller_builder_caps_output_tokens(self):
-        src = PANEL.read_text(encoding="utf-8")
-        i = src.index("def _probe_caller")
-        body = src[i:i + 1400]
-        assert "max_tokens=16" in body, (
-            "the probe does not cap its output, so a confused seat could return a "
-            "full essay to a 1-word question")
+    def test_the_caller_builder_caps_output_tokens(self, AL, monkeypatch):
+        """Capped, or a confused seat could return a full essay to a 1-word question; and with the room the
+        runner's own probe gives, or a seat that thinks first ends without its word. RUN, not read, since
+        2026-12-28: the text this test looked for (a room of 16) was the fault itself."""
+        monkeypatch.syspath_prepend(str(REPO / "bench"))
+        monkeypatch.setattr(sys, "argv", ["confer_maths_panel"])
+        spec = importlib.util.spec_from_file_location("panel_that_probes", PANEL)
+        panel = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(panel)
+        asked = []
+        for name in ("call_claude_cli", "call_openrouter", "call_deepseek", "call_moonshot"):
+            monkeypatch.setattr(panel, name, lambda *a, **k: asked.append(k["max_tokens"]) or "Ready!")
+        for route in ("claude_cli", "openrouter", "deepseek", "moonshot"):
+            assert panel._probe_caller("m", route, AL.PROBE_PROMPT, 60)() == "Ready!"
+        assert asked == [AL.ROOM_TOKENS] * 4 and 4096 <= AL.ROOM_TOKENS <= 16384
 
 
 class TestEveryRunnerAdoptsIt:
@@ -213,6 +223,34 @@ class TestEveryRunnerAdoptsIt:
         assert calls, (
             "reference_runner_v3 never calls the aliveness probe, so the ruling "
             "reaches the panel dispatcher only")
+
+    def test_it_is_asked_after_every_check_that_costs_nothing(self, tmp_path):
+        """The question is the first that costs money, and it came first: a run whose text was missing
+        had paid for it (2026-12-28). In a process of its own, because a run sets the module's switches."""
+        played = """
+import sys, types
+import bench.reference_runner_v3 as R
+from live_dispatch_policy import install_paid_tripwire
+install_paid_tripwire()
+asked = []
+R._refuse_if_a_route_is_dead = lambda *a: asked.append(a) or {"status": "REFUSED_DEAD_ROUTE"}
+seat = R.ModelConfig(label="CC2", model_id="x", api="claude_cli", role="player", system_prompt_path="x",
+                     timeout=60, max_retries=1)
+def run(text):
+    return R.run_experiment(types.SimpleNamespace(models=[seat], logs_dir=R.Path(sys.argv[1])), "",
+                            R.RunnerConfig(experiment_name="played", models=["CC2"], test_article=text, routing_enabled=True,
+                                           falsifier_gate_enabled=True, apply_fixes_back_enabled=False))
+try:
+    run("docs/there_is_no_such_text.md")
+except Exception as e:
+    print("WITHOUT ITS TEXT", type(e).__name__, len(asked))
+print("WITH ITS TEXT", run("docs/GLOSSARY.md")["status"], len(asked))
+"""
+        r = subprocess.run([sys.executable, "-B", "-c", played, str(tmp_path)], cwd=REPO, capture_output=True,
+                           text=True, timeout=120, env={**os.environ, "CDSFL_SHADOW_LOG_DIR": str(tmp_path),
+                                                        "PYTHONPATH": f"{REPO}:{REPO / 'bench'}"})
+        said = [ln for ln in r.stdout.splitlines() if ln.startswith("WITH")]
+        assert said == ["WITHOUT ITS TEXT FileNotFoundError 0", "WITH ITS TEXT REFUSED_DEAD_ROUTE 1"], r.stdout + r.stderr
 
     def test_a_simulated_seat_is_SKIPPED_not_failed(self, AL):
         """A FALSE GREEN IS WORSE THAN NO CHECK, and the inverse error would be
@@ -260,6 +298,34 @@ class TestEveryRunnerAdoptsIt:
             assert AL.caller_for(api, "m") is not None, (
                 f"api {api!r} has no aliveness caller, so a run on that route "
                 f"would start unprobed")
+
+    def test_a_model_that_thinks_first_has_room_for_its_word(self, AL, monkeypatch):
+        """With room for 16 tokens it ends before its 1st word, and the paid run is refused at its start. It is
+        asked at the level the run asks for, so that a level which a service does not take is found here."""
+        sys.path.insert(0, str(REPO / "bench"))
+        import experiment_11_orchestrator as seats
+        asked = []
+        for name in ("call_openrouter", "call_claude_cli"):
+            monkeypatch.setattr(seats, name, lambda *a, **k: asked.append(k) or "Ready!")
+        models = seats.load_default_config().models
+        results, skipped = AL.probe_models(models)
+        assert len(results) == len(models) == len(asked) and not skipped
+        assert AL.refusal_for(results) is None
+        assert [k.get("extra_body") or k.get("effort") for k in asked] == [m.extra_body or m.effort for m in models]
+        assert min(k["max_tokens"] for k in asked) >= 4096
+
+    def test_the_run_records_whom_it_asked_for_a_sign_of_life(self, AL, monkeypatch, tmp_path):
+        """Its 4 paid requests stood in the meter under "not known", with their price (rehearsal of 2026-12-29)."""
+        sys.path.insert(0, str(REPO / "bench"))
+        import cost_ledger
+        import experiment_11_orchestrator as seats
+        monkeypatch.setenv(cost_ledger.CALLS, str(tmp_path))
+        monkeypatch.setattr(seats, "call_openrouter",
+                            lambda *a, **k: cost_ledger.note("request", usage={"cost": 0.01}) or "Ready!")
+        [model] = [m for m in seats.load_default_config().models if m.label == "Codex"]
+        assert AL.probe_models([model])[0]["Codex"].alive
+        assert cost_ledger.meter(tmp_path).split("\n")[0].startswith("    Codex     1 calls, 0 without an answer, 0 cut off")
+        assert "not known" not in cost_ledger.meter(tmp_path) and cost_ledger.meter(tmp_path).endswith("together  $0.01")
 
     def test_an_unknown_route_raises_rather_than_passing(self, AL):
         """A route nobody wrote a probe for must fail loudly, not silently pass."""

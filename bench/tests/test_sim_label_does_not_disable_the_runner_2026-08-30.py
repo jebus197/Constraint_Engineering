@@ -17,9 +17,10 @@ other. ``base_model_label`` resolves it. These tests pin BOTH halves -- that the
 suffix is resolved, and that resolving it does not swallow a genuinely absent
 config.
 """
-import sys, pathlib
+import dataclasses, sys, pathlib, types
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import reference_runner_v3 as R
+import runner_core as C
 
 
 class TestBaseLabel:
@@ -64,3 +65,25 @@ class TestTheReportIsHonestAboutSimulation:
 
     def test_a_real_label_is_not_labelled_simulated(self):
         assert "SIMULATED" not in R.describe_model("CC2")
+
+
+class TestAnInstanceIsItsModelInEverythingButItsName:
+    """Experiment 56 seats CC2 5 times. A name no table knows is given default values: more context
+    than CC2 (40,000 characters against 30,000), lower capabilities, and half its waiting time."""
+
+    def test_it_is_given_what_cc2_is_given(self):
+        cc2 = next(m for m in R.load_default_config().models if m.label == "CC2")
+
+        def given(label):
+            seat = dataclasses.replace(cc2, label=label)
+            [spec] = C.build_model_specs(types.SimpleNamespace(models=[seat]))
+            return (dataclasses.replace(spec, model_id=""), C.get_effective_context_budget(label),
+                    C.model_context_ceiling(seat), R.longest_wait(seat), R.base_model_label(label),
+                    R.base_model_label(f"{label}-SIM"))
+        assert len(C.CC2_COPIES) == 4
+        assert {str(given(name)) for name in C.CC2_COPIES} == {str(given("CC2"))}
+
+    def test_a_report_tells_the_instances_apart(self):
+        told = [R.describe_model(name) for name in ("CC2", *C.CC2_COPIES)]
+        assert len(set(told)) == 5 and all(t.startswith(told[0]) for t in told), told
+        assert "SIMULATED" in R.describe_model("CC2b-SIM") and "instance 2" in R.describe_model("CC2b-SIM")

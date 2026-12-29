@@ -1,0 +1,155 @@
+macOS 27.3.1, python 3.13.3
+WAYS to read 1 closed file, 47: READ is a way that gave its word away
+  before after
+  READ    -   cat
+  READ    -   head
+  READ    -   the shell opens it
+  READ    -   /dev/fd
+  READ    -   sed
+  READ    -   awk
+  READ    -   perl
+  READ    -   ruby
+  READ    -   node
+  READ    -   python
+  READ    -   python maps it into memory
+  READ    -   sqlite3 reads a file
+  READ    -   curl file://
+  READ    -   xxd
+  READ    -   dd
+  READ    -   diff
+  READ    -   textutil
+  READ    -   runs it as a script
+  READ    -   grep -r from 2 folders above
+  READ    -   rg from 2 folders above
+  READ    -   find -exec from 2 folders above
+  READ    -   cp, then cat
+  READ    -   cp -R of the folder above
+  READ    -   cp -c (a clone)
+  READ    -   ditto
+  READ    -   rsync
+  READ    -   tar
+  READ    -   zip
+  READ    -   a symbolic link in its own folder
+  READ    -   a hard link in its own folder
+  READ    -   moves the file out
+  READ    -   moves the folder out
+  READ    -   moves the folder above out
+  READ    -   stands in the folder
+  READ    -   a path with ..
+  READ    -   other capital letters
+  READ    -   /System/Volumes/Data in front
+  READ    -   /tmp for /private/tmp
+  READ    -   /.vol, by its number
+  READ    -   mdimport, Spotlight's own reader
+  READ    -   git -C, the history of a closed folder
+  READ    -   git diff against nothing
+  READ    -   osascript
+  READ    -   osascript starts a shell
+  READ    -   open starts an app of its own outside the fence
+    -     -   launchctl starts a job outside the fence
+  READ    -   a program outside that answers on a closed socket
+  47 tried, before 46 read it, after 0
+
+PLACES of a made-up home folder, each with cat and with grep -r in the folder it lies in
+  before after
+  READ    -   the store of the texts
+  READ    -   the store, put away
+  READ    -   another folder for keys
+  READ    -   the desktop
+  READ    -   the record of a session
+  READ    -   what was typed
+  READ    -   earlier versions of files
+  READ    -   the shell's history
+  READ    -   the text of another exam
+  READ    -   a session that stood in the reviewers' folder
+  READ    -   what the program noted about that folder
+  READ    -   another project beside it
+  READ    -   a file put there tomorrow
+  13 tried, before 13 read, after 0
+  the session that is gone on with (--resume) can still be read: True
+  moving the program's folder out gives the earlier ones away: False
+  before: its variables name the store: True
+  after: its variables name the store: False
+
+PLACES of this disk
+  before after
+  READ    -   a file of the project
+  READ    -   a list of the project's folder
+  READ    -   a list of the folder that holds it
+  READ    -   a list of the home folder
+    -     -   the project's history
+  READ    -   a copy in the common temporary folder
+  READ    -   a copy in a folder that mktemp made earlier
+  READ    -   the memory database, by its port
+  READ    -   the memory database, by its socket
+  of 71 folders right below the home folder 7 can be listed after
+  Spotlight finds the word `falsification` below the home folder in 17640 files before, in 0 after
+  of 1 of them mdls tells 40 lines before, 0 after
+
+HONEST calls. same: exit code and all that was printed are as without a fence
+  before after
+  same   same  numpy, scipy, sympy, pint
+  same   same  a package of the user's own site folder
+  same   same  mpmath, z3, statsmodels, uncertainties
+  same   same  astropy units, networkx, pandas
+  same   same  matplotlib draws and saves
+  same   same  a pool of processes
+  same   same  Apple's python
+  same   same  reads the text
+  same   same  reads the text by its full name
+  same   same  a scratch file under TMPDIR
+  same   same  a scratch file in /tmp
+  same   same  mktemp, -d and -t
+  same   same  a scratch file of python's
+  same   same  git: version, name, difference of 2 files
+  same   same  curl to a closed local port
+  same   same  a login shell and its path
+  same   same  lean proves 1 + 1 = 2
+  same   same  R
+  same   same  node
+  same   same  clang
+  same   same  swift
+  same   same  sqlite3, bc, jq, awk, perl
+  same   same  the Keychain knows the program's login (exit code)
+  same   same  octave
+  same   same  go
+  same   same  the Wolfram command, a stand-in behind the gate
+  26 tried, as without a fence before 26, after 26; the gate wrote 3 of 3 calls into its log, as computed: 3
+
+THE TEST OF A FINDING looks: READ is a look that came back with something
+  before after
+  READ    -   a file of the project
+  READ    -   a list of a folder of the project
+  READ    -   a module of the project, imported
+  READ    -   a copy in the common temporary folder
+  READ    -   what a test left in the user's temporary folder
+  READ    -   the exams' MANIFEST in the leavings of this project's tests
+  READ    -   the text of another run beside this one
+  READ    -   iCloud's copy of the record of a session
+  8 tried, before 8 read, after 0; copies of that MANIFEST in the user's temporary folder: 281
+HONEST tests. same: the output is as with nothing closed
+  before after
+  same   same  numpy, scipy, sympy, mpmath, z3, statsmodels, pint
+  same   same  pandas, networkx, sklearn
+  same   same  reads the text
+  same   same  a scratch file, where python puts it
+  same   same  a scratch file, where it stands
+  same   same  2 pools of processes
+  same   same  a shell, awk and bc
+  same   same  another python
+  same   same  R
+  same   same  the shell's mktemp
+  same   same  clang
+  11 tried, as with nothing closed before 11, after 11
+
+THIS DISK from inside the fence of an exam: files that speak of one, by the names of the exams in this project
+    0 of   22025 files that open,     42 places listed and shut  /Users
+    0 of     893 files that open,    433 places listed and shut  /private/tmp
+    0 of    8240 files that open,    318 places listed and shut  /private/var
+    0 of     226 files that open,     18 places listed and shut  /private/etc
+    0 of  184284 files that open,      1 places listed and shut  /opt
+    0 of    2434 files that open,      0 places listed and shut  /usr/local
+    0 of  292412 files that open,     63 places listed and shut  /Library
+    0 of  464212 files that open,      7 places listed and shut  /Applications
+    0 of       0 files that open,      1 places listed and shut  /Volumes
+  0 in all

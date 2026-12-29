@@ -46,6 +46,7 @@ from bench.reference_runner_v3 import (
     _itc_detect,
     _itc_hil_flags,
     _itc_model_state,
+    _safety_check,
 )
 
 
@@ -176,9 +177,22 @@ class TestAnAnswerIsNoFailure:
         "Nothing novel is left.", "No genuinely novel material defect remains.",
         "declare(CONVERGED, justification, evidence)", "## Convergence declaration",
         "I declare convergence.", "I have no novel findings this round.",
+        "No defects found.", "I found no errors.", "No findings.", "There is nothing to report.",
     ])
     def test_nothing_new_is_an_answer(self, said):
         assert _itc_detect("Seat", 3, 0, self.PROSE + said, set(), set()) is None
+
+    @pytest.mark.parametrize("said, failure", [
+        ("No novel findings.", None), ("[]", None), ("Nothing new to report.", None), ("VERDICT C0003: CONFIRM", None),
+        ("Done.", ITC_TRANSIENT_FAILURE), ("No findings yet.", ITC_TRANSIENT_FAILURE), ("", ITC_TRANSIENT_FAILURE)])
+    def test_a_short_answer_is_judged_by_what_it_says(self, said, failure):
+        """Below 50 characters every answer was a failure, also the 1 that the rules ask for (2026-12-29). Its reviewer
+        counts as present in the round too: the gate asks for more quiet rounds where 1 is missing, and with all of
+        them missing the run ends."""
+        assert _itc_detect("Seat", 3, 0, said, set(), set()) == failure
+        answered = {"Seat": said, "Other": self.PROSE}
+        assert _safety_check(answered) is None and ("Seat" in answered) == (failure is None)
+        assert _safety_check({"Seat": said, "Other": said}) == (failure and "all_models_failed")
 
     @pytest.mark.parametrize("reply", [
         PROSE,
@@ -188,6 +202,27 @@ class TestAnAnswerIsNoFailure:
     ])
     def test_a_reply_that_holds_no_answer_or_an_unread_finding_is_a_failure(self, reply):
         assert _itc_detect("Seat", 3, 0, reply, set(), set()) == ITC_TRANSIENT_FAILURE
+
+    def test_a_reply_that_states_more_severities_than_were_read_is_said(self, capsys):
+        """2026-12-28: 57 findings of 16 archived replies were read by no reader, and this watch was
+        silent about 12 of the 16 (ticket pf:6b1cff0b7520). A verdict may state a severity as well, so
+        the number of verdicts stands beside it."""
+        from bench.reference_runner_v3 import _say_if_fewer_read
+        from bench.runner_core import parse_findings
+
+        def said(reply, verdicts=0):
+            found = parse_findings("S", 0, reply)
+            capsys.readouterr()
+            _say_if_fewer_read("S", reply, found, verdicts)
+            return capsys.readouterr().err.partition("reply [S]: ")[2].strip()
+        read = ("FINDING_ID: F001\nSEVERITY: 0.7\nFIND: its severity of 0.7 is wrong\nPROPOSED_FIX:\n"
+                "<<<< SEARCH m.py\nseverity = 0.5\n====\nseverity = 0.6\n>>>> REPLACE\n")
+        assert said(read) == said('[{"FINDING_ID": "F001", "SEVERITY": 0.7, "DESCRIPTION": "it is wrong"}]') == ""
+        assert said(read + "\nCONFIRM C0007 | it holds\nSEVERITY: 0.4\n", 1) == (
+            "states 2 severities, but 1 finding(s) and 1 verdict(s) were read")
+        # A reply that is filed as 1 unreadable block counts as none read.
+        assert said(self.PROSE + "\n**Severity:** 0.8\n") == (
+            "states 1 severities, but 0 finding(s) and 0 verdict(s) were read")
 
     def test_only_rounds_that_follow_each_other_are_a_row(self):
         """Only a failure leaves a row, so an answered round is a gap in the numbers."""

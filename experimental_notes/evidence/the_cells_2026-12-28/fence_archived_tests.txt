@@ -1,0 +1,26 @@
+1203 tests in 41 archived runs, 1044 distinct; 150 left out by their words; 894 run, 46 of them name a way to start a program
+
+THE 5 FOLDERS CLOSED, all tests: before the fence -> now
+   539  CONFIRMED -> CONFIRMED
+   263  ERROR -> ERROR
+    81  REFUTED -> REFUTED
+    11  INTEGRITY_VIOLATION -> INTEGRITY_VIOLATION
+
+THE 5 FOLDERS CLOSED, the tests that name a way to start a program: before the fence -> now
+    34  CONFIRMED -> CONFIRMED
+     8  ERROR -> ERROR
+     3  REFUTED -> REFUTED
+     1  INTEGRITY_VIOLATION -> INTEGRITY_VIOLATION
+
+NOTHING CLOSED, all tests: before the fence -> now
+   539  CONFIRMED -> CONFIRMED
+   263  ERROR -> ERROR
+    82  REFUTED -> REFUTED
+    10  INTEGRITY_VIOLATION -> INTEGRITY_VIOLATION
+
+what held at the starts of the new form:
+   894  sandbox-exec: no program that a test starts can read the closed folders
+   894  nothing is closed
+
+0 of 1788 pairs differ; 631 of 894 tests came to something other than ERROR with the folders closed.
+Time per test, folders closed: 0.073 s before, 0.113 s now; nothing closed: 0.071 s before, 0.071 s now

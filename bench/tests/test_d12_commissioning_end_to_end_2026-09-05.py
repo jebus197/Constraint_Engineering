@@ -288,13 +288,23 @@ class TestStallTerminationChangesBehaviourWhenOn:
 class TestTheCommissioningGapThatRemains:
     """Names, in executable form, what commissioning does NOT establish.
 
-    Both mechanisms are now reachable and demonstrated. Neither has ever run in a
-    completed experiment, because no shipped config enables them. That is a
-    deliberate scientific decision — switching either on changes the conditions
-    under which a run converges — and it belongs to the founder, not to this file.
+    Both mechanisms are now reachable and demonstrated. Whether a shipped config
+    enables one is a deliberate scientific decision — switching either on changes
+    the conditions under which a run converges — and it belongs to the founder,
+    not to this file. FOR ONE OF THEM HE HAS TAKEN IT: every simulated run since
+    September has the severity calibration on, and on 2026-10-12 he ruled for the
+    paid runs to come: "We keep all the useful lessons we have learned from the
+    simulated runs and apply them." So the 3 that wait have it on since 2026-12-28,
+    each with its reason (`_changes_2026_12_28`). Runs before them had it off: over
+    the 6 of July it would have demoted 0 findings and moved no end of a run
+    (bench/validate_latent_tagger.py, played again on 2026-12-29).
     """
 
-    def test_no_shipped_config_enables_either_setting(self):
+    #: The control and the 2 exams that wait for their paid dispatch.
+    WAITING = ("50_physics_exam_live_redesigned_2026-09-10.json", "51_biology_exam_live_redesigned_2026-09-10.json",
+               "53_control_zero_restart_2026-12-27.json")
+
+    def test_only_the_3_waiting_runs_enable_either_setting(self):
         import json
         enabled = []
         for cfg_path in sorted(REPO_ROOT.glob("bench/exp*_configs/*.json")):
@@ -305,8 +315,8 @@ class TestTheCommissioningGapThatRemains:
             for key in ("severity_calibration_enabled", "stall_gamma_termination_enabled"):
                 if data.get(key):
                     enabled.append(f"{cfg_path.name}:{key}")
-        assert enabled == [], (
-            "a shipped config now enables one of these. That is a change to "
+        assert enabled == [f"{name}:severity_calibration_enabled" for name in self.WAITING], (
+            "another shipped config now enables one of these, or 1 of the 3 no longer does. That is a change to "
             "experimental conditions and needs to be recorded deliberately, with "
             "the comparability of earlier runs restated: " + ", ".join(enabled)
         )

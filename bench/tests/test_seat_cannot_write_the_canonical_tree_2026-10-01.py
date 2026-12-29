@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -193,6 +194,69 @@ class TestWhatASeatMustStillBeAbleToDo:
 
 
 class TestThePaidRunsArchiveIsClosed:
+    def test_an_exams_reviewer_finds_no_way_round_the_fence(self, monkeypatch, tmp_path):
+        """2026-12-28: where the text lies outside the project, the home folder is closed as a whole and not by a list of
+        what speaks about exams, for something else will tomorrow. What a reviewer moves could be read where it lands."""
+        from bench.experiment_11_orchestrator import _confine_seat_command
+        home, box = tmp_path / "home", tmp_path / "home/CDSFL_review_targets/current"
+        kept, store = home / "something/kept", home / ".local/store"
+        notes = home / ".claude/projects" / re.sub("[^A-Za-z0-9]", "-", str(box.resolve()))
+        for folder, said in ((kept, "planted"), (store, "planted"), (notes, "planted"), (box, "the text")):
+            folder.mkdir(parents=True)
+            (folder / "a.md").write_text(said + "\n", encoding="utf-8")
+        for name in (".gitconfig", ".claude/settings.json"):
+            (home / name).write_text("a program's\n", encoding="utf-8")
+        for name, value in (("CDSFL_SEAT_TEXT", box / "a.md"), ("CDSFL_TARGETS", store), ("TMPDIR", tmp_path),
+                            ("CDSFL_SEAT_UNSEEN", "/usr/share/dict")):
+            monkeypatch.setenv(name, str(value))
+
+        def says(script, *more):
+            places = (kept, kept.parent, notes, REPO / "bench/wolfram_standard.py")
+            argv, _ = _confine_seat_command(["/bin/sh", "-c", script, "sh", *map(str, places), *more], box)
+            r = subprocess.run(argv, cwd=box, capture_output=True, text=True, timeout=60)
+            return " ".join(r.stdout.split())
+        read = {"the user's own home folder": says("ls ~ | wc -l").strip("0")}
+        monkeypatch.setenv("HOME", str(home))
+        ways = {"by its name": 'cat "$1/a.md"', "from a folder above": 'grep -rh . "$2"',
+                "with ..": 'cat "$1/../kept/a.md"', "with other capital letters": 'cat "$1/A.MD"',
+                "through a link": 'ln -s "$1" $TMPDIR/l; cat $TMPDIR/l/a.md',
+                "the store, among programs": 'cat ~/.local/store/a.md', "where a variable says": "echo $CDSFL_TARGETS",
+                "what the program noted earlier": 'cat "$3/a.md"', "written into the project": ': >> "$4" && echo may write',
+                "a copy in the common temporary folder": 'cat "$5/a.md"',
+                "what the run names besides": "head -1 /usr/share/dict/words",
+                "moved out": 'mv "$1" $TMPDIR/m; cat $TMPDIR/m/a.md',
+                "notes moved out": 'mv "$3" $TMPDIR/n; cat $TMPDIR/n/a.md'}
+        with tempfile.TemporaryDirectory(dir="/tmp") as copy:
+            (pathlib.Path(copy) / "a.md").write_text("planted", encoding="utf-8")
+            read.update({name: says(way, copy) for name, way in ways.items()})
+        assert read == dict.fromkeys(read, "")
+        assert (kept / "a.md").is_file() and (notes / "a.md").is_file()
+        # And what works: the text, its programs' settings, scratch files (though the run closes the user's temporary
+        # folder to tests), and the notes of the session it goes on with.
+        monkeypatch.setenv("CDSFL_SEAT_UNSEEN", os.path.realpath(os.confstr(65537)))
+        assert says("cat a.md ~/.gitconfig ~/.claude/settings.json") == "the text a program's a program's"
+        assert says("echo 1 > $TMPDIR/x; cat $TMPDIR/x; f=$(mktemp); echo 2 > $f; cat $f; rm $f && echo 3") == "1 2 3"
+        assert says('cat "$3/a.md"; echo $CLAUDE_CODE_DISABLE_AUTO_MEMORY', "--resume", "a") == "planted 1"
+        # The real program opens the folder in which it keeps its sessions before anything else, and did not start (tried).
+        assert says('ls /private/tmp/claude-$(id -u) 2>&1 | grep -c "not permitted"') == "0"
+        asks = ("import socket\ntry: socket.create_connection(('127.0.0.1', 5432), 2)\n"
+                "except OSError as e: print(type(e).__name__)")
+        assert says(f'{sys.executable} -c "{asks}"') == "PermissionError", "the memory database answers whoever asks"
+
+    def test_nobody_sits_an_exam_in_the_open(self, monkeypatch, tmp_path):
+        """A fence that could not be put up leaves a reviewer without one, and the record says so. That is right for the
+        free review panel. In an exam it opened the project, so that attempt fails now (2026-12-28)."""
+        from bench.experiment_11_orchestrator import _confine_seat_command
+
+        def fails(*_, **__):
+            raise OSError("no fence today")
+        monkeypatch.setattr(PS, "confine", fails)
+        monkeypatch.delenv("CDSFL_SEAT_TEXT", raising=False)
+        assert _confine_seat_command(["echo"], tmp_path) == (["echo"], "none: confinement errored (no fence today)")
+        monkeypatch.setenv("CDSFL_SEAT_TEXT", "a text outside the project")
+        with pytest.raises(OSError, match="no fence today"):
+            _confine_seat_command(["echo"], tmp_path)
+
     def test_what_the_run_names_cannot_be_read_and_the_rest_can(self, monkeypatch, tmp_path):
         """An exam's reviewer that can read the earlier runs is not blind. Unset, nothing is
         closed: the free review panel comes the same way, and the record is what it reads."""
@@ -212,6 +276,21 @@ class TestThePaidRunsArchiveIsClosed:
         assert (read(kept), read(box)) == ("findings", "findings")
         monkeypatch.setenv("CDSFL_SEAT_UNSEEN", os.pathsep.join([str(tmp_path / "gone"), str(kept)]))
         assert (read(kept), read(box)) == ("Operation not permitted", "findings")
+
+    def test_what_is_closed_cannot_be_moved_to_where_it_can_be_read(self, monkeypatch, tmp_path):
+        """A rule holds for a path. Until 2026-12-28 a reviewer who moved the folder above the project
+        away read the closed ones there."""
+        from bench.experiment_11_orchestrator import _confine_seat_command
+        kept, box = tmp_path / "above/project/logs", tmp_path / "box"
+        for d in (kept, box):
+            d.mkdir(parents=True)
+        (kept / "report.json").write_text("findings", encoding="utf-8")
+        monkeypatch.setenv("CDSFL_SEAT_UNSEEN", str(kept))
+        argv, mech = _confine_seat_command(
+            ["/bin/sh", "-c", f"cd '{tmp_path}' && mv above moved; cat moved/project/logs/report.json"], box)
+        assert mech == PS.CONFINED, mech
+        r = subprocess.run(argv, cwd=box, capture_output=True, text=True, timeout=60)
+        assert "findings" not in r.stdout and (kept / "report.json").is_file(), r.stdout + r.stderr
 
 
 class TestTheMechanismIsReportedAndNeverAssumed:

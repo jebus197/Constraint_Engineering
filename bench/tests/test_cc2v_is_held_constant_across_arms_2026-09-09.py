@@ -35,6 +35,8 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
+from bench import paid_start  # noqa: E402
+from bench.experiment_11_orchestrator import load_default_config  # noqa: E402
 from bench.reference_runner_v3 import (  # noqa: E402
     RunnerConfig, _declared_models, _verification_step, base_model_label,
 )
@@ -56,7 +58,16 @@ def _cfg_for(arm_path):
 
 
 def test_the_arms_exist_so_this_file_is_not_vacuous():
-    assert len(ARMS) == 3, [p.name for p in ARMS]
+    assert len(ARMS) == 4, [p.name for p in ARMS]
+
+
+@pytest.mark.parametrize("arm", ARMS, ids=lambda p: p.stem)
+def test_the_start_that_cuts_the_list_leaves_the_checker_in(arm):
+    """Since 2026-12-28 a start asks only the reviewers its settings name. The check takes the 1st
+    that is CC2, so CC2 itself stays in every arm and stands before its other instances."""
+    exp = load_default_config()
+    paid_start.declared_reviewers(exp, _cfg_for(arm))
+    assert [m.label for m in exp.models if base_model_label(m.label) == "CC2"][0] == "CC2"
 
 
 @pytest.mark.parametrize("arm", ARMS, ids=lambda p: p.stem)

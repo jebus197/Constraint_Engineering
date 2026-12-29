@@ -35,6 +35,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -44,7 +45,9 @@ for _p in (str(REPO), str(REPO / "bench")):
         sys.path.insert(0, _p)
 
 import reference_runner_v3 as R  # noqa: E402
+from bench.dm._feedback import build_feedback_records, build_feedback_sections  # noqa: E402
 from bench.dm._rk_proof import build_proof_requests  # noqa: E402
+from bench.dm._types import Finding  # noqa: E402
 
 
 # --------------------------------------------------------------------------
@@ -155,6 +158,120 @@ def test_the_reader_is_load_bearing_and_this_suite_is_not_vacuous():
         "the old reader's signature failure was recomputed == exactly 1.0")
 
 
+#: The layout of ChatGPT and Codex in the paid runs of July (round 5 of exp43): the block above, but with a plain hyphen
+#: for the minus. Behind "nu_eff =" no value stood on the same line, and the sum of R_k was taken for nu_eff.
+WITH_A_HYPHEN = """R_old = 0.50
+η = 0.88
+d = 0.90
+p = 0.80
+q = η · d · p
+  = 0.88 · 0.90 · 0.80
+  = 0.6336
+
+R_det = R_old · (1 - q) / (1 - q · R_old)
+      = 0.1832 / 0.6832
+      = 0.2681
+
+S_k = 0.82
+ν_b = 0.04
+ν_f = 0.16
+
+ν_eff = 1 - (1 - ν_b) · (1 - (1 - S_k) · ν_f)
+      = 1 - 0.96 · (1 - 0.18 · 0.16)
+      = 1 - 0.932352
+      = 0.067648
+
+R_base = S_k · R_det + (1 - S_k) · R_old
+       = 0.3098
+
+R_k = R_base · (1 - ν_eff) + ν_eff
+    = 0.3098 · 0.932352 + 0.067648
+    = 0.3564
+"""
+#: CC2 on 2026-12-29, in the 1st genuine round under today's program: 4 of its 12 sums got a false remark.
+WITH_A_REMARK = """R_old=0.50, η=1.00, d=0.92, p=0.80, S_k=0.90, ν_eff=0.0347 (from ν_b=0.02, ν_f=0.15)
+q = 1.00×0.92×0.80 = 0.736
+R_det = 0.50×(1 - 0.736) / (1 - 0.736×0.50) = 0.2089
+R_base = 0.90×0.2089 + (1 - 0.90)×0.50 = 0.2380
+R_k = 0.2380×(1 - 0.0347) + 0.0347 = 0.264
+"""
+_GIVEN = "R_old=0.50, η=0.80, d=0.90, p=0.85, "
+
+
+@pytest.mark.parametrize("name, text, nu_eff", [
+    ("the sum over several lines, with a plain hyphen", WITH_A_HYPHEN, 0.067648),
+    ("a remark in brackets behind the value", WITH_A_REMARK, 0.0347),
+    ("nu_b and nu_f, as the directive asks, and no nu_eff",
+     _GIVEN + "S_k=0.90, ν_b=0.02, ν_f=0.15\nR_k = 0.3258", 0.0347),
+    ("dots between the quantities", "R_old=0.50 · η_int=0.80, c_ext=0 → η_combined=0.80 · d=0.90 (2 of 2 probes) · "
+     "p=0.85 · S_k=0.90 · ν_eff=0.0347 · **R_k=0.3258**", 0.0347),
+    ("names in backticks, a bullet each", "- `R_old` = 0.50 (prior)\n- `η` = 0.80\n- `d` = 0.90\n- `p` = 0.85\n"
+     "- `S_k` = 0.90\n- `ν_eff` = 0.0347\n- `R_k` = 0.3258", 0.0347),
+    ("a product with a word in it", _GIVEN + "S_k = A·E = 1 × mean(probe quiet = 1, no new errors = 1, rest = 0.7) = "
+     "0.90, ν_eff=0.0347\nR_k = 0.3258", 0.0347),
+    ("the difference named behind the sum", _GIVEN + "S_k=0.90, ν_eff=0.0347\nR_k = 0.3258\nΔR = R_old − R_k = 0.1742",
+     0.0347),
+    ("a colon behind each name, as DeepSeek writes", "- **R_old:** 0.50 (default prior).\n- **η (novelty):** 0.80. Not yet in the registry.\n"
+     "- **d**: 0.90\n- **p**: 0.85\n- **S_k:** 0.90. A single line.\n- **ν_b:** 0.02\n- **ν_f:** 0.15\n- **R_k = 0.3258**", 0.0347),
+    ("the rows of a table", "| R_old | 0.50 |\n| η | 0.80 |\n| d | 0.90 |\n| p | 0.85 |\n| S_k | 0.90 |\n| ν_eff | 0.0347 |\n| **R_k** | **0.3258** |",
+     0.0347),
+    ("an answer in JSON, as Gemini writes in round 0", '": "' + _GIVEN + 'S_k=0.90, ν_eff=0.0347\\nR_base = 0.3016\\nR_k = 0.3016 × '
+     '(1 - 0.0347) + 0.0347 = 0.3258",\n    "ADMISSIBILITY"', 0.0347),
+    ("TeX", "$R_{old} = 0.50$\n$\\eta = 0.80$, $d = 0.90$, $p = 0.85 \\rightarrow q=0.80\\times0.90\\times0.85=0.612$\n$S_k = 0.90$\n$\\nu_b = 0.02, \\nu_f = 0.15 "
+     "\\rightarrow \\nu_{eff} = 0.0347$\n$R_k = 0.3258$", 0.0347),
+    ("a count behind a name in front of its value", "- η: new because c_ext = 0\n- d: 2 readings of 2 agree\n- p: 12 probes ran\n" +
+     _GIVEN + "S_k=0.90, ν_eff=0.0347\nR_k = 0.3258", 0.0347),
+    ("a sum that replaces an earlier one", _GIVEN + "S_k=0.90, ν_eff=0.0347\nR_k = 0.3258\n(Supersedes the prior "
+     "R_k=0.4100, which did not reproduce.)", 0.0347),
+    # 23 of the 629 remarks on the stored answers (seat `fable`, 2026-12-29): the last value named was taken for the result
+    ("the value it replaces, named behind the sum as CC2 wrote it", _GIVEN + "S_k=0.90, ν_eff=0.0347\nR_k = 0.3258\n"
+     "Previously stated R_k = 0.4100; my own inputs do not give that.", 0.0347),
+    ("the case without a fix, worked out behind the sum", _GIVEN + "S_k=0.90, ν_eff=0.0347\nR_k = 0.3258\n"
+     "Without a fix the chain is S_k = 0 → R_base = 0.5000 → **R_k = 0.5750**.", 0.0347),
+    ("the round before, named behind the sum", _GIVEN + "S_k=0.90, ν_eff=0.0347\nCorrected: R_k = 0.3258 "
+     "(round 0 gave R_k = 0.4100 in error).", 0.0347),
+])
+def test_a_right_sum_passes_however_it_is_written(name, text, nu_eff):
+    """A sum called wrong is asked for again in the next round, and a mild finding is not released by it."""
+    status, stated, again = R._validate_rk_computation(text)
+    assert status == "PASS", f"{name}: {status}, stated {stated}, recomputed {again}, read {R._rk_sum(text)}"
+    assert R._rk_sum(text)["nu_eff"] == pytest.approx(nu_eff, abs=1e-4)
+
+
+@pytest.mark.parametrize("text, status", [
+    # the line that the instructions showed until 26 December: no Bayesian denominator, no (1 - nu_eff)
+    (_GIVEN + "S_k=0.90, ν_eff=0.05\nR_k = 0.50×(1 - 0.612)×0.90 + 0.05 = 0.2246", "FAIL"),
+    (_GIVEN + "S_k=0.90, ν_eff=0.0347\nR_k = 0.35", "WARN"),
+    # what was never stated cannot be held against the author
+    (_GIVEN + "S_k=0.90\nR_k = 0.33", "SKIP"),
+    # a verdict without a fix states no S_k: R_det alone, or with the re-injection
+    (_GIVEN + "S_k=N/A (no fix), ν_eff=0.02\nR_k = 0.2795", "PASS"),
+    (_GIVEN + "S_k=N/A (no fix), ν_eff=0.02\nR_k = 0.2795×0.98 + 0.02 = 0.2939", "PASS"),
+    (_GIVEN + "S_k=N/A (no fix), ν_eff=0.02\nR_k = 0.41", "SKIP"),
+    # a forecast that happens to be the right sum rescues no wrong result, and neither does a 2nd wrong value
+    (_GIVEN + "S_k=0.90, ν_eff=0.0347\nR_k = 0.4300\nIf the fix lands next round, R_k = 0.3258.", "FAIL"),
+    (_GIVEN + "S_k=0.90, ν_eff=0.0347\nR_k = 0.4300\nPreviously stated R_k = 0.4100.", "FAIL"),
+])
+def test_a_wrong_sum_is_still_called_wrong_and_an_unstated_input_is_not_held_against_it(text, status):
+    assert R._validate_rk_computation(text)[0] == status, R._rk_sum(text)
+
+
+def test_a_remark_on_a_sum_names_what_was_read_from_it():
+    """The author does not see its last answer again: without them it cannot tell its own slip from a misreading."""
+    finding = Finding(finding_id="F1", model_id="Codex", round_idx=0, flaw_class=1, severity=0.4, abstraction_index=0.5,
+                      description="the ratio is wrong", proposed_fix="0.356")
+    wrong = "FINDING_ID: F1\nCORROBORATION:\n" + _GIVEN + "S_k=0.90, ν_eff=0.05\nR_k = 0.2246\nVERIFIED: TRUE"
+    read = {}
+    rows = R.validate_round_rk([finding], {"Codex": wrong}, read)
+    assert rows["Codex"][0][1] == "FAIL"
+    assert read == {"F1": "R_old 0.5, q 0.612, S_k 0.9, nu_eff 0.05, R_k 0.2246"}
+    nothing_else = SimpleNamespace(cell_verdicts={}, final_verdicts={}, rejected_findings=[])
+    records = build_feedback_records(round_idx=0, findings=[finding], immune_result=nothing_else,
+                                     rk_validation=rows, rk_read=read)
+    said = build_feedback_sections(records, round_idx=1)["Codex"]
+    assert "you reported 0.22" in said and "READ FROM YOUR SUM: R_old 0.5, q 0.612, S_k 0.9, nu_eff 0.05, R_k 0.2246." in said
+
+
 # --------------------------------------------------------------------------
 # 2. The enforcement: an unproven severity may never make the gate looser.
 # --------------------------------------------------------------------------
@@ -231,6 +348,8 @@ def test_the_request_names_the_finding_and_both_numbers():
     assert "0.7700" in out, "the model should see the size of the discrepancy"
     assert "withdraw" in out.lower(), "withdrawal must be offered as legitimate"
     assert "unless its own test has\nconfirmed it" in out, "and never for a proven finding"
+    # In a run with a severity scale the severity is worked out elsewhere, and this asked for it a 2nd time (2026-12-29).
+    assert out.startswith("THE ARITHMETIC OF R_k IS MISSING") and "SEVERITY PROOF" not in out
 
 
 def test_a_wrong_sum_is_settled_by_its_own_test_alone():

@@ -297,7 +297,9 @@ def section3(rc, fe) -> dict:
         if fe.FIELD_BEGIN_PREFIX in text:
             carrying += 1
         norm = rc._normalise_field_labels(text)
-        before = rc._attach_falsifiers(rc._parse_findings_core("Seat", 1, norm), norm)
+        found = rc._parse_findings_core("Seat", 1, norm)
+        before = rc._attach_falsifiers(rc._as_filed(
+            "Seat", rc._with_those_headed_by_name("Seat", 1, norm, found)), norm)
         after = rc.parse_findings("Seat", 1, text)
         findings_total += len(before)
         same = len(before) == len(after) and all(

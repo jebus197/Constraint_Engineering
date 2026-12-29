@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -300,6 +301,77 @@ def test_no_halt_is_reachable_without_the_verdict_being_checked():
         f"a human-review halt is reachable without the verdict being consulted, "
         f"at line(s) {bad}: the flag alone would stop the run"
     )
+
+
+def test_a_person_is_asked_about_each_reason_once(tmp_path):
+    """The reason that had paused a run paused it again after every round that followed, and a paid
+    run could only have been rid of it by a change of its settings file, which the start check covers
+    (2026-12-29). Another reason still pauses, and so does the same one in another run."""
+    from bench import reference_runner_v3 as R
+    from bench.hil_review_trigger import Verdict
+    stalled, broken = (Verdict(True, why, reasons=("as measured",)) for why in ("STALLED_AND_OUT_OF_ROOM", "MECHANICALLY_BROKEN"))
+    assert R._hil_asked_before(stalled, tmp_path, "run") is stalled
+    for name, why in (("other_hil_r03", "MECHANICALLY_BROKEN"), ("run_hil_phase_0", "STALLED_AND_OUT_OF_ROOM")):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"hil_paused_at_round": 7, "hil_clause": why}))
+    again = R._hil_asked_before(stalled, tmp_path, "run")
+    assert (again.should_pause, again.clause) == (False, "STALLED_AND_OUT_OF_ROOM")
+    assert "in round 7 (run_hil_phase_0.json)" in again.reasons[0] and again.reasons[1:] == ("as measured",)
+    calm = Verdict(False, None)
+    (tmp_path / "run_hil_r09.json").write_text('{"hil_clause": ')          # damaged: it is named, and stops nothing
+    assert R._hil_asked_before(broken, tmp_path, "run") is broken and R._hil_asked_before(calm, tmp_path, "run") is calm
+    assert R._hil_pauses(tmp_path, "run") == [
+        {"round": 7, "clause": "STALLED_AND_OUT_OF_ROOM", "record": "run_hil_phase_0.json"},
+        {"round": None, "clause": "unreadable, JSONDecodeError", "record": "run_hil_r09.json"}]
+
+
+@pytest.mark.parametrize("notice", (
+    "You've hit your limit · resets 3am (Europe/London)",                        # as it stands in the archive
+    "You've hit your weekly limit · resets Jan 3 at 8pm (Europe/London)", "You're out of extra usage · resets 3am"))
+def test_a_used_up_plan_pauses_the_run_each_time(tmp_path, monkeypatch, notice):
+    """The founder, 2026-12-29: where the plan's allowance runs out, the work pauses. A paid run went on with the
+    reviewers that cost money, without the free ones and without a calculation. Read from the record of its calls,
+    as the run writes it."""
+    from bench import reference_runner_v3 as R
+    from bench.cost_ledger import keep, note
+
+    def weighed(round_idx, converged=False):
+        return R._hil_asked_before(assess(R._hil_evidence(
+            R.RunnerConfig(), round_idx, 0.0, [], R.FindingRegistry(), 0.0,
+            converged=converged, gamma_side_met=False)), tmp_path, "run")
+
+    monkeypatch.delenv("CDSFL_CALLS", raising=False)
+    assert not weighed(0).should_pause, "a run without a record is weighed as before"
+    monkeypatch.setenv("CDSFL_CALLS", str(tmp_path / "calls"))
+    assert not weighed(0).should_pause, "nothing is recorded yet"
+    note("round", round=0)
+    note("failed", error=f"RuntimeError: Claude CLI call failed after 1 attempts for fable. Last error: claude CLI returned 1: {notice}")
+    note("answered", seconds=9.5)
+    first = weighed(0)
+    assert (first.should_pause, first.clause) == (True, "PLAN_USED_UP_IN_ROUND_0") and notice in first.reasons[0], first
+    assert not weighed(0, converged=True).should_pause, "a run that has converged ends by itself"
+    # Carried on, it is no reason any more; used up again, now for a calculation, it is one again.
+    (tmp_path / "run_hil_r00.json").write_text(json.dumps({"hil_paused_at_round": 0, "hil_clause": first.clause}))
+    note("round", round=1)
+    note("cell", said=keep("CONFIRM"), ended=0)
+    assert not weighed(1).should_pause
+    note("round", round=2)
+    note("cell", said=keep(json.dumps({"is_error": True, "result": notice, "more": "x" * 300}, ensure_ascii=False)), ended=1)
+    again = weighed(2)
+    assert (again.should_pause, again.clause) == (True, "PLAN_USED_UP_IN_ROUND_2") and again.reasons[0].endswith(notice), again
+    # A review that quotes such words is no notice. The notice alone is one, also where it came back as an answer.
+    note("round", round=3)
+    note("said", text=keep(f"A review of 28 claims. {'It goes on. ' * 40} The log said: {notice}"))
+    note("cell", said=keep(f"{notice} is what the text quotes. {'It goes on. ' * 40}"), ended=0)
+    assert not weighed(3).should_pause
+    note("said", text=keep(notice))
+    assert weighed(3).clause == "PLAN_USED_UP_IN_ROUND_3"
+    # Printed bare, not as a row of its stream, it stands in the kept output alone (a played run of 2026-12-29).
+    note("round", round=4)
+    note("stream", ended=0, said=keep(f"{notice} is what the text quotes. {'It goes on. ' * 40}"))
+    assert not weighed(4).should_pause
+    note("stream", ended=1, said=keep(notice))
+    note("failed", error="RuntimeError: Claude CLI call failed after 1 attempts for fable. Last error: claude CLI returned 1: ")
+    assert weighed(4).clause == "PLAN_USED_UP_IN_ROUND_4"
 
 
 def test_the_uncalibrated_caveat_travels_into_the_report():

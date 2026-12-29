@@ -270,8 +270,21 @@ The exit code is 0 only when the run's own `completion_signal.json` says `CONVER
 
 For long runs, `bench/detached_launch.sh <config> <logfile> [--resume]` wraps the
 launcher in `nohup … & disown` and writes a pidfile beside the log, so the runner
-survives the terminal. **Note that as committed it `cd`s to the author's absolute
-repository path at line 6 — edit that line for your own clone.**
+survives the terminal. It starts the runner of the clone that it stands in.
+
+**The control and the 2 remaining exams in 1 go.** `bash bench/arc_sequencer.sh` takes no arguments and
+starts 3 PAID experiments (53, 50, 51), each after the one before it has converged. It halts when a run ends
+without converging, pauses for a person, is stopped by an alarm, or leaves traces of a look at a scoring key.
+A run also pauses after a round in which the share of the Claude plan was used up: the free reviewers and every
+calculation live on that plan. Start the chain again when the share is there again.
+Started again, it goes on where it stopped: a run that has ended is passed over, and one that broke off or
+paused is carried on. In 2 cases a person decides first, by naming the run's folder (several with a space
+between them):
+
+- `CDSFL_ARC_CARRY_ON=<run folder>`: an alarm or a fault stopped this run, and its cause is repaired. It goes
+  on where it stopped.
+- `CDSFL_ARC_STANDS=<run folder>`: this run stays as it is, stopped, or with traces that a person has read. The
+  next one begins. Nothing is taken off its record, and `bench/score_exam.py` still refuses a compromised run.
 
 *Verified 2026-08-07: `python3 bench/launch_exp42.py --help` exits 0 with a proper
 argparse usage block, and the `--dry-run` command above exits 0 and prints the plan
@@ -288,6 +301,11 @@ The runner prints progress to stderr with timestamps. Key things to watch:
 - Convergence gate status (per round)
 - ITC interventions (restart_fresh, change_focus)
 - Gamma estimation (updated per round)
+- "still at work after": a reviewer that is thinking leaves this line every 10 minutes; without any line for 20 minutes the
+  watch reports a stall
+- "RENEWING THE LOGIN OF THE CLAUDE PROGRAM FAILED": the login of that program ends after 8 hours and cannot be renewed behind
+  the fence of an exam, so a small question outside the fence renews it while a run goes on. After this line somebody
+  has to sign in, or the free reviewers and every calculation stop
 
 Once per round, read 1 whole question and 1 whole answer of each reviewer (`r{R}_{model}_*.json` in the
 run's folder: the answer stands under `response`, the question under `metadata.question`; runs from before
@@ -313,6 +331,14 @@ The reference run is `bench/logs/exp46_stage6_locationkey_live_20260728T103151Z/
 - `r{R}_{model}_{UTCstamp}.json` — the prompt/response record per model per round.
   `round{R}_{model}_{UTCstamp}.json` is a second, differently-shaped record of the
   same exchange (dispatch metadata rather than prompt text); both are kept.
+- `ladder_r{R}_{finding}_{model}_{UTCstamp}.json`, `sweep_r{R}_{pass}_{model}_{UTCstamp}.json`
+  — the same record of each answer outside the rounds, since 28 December 2026: from a
+  reviewer that was asked for a test of 1 finding, and from the closing sweep. In the
+  report a finding that such an answer proved or refuted names its file under
+  `falsifier_answer_file`.
+- `calls/` — since 28 December 2026 the record of every question to a model: `calls.jsonl` holds 1 line for each
+  request with its time, its tokens, its price and the version that answered, and `texts/` holds questions,
+  instructions and answers whole. `python3 bench/cost_ledger.py <run folder>` adds them up for each reviewer.
 - `macrophage_shadow_r{RR}.json`, `ouroboros_shadow_r{RR}.json` — shadow-cell
   telemetry.
 
@@ -456,14 +482,15 @@ per percent**. At 78 per cent a linear reading predicts about 35 min total
 against a real 53. The `cy` watchdog's stall detector is BYTE-based rather than
 percentage-based for this reason, and should stay so.
 
-API costs vary by experiment length. Rough estimates for a 20-round experiment:
+API costs depend on the number of rounds and on the reasoning level. Since 28 December 2026:
 
-- OpenRouter (Codex + ChatGPT): varies by model pricing
-- Google (Gemini): typically within free tier for research
-- DeepSeek: low cost, but chain-of-thought can consume tokens
-- CC2 (Claude CLI): included in Max subscription (no API cost)
-
-Total cost per experiment is typically modest. The main cost driver is DeepSeek's chain-of-thought token consumption and extended timeouts.
+- ChatGPT, Codex, Gemini and DeepSeek are asked over OpenRouter, each at its highest reasoning level. Reasoning is
+  billed as output, and it is the largest part of the price.
+- CC2 and Fable (Claude CLI) run on the Max subscription: no API cost, but a weekly allowance that a run can use up.
+- `python3 bench/cost_ledger.py <run folder>` says what a run has spent, also while it runs. The price is the one
+  that the service names in its answer.
+- No paid run starts without the founder's recorded word. `bench/directives/universal/paid_dispatch_authorisations.json`
+  holds it, with the estimate that he was given.
 
 ---
 

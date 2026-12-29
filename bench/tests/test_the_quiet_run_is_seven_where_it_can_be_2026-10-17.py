@@ -197,6 +197,27 @@ def test_a_start_that_asked_nobody_is_not_a_run(tmp_path, monkeypatch):
     assert _has_archived_run(cfg)
 
 
+def test_the_text_of_a_waiting_config_is_accepted_as_a_target(runner, monkeypatch):
+    """A rule of 2026-09-01 refused every text outside the project, and with it the 10 files of
+    the exams and of the control: a new refusal has to be tried on whatever still waits to run."""
+    import bench.falsifier_verify as fv
+    outside, refused = [], []
+    for path, cfg in _configs():
+        article = _find(cfg, "test_article")
+        if not article or _has_archived_run(cfg):
+            continue
+        folder, mark, _ = article.partition("/CDSFL_review_targets/")
+        if mark:            # each machine has this folder in another place
+            monkeypatch.setattr(fv, "STAGED_TARGET_ROOT", folder + mark.rstrip("/"))
+            outside.append(path.name)
+        try:
+            runner.repo_relative_target(article)
+        except ValueError as exc:
+            refused.append((path.name, str(exc)[:90]))
+    assert outside, "no waiting file names a text outside the project; this test has gone blind"
+    assert not refused, refused
+
+
 def test_an_already_run_config_is_left_as_the_record():
     """ANTI-OVERREACH. The archived configs must still read 3.
 

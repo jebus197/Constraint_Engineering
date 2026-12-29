@@ -68,13 +68,14 @@ def _pre_envelope_pipeline(model_id: str, round_idx: int, response: str):
     """The parser EXACTLY as it stood before the overlay existed.
 
     Not a reconstruction from memory: it is the body of `parse_findings` with the
-    one new line removed, calling the same 3 live functions. That is what makes
+    one new line removed, calling the same 5 live functions. That is what makes
     `TestTheArchiveIsUnchanged` a comparison of 2 executing forms rather than an
     assertion about one.
     """
     text = rc._normalise_field_labels(response)
-    return rc._attach_falsifiers(rc._parse_findings_core(model_id, round_idx, text),
-                                 text)
+    found = rc._parse_findings_core(model_id, round_idx, text)
+    return rc._attach_falsifiers(rc._as_filed(
+        model_id, rc._with_those_headed_by_name(model_id, round_idx, text, found)), text)
 
 
 def _load_measurement():
@@ -560,6 +561,45 @@ class TestTheOverlayAddsAndNeverTakesAway:
         assert ids == {"Seat_F001"}, (
             "a reply written entirely in envelopes was recorded twice: once "
             "correctly and once as a severity-0.3 blob of its own raw text")
+
+    def test_the_words_outside_the_marks_belong_to_the_name_inside_them(self):
+        """2026-12-28: the name and the severity between marks, the rest in plain lines. 1 such reply
+        was filed as 1 unreadable block at 0.3 (Codex-SIM, 28 October 2026: 0.85 and 0.9), and in 7
+        the findings lost their class and index
+        (`experimental_notes/evidence/the_cells_2026-12-28/heads_read_again.py`)."""
+        reply = "".join(
+            f"{BEG} field=FINDING_ID id={n}>>>{n}{END}\n**SEVERITY:** {BEG} field=SEVERITY id={n}>>>{s}{END}\n"
+            f"**FLAW_CLASS:** 5 (correctness)\n**ABSTRACTION_INDEX:** 0.25\n\n**FIND:** {n} is wrong\n\n"
+            for n, s in (("F001", "0.85"), ("F002", "0.9")))
+        assert [(f.finding_id, f.severity, f.flaw_class, f.abstraction_index, f.description)
+                for f in rc.parse_findings("Seat", 1, reply)] == [
+            ("Seat_F001", 0.85, 5, 0.25, "F001 is wrong"), ("Seat_F002", 0.9, 5, 0.25, "F002 is wrong")]
+
+    def test_marks_under_another_way_to_write_the_name_reach_the_finding(self, capsys):
+        """`id=GEMSIM_F006` with `Gemini-SIM_F006` between the marks: 0.55 was stated and 0.5 filed
+        (15 October 2026). A set with words of its own is a finding by its own id, whatever name
+        stands between its marks."""
+        def marks(owner, **fields):
+            return "".join(f"{BEG} field={k} id={owner}>>>{v}{END}\n" for k, v in fields.items())
+        reply = (marks("F007", FINDING_ID="F006", SEVERITY="0.8", DESCRIPTION="another fault")
+                 + "\n## F006 \u2014 DISCOVERY (new)\n\n"
+                 + marks("GEMSIM_F006", FINDING_ID="Gemini-SIM_F006", SEVERITY="0.55", ABSTRACTION_INDEX="0.70")
+                 + "FLAW_CLASS: 4\n\n**FIND.** the gate reads a stale label\n")
+        assert [(f.finding_id, f.severity, f.flaw_class, f.abstraction_index, f.description)
+                for f in rc.parse_findings("Gemini-SIM", 3, reply)] == [
+            ("Gemini-SIM_F006", 0.55, 4, 0.7, "the gate reads a stale label"),
+            ("Gemini-SIM_F007", 0.8, 1, 0.5, "another fault")]
+        assert "begins no finding" not in capsys.readouterr().err
+
+    def test_an_entry_filed_again_between_marks_is_named_and_not_filed(self, capsys):
+        """Its heading names the entry of the register: it is that entry, not a new finding."""
+        def one(owner, heading):
+            return (f"## {heading}\n\n{BEG} field=FINDING_ID id={owner}>>>{owner}{END}\n"
+                    f"{BEG} field=SEVERITY id={owner}>>>0.4{END}\n\n**FIND.** {owner} is wrong\n\n")
+        reply = one("GEMINI_F002", "RESIDUAL CLEARING \u2014 C0016 (REOPENED)") + one("F008", "NEW")
+        assert [(f.finding_id, f.description) for f in rc.parse_findings("Gemini-SIM", 3, reply)] == [
+            ("Gemini-SIM_F008", "F008 is wrong")]
+        assert "begins no finding [Gemini-SIM], though it looks like the head of one: 'GEMINI_F002'" in capsys.readouterr().err
 
     def test_the_unstructured_fallback_is_NOT_removed(self):
         """The other half of the additive standard. The mechanic still fires."""

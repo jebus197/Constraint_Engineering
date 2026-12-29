@@ -15,8 +15,10 @@ This file holds that answer by EXECUTION wherever execution is possible:
   * the halt property is established with the ast module over the live
     runners, and the test FAILS IF IT FINDS NO BRANCH, so it cannot go
     vacuous the way a string search would when the wiring moves;
-  * the "never been on" figure is recomputed from the shipped configs on every
-    run rather than quoted from a note;
+  * which shipped configs turn it on is recomputed on every run rather than
+    quoted from a note: none until 2026-12-29, and since then the 3 paid runs
+    of that batch, on his ruling of 2026-10-11 (a stop "should only be triggered
+    if there is substantial evidence" that the run will not converge);
   * the archive distinction -- a source copy mentioning the key is not a run
     that paused -- is recomputed through `bench.counting`, which excludes this
     file from its own scan. That is the self-inclusion shape task C2 exists to
@@ -31,6 +33,7 @@ import ast
 import json
 import pathlib
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -140,7 +143,12 @@ def _find_key(obj, key):
     return None
 
 
-def test_no_shipped_config_has_ever_turned_it_on():
+#: The files that have it on, by his ruling of 2026-10-11 (`pf:68818adf62bf`). Each says so and why.
+ON_BY_HIS_RULING = ["50_physics_exam_live_redesigned_2026-09-10.json", "51_biology_exam_live_redesigned_2026-09-10.json",
+                    "53_control_zero_restart_2026-12-27.json"]
+
+
+def test_only_the_files_of_his_ruling_turn_it_on():
     """Recomputed every run. The denominator is asserted non-empty first."""
     configs = _shipped_configs()
     assert configs, ("no shipped configs found under bench/exp*_configs/ -- "
@@ -151,13 +159,21 @@ def test_no_shipped_config_has_ever_turned_it_on():
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if _find_key(data, SWITCH) is True:
+        if data.get(SWITCH) is True:
             enabling.append(path.name)
-    assert not enabling, (
-        f"{len(enabling)} of {len(configs)} shipped configs now enable "
-        f"{SWITCH}: {enabling}. C9 recorded 0, so the switch has been turned "
-        f"on somewhere and the autonomous-convergence claim needs checking "
-        f"against those runs.")
+            why = data["_changes_2026_12_28"]["changed"][SWITCH]
+            assert why["now"] is True and "The founder, 2026-10-11" in why["why"], path.name
+            # A pause tells the person who is asked all that the specification names.
+            from bench import reference_runner_v3 as runner
+            told = runner._hil_interaction_at_pause(
+                runner.RunnerConfig.from_dict(data), SimpleNamespace(clause="STALLED", reasons=["why"]), 1)
+            assert told["complete"], told["missing_elements"]
+        else:
+            assert _find_key(data, SWITCH) is not True, f"{path.name}: {SWITCH} stands where no run reads it"
+    assert sorted(enabling) == ON_BY_HIS_RULING, (
+        f"{len(enabling)} of {len(configs)} shipped configs enable {SWITCH}: "
+        f"{enabling}. A run that pauses is steered, so its convergence figure "
+        f"is no autonomous one: each file that turns it on needs his ruling.")
 
 
 def test_a_source_copy_under_logs_is_not_a_run_that_paused():

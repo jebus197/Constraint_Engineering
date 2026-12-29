@@ -1,0 +1,4 @@
+65 findings carry the faulty sentence and its correction; 488 questions to 9 tools
+told apart by some tool: 0 of 65, exact 95 % interval [0.000, 0.055] by scipy, [0.000, 0.055] by statsmodels
+judged the wrong way round by some tool: 5 of 65, exact 95 % interval [0.025, 0.170] by scipy, [0.025, 0.170] by statsmodels
+Counter({('stoichiometric_balance', 'REJECTED', 'REJECTED'): 9, ('dimensional_analysis', 'REJECTED', 'REJECTED'): 9, ('dimensional_analysis', 'UNCERTAIN', 'REJECTED'): 7, ('chemistry_structure', 'REJECTED', 'REJECTED'): 5, ('stoichiometric_balance', 'UNCERTAIN', 'REJECTED'): 5, ('dimensional_analysis', 'CONFIRMED', 'CONFIRMED'): 4, ('statsmodels', 'CONFIRMED', 'REJECTED'): 3, ('scipy', 'CONFIRMED', 'REJECTED'): 3, ('dimensional_analysis', 'CONFIRMED', 'UNCERTAIN'): 2, ('dimensional_analysis', 'CONFIRMED', 'REJECTED'): 2, ('dimensional_analysis', 'UNCERTAIN', 'CONFIRMED'): 1})

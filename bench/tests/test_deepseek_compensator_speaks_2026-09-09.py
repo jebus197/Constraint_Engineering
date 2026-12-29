@@ -41,6 +41,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "bench"))
 
 import bench.decomposed_dispatch as DD  # noqa: E402
+from bench.runner_core import parse_findings  # noqa: E402
 
 #: A reply that HAS a finding and NO runnable falsifier -- the only shape the
 #: repair acts on. The marker must match `_FINDING_PRESENT_RE`, which wants
@@ -93,7 +94,8 @@ def _reply(text):
 
 def test_the_fixture_actually_needs_repair():
     """Guards every test below against passing on a no-op."""
-    assert not DD._RUNNABLE_FALSIFIER_RE.search(NEEDS_REPAIR)
+    (finding,) = parse_findings("deepseek-v4-pro", 0, NEEDS_REPAIR)
+    assert not finding.falsifier_code
     assert DD._FINDING_PRESENT_RE.search(NEEDS_REPAIR)
 
 
@@ -118,12 +120,74 @@ def test_a_repair_that_returns_nothing_runnable_is_announced(capsys):
 
 
 def test_a_successful_repair_is_announced_and_used(capsys):
-    good = "FALSIFIER:\n```python\nassert 0, 'FALSIFIED'\n```\n"
+    good = "FALSIFIER: F001\n```python\nassert 0, 'FALSIFIED'\n```\n"
     out = DD._falsifier_format_repair(_Client(lambda kw: _reply(good)),
                                       "deepseek-v4-pro", NEEDS_REPAIR, 1000, 30)
-    # The function strips what it receives, so compare on the stripped form.
-    assert out == good.strip()
+    assert out.startswith(NEEDS_REPAIR), "the review itself must stand, word for word"
     assert "format-repair applied" in _captured(capsys)
+    (finding,) = parse_findings("deepseek-v4-pro", 0, out)
+    assert finding.falsifier_code.strip() == "assert 0, 'FALSIFIED'"
+
+
+#: 3 findings in the order the question asks for, the 2nd of them with a test.
+REVIEW = "".join(
+    f"FINDING_ID: F00{n}\nSEVERITY: 0.{n}\nFLAW_CLASS: 5\nABSTRACTION_INDEX: 0.3\n"
+    f"FIND: value {n} is wrong\nFOLLOW: table {n} rests on it\nFIX: write {n}{n} for {n}\n{test}\n"
+    for n, test in ((1, "FALSIFIER: compute it by hand"),
+                    (2, "FALSIFIER:\n```python\nassert 0, 'own'\n```"),
+                    (3, "FALSIFIER: look it up")))
+
+
+def test_only_the_missing_tests_are_asked_for_and_the_review_keeps_its_other_fields():
+    """Until 2026-12-28 the answer to this question took the place of the review: 36 of
+    DeepSeek's 63 paid answers since exp43 lost their FIX, FOLLOW and flaw class that way."""
+    asked = [{"role": "system", "content": "the rules"}, {"role": "user", "content": "the text under review"}]
+    seen = []
+
+    def _answer(kw):
+        seen.append(kw["messages"])
+        return _reply("FALSIFIER: F003\n```python\nassert 0, 'third'\n```\n"
+                      "FALSIFIER: F001\n```python\nassert 0, 'first'\n```\n"
+                      "FALSIFIER: F002\n```python\nassert 0, 'nobody asked for this'\n```")
+    out = DD._falsifier_format_repair(_Client(_answer), "deepseek-v4-pro", REVIEW, 1000, 30, asked=asked)
+    ((*before, answer, question),) = seen
+    assert before == asked and answer == {"role": "assistant", "content": REVIEW}
+    assert "F001, F003." in question["content"] and "F002" not in question["content"]
+    assert asked[-1]["content"] == "the text under review", "the caller's own list must not grow"
+    found = {f.finding_id[-4:]: f for f in parse_findings("deepseek-v4-pro", 0, out)}
+    assert {k: f.falsifier_code.strip() for k, f in found.items()} == {
+        "F001": "assert 0, 'first'", "F002": "assert 0, 'own'", "F003": "assert 0, 'third'"}
+    was = {f.finding_id[-4:]: f for f in parse_findings("deepseek-v4-pro", 0, REVIEW)}
+    for name, f in found.items():
+        assert (f.severity, f.flaw_class, f.proposed_fix) == (
+            was[name].severity, was[name].flaw_class, was[name].proposed_fix)
+        assert f.proposed_fix
+
+
+@pytest.mark.parametrize("way", ["whole", "in parts"])
+def test_both_ways_to_deepseek_ask_in_the_same_conversation(monkeypatch, way):
+    """Without the text before it the model wrote its test for a text it could not see."""
+    import experiment_11_orchestrator as E11
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "a stand-in, no key")
+    asked = []
+
+    def _answer(kw):
+        asked.append([dict(m) for m in kw["messages"]])
+        last = kw["messages"][-1]["content"]
+        return _reply("FALSIFIER: F001\n```python\nassert 0, 'first'\n```" if "Write the missing tests" in last
+                      else NEEDS_REPAIR)
+    monkeypatch.setattr("openai.OpenAI", lambda **kw: _Client(_answer))
+    if way == "whole":
+        out = E11.call_deepseek("deepseek-v4-pro", "the rules", "THE TEXT", tools=[{"type": "function"}],
+                                timeout=5, max_retries=1)
+    else:
+        out = DD._decomposed_deepseek("deepseek-v4-pro", "the rules",
+                                      [DD.DecomposedChunk("THE TEXT", "part 1")], "file your findings",
+                                      1000, 5, enable_tools=True).text
+    assert "assert 0, 'first'" in out and out.startswith(NEEDS_REPAIR.strip())
+    *before, answer, question = asked[-1]
+    assert before == asked[-2], "the question for the tests must go on from the question for the review"
+    assert answer["role"] == "assistant" and "Write the missing tests" in question["content"]
 
 
 def test_a_response_needing_no_repair_never_dispatches():

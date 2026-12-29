@@ -2138,6 +2138,7 @@ def compose(
     interaction_surface: str = "",
     coherence_pruning: bool = False,
     role: str | None = None,
+    whole: bool = False,
 ) -> ComposedDirectiveSet:
     """Compose a per-dispatch directive set from all applicable layers.
 
@@ -2179,6 +2180,8 @@ def compose(
     transform = _cap_identity.resolve_or_alarm(
         PHENOTYPE_TRANSFORMS, model, "phenotype transform",
         default=PhenotypeTransform())
+    if whole:       # nothing cut, shortened or reworded: the text holds instructions and no work
+        transform = PhenotypeTransform(max_directive_chars=10**6)
 
     # Apply phenotype transform to domain packet text (NOT to universal — HARD).
     #

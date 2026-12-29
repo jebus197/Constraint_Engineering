@@ -868,10 +868,10 @@ def route(
       4. Caller escalates to HIL only if none of these resolves it.
 
     ``self_rung_enabled`` defaults True on the founder's ruling of 2026-10-06:
-    *"Nor is there any harm in turning it on and leaving it on."* Set it False for a
-    pre-registered arm whose declared outcome depends on the empty-ladder deferral --
-    `bench/exp56_configs/d9_single_model_with_agents.json` is the one such arm, and
-    it has not yet run.
+    *"Nor is there any harm in turning it on and leaving it on."* Nothing sets it False:
+    `bench/exp56_configs/d9_single_model_with_agents.json`, the 1 arm whose declared outcome
+    depended on the empty ladder, says since 2026-12-28 that a finding goes back once to the
+    seat that raised it and is deferred only then.
     """
     fid = finding.get("finding_id") or finding.get("id") or "?"
 

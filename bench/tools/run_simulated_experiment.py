@@ -511,7 +511,7 @@ def build_parser() -> argparse.ArgumentParser:
 #: experiment. Every failure path here returns quietly and the run proceeds
 #: unwatched, which is worse than watched and far better than halted. Set
 #: CDSFL_NO_CY_WATCHDOG=1 to suppress it.
-def _start_cy_watchdog(outcome_dir, console_log):
+def _start_cy_watchdog(outcome_dir, console_log, hours=36):
     """Spawn the cy watchdog against THIS run. Returns the Popen or None."""
     if os.environ.get("CDSFL_NO_CY_WATCHDOG", "").strip():
         return None
@@ -526,8 +526,8 @@ def _start_cy_watchdog(outcome_dir, console_log):
              "--outcome-dir", str(outcome_dir),
              "--interval", "60", "--stall-seconds", "1200",
              # It ends with the run; the hours only end a watch whose run hangs. A paid run
-             # may last 24 since 2026-12-27, and with 12 it would have gone on unwatched.
-             "--heartbeat-minutes", "25", "--max-hours", "36",
+             # hands over its own limit and 12 more, or it would go on unwatched (2026-12-28).
+             "--heartbeat-minutes", "25", "--max-hours", str(hours),
              #: 3 eighths of the machine: 3,072 MiB on 8 GiB. No command of a seat
              #: needs that, and macOS began ending his programs at 4,503.
              "--max-process-mib", str(

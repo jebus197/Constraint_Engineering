@@ -27,6 +27,7 @@ import os
 import subprocess
 import sys
 import time
+import types
 from pathlib import Path
 
 import pytest
@@ -177,6 +178,15 @@ class TestTroubleAndProgressAreSpoken:
                   "--stall-seconds", "3600", "--once", "--interval", "1"])
         assert "ARMED" in r.stdout
         assert "2 round(s) landed" in r.stdout, r.stdout
+
+    def test_every_message_of_a_run_is_a_line_of_its_own(self, monkeypatch):
+        """The watch reads line by line. The runner wrote a message and its line's end apart, so where 2 reviewers
+        answered in the same moment both messages stood in 1 line."""
+        from bench.experiment_11_orchestrator import _log
+        written = []
+        monkeypatch.setattr(sys, "stderr", types.SimpleNamespace(write=written.append, flush=lambda: None))
+        _log("a reviewer has answered")
+        assert written[0].endswith("] a reviewer has answered\n") and not any(written[1:])
 
 
 class TestItCannotItselfBecomeTheSilentWatcher:

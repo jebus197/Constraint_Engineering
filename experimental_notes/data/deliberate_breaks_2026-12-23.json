@@ -1,4 +1,219 @@
 {
+  "every fault is filed, small ones too": {
+    "tests": [
+      "bench/tests/test_round_context.py",
+      "-x"
+    ],
+    "cases": [
+      [
+        "bench/dm/_round_context.py",
+        "the last rounds are not asked for new faults",
+        "file EVERY new fault you find",
+        "file no new fault",
+        "test_the_last_rounds_ask"
+      ],
+      [
+        "bench/directives/universal/cdsfl_core_formal.md",
+        "the system prompt lets small defects out",
+        "**Every defect you\nhave seen is filed, each",
+        "**Every serious defect you\nhave seen is filed, each",
+        "test_no_system_prompt_tells"
+      ],
+      [
+        "bench/directives/universal/cdsfl_core_formal.md",
+        "a remark that names no defect is filed too",
+        "does not affect correctness) MUST NOT be emitted as findings.",
+        "does not affect correctness) are emitted as findings too.",
+        "test_no_system_prompt_tells"
+      ]
+    ]
+  },
+  "the runner keeps what a cell said whole": {
+    "tests": [
+      "bench/tests/test_score_exam.py",
+      "-x"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the record cuts the specialist's mark off",
+        "\"evidence\": getattr(_v, \"evidence\", \"\") or \"\",",
+        "\"evidence\": (getattr(_v, \"evidence\", \"\") or \"\")[:300],",
+        "test_the_runner_writes_a_row"
+      ]
+    ]
+  },
+  "a start asks whom its settings name": {
+    "tests": [
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py",
+      "-x"
+    ],
+    "cases": [
+      [
+        "bench/paid_start.py",
+        "every reviewer of the project is asked",
+        "    asked = [replace(m, secondary_api=\"claude_cli\", secondary_model_id=\"opus\") if m.api == \"claude_cli\" else m\n             for m in have.values() if m.label in named or m.label == \"CC2\"]\n",
+        "    asked = [replace(m, secondary_api=\"claude_cli\", secondary_model_id=\"opus\") if m.api == \"claude_cli\" else m\n             for m in have.values()]\n",
+        "test_a_start_asks_whom_its_settings_name"
+      ],
+      [
+        "bench/paid_start.py",
+        "the reviewer that checks findings is left out",
+        " or m.label == \"CC2\"]",
+        "]",
+        "test_a_start_asks_whom_its_settings_name"
+      ],
+      [
+        "bench/paid_start.py",
+        "an unknown name is passed over",
+        "    if wrong or not named:\n",
+        "    if not named:\n",
+        "test_a_reviewer_nobody_knows"
+      ],
+      [
+        "bench/paid_start.py",
+        "a run without a reviewer begins",
+        "    if wrong or not named:\n",
+        "    if wrong:\n",
+        "test_a_reviewer_nobody_knows"
+      ],
+      [
+        "bench/paid_start.py",
+        "a name given twice is not noticed",
+        " or named.count(n) > 1",
+        "",
+        "test_a_reviewer_nobody_knows"
+      ],
+      [
+        "bench/paid_start.py",
+        "a free arm goes on to a paid route",
+        "    asked = [replace(m, secondary_api=\"claude_cli\", secondary_model_id=\"opus\") if m.api == \"claude_cli\" else m\n             for m in have.values() if m.label in named or m.label == \"CC2\"]\n",
+        "    asked = [m\n             for m in have.values() if m.label in named or m.label == \"CC2\"]\n",
+        "test_a_start_asks_whom_its_settings_name"
+      ],
+      [
+        "bench/paid_start.py",
+        "a free arm can reach a paid address",
+        "        if not paid:  ",
+        "        if False:  ",
+        "test_a_start_asks_whom_its_settings_name"
+      ],
+      [
+        "bench/paid_start.py",
+        "the addresses stay closed after the run",
+        "sys.stdout, sys.stderr, socket.getaddrinfo = out, err, resolver\n",
+        "sys.stdout, sys.stderr = out, err\n",
+        "test_a_start_asks_whom_its_settings_name"
+      ],
+      [
+        "bench/paid_start.py",
+        "an arm that costs money cannot reach a paid address",
+        "        if not paid:  ",
+        "        if True:  ",
+        "test_a_start_asks_whom_its_settings_name"
+      ],
+      [
+        "bench/paid_start.py",
+        "the instances share 1 folder",
+        "    if own and len(with_a_shell) > 1:",
+        "    if False:",
+        "test_a_start_asks_whom_its_settings_name"
+      ],
+      [
+        "bench/paid_start.py",
+        "the record does not say what a run costs",
+        "            \"costs_money\": paid,\n",
+        "            \"costs_money\": True,\n",
+        "test_a_start_asks_whom_its_settings_name"
+      ],
+      [
+        "bench/paid_start.py",
+        "an instance gets another role's settings",
+        "replace(have[\"CC2\"], label=name, role=\"participant\")",
+        "replace(have[\"CC2\"], label=name, role=\"participant\", timeout=300)",
+        "test_a_start_asks_whom_its_settings_name"
+      ]
+    ]
+  },
+  "an instance of a model is that model": {
+    "tests": [
+      "bench/tests/test_sim_label_does_not_disable_the_runner_2026-08-30.py",
+      "bench/tests/test_panel_cwd_reaches_worker_threads_2026-09-08.py",
+      "-x"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "an instance is a stranger to the tables",
+        "    return \"CC2\" if lab in CC2_COPIES else lab\n",
+        "    return lab\n",
+        "test_it_is_given_what_cc2_is_given"
+      ],
+      [
+        "bench/runner_core.py",
+        "an instance gets a stranger's context",
+        "        \"CC2\" if model_label in CC2_COPIES else model_label, _DEFAULT_BUDGET_CEILING)",
+        "        model_label, _DEFAULT_BUDGET_CEILING)",
+        "test_it_is_given_what_cc2_is_given"
+      ],
+      [
+        "bench/runner_core.py",
+        "an instance gets a stranger's capabilities",
+        "\"CC2\" if mc.label in CC2_COPIES else mc.label,",
+        "mc.label,",
+        "test_it_is_given_what_cc2_is_given"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the report calls all 5 the same",
+        "    if str(label).removesuffix(\"-SIM\") in CC2_COPIES:\n",
+        "    if False:\n",
+        "test_a_report_tells_the_instances_apart"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "an instance works in the common folder",
+        "set_panel_cwd(_own if os.path.isdir(_own) else _seat_cwd)",
+        "set_panel_cwd(_seat_cwd)",
+        "test_the_seat_dispatcher_confines_itself"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a reviewer without a folder of its own is not confined",
+        "set_panel_cwd(_own if os.path.isdir(_own) else _seat_cwd)",
+        "set_panel_cwd(_own)",
+        "test_the_seat_dispatcher_confines_itself"
+      ]
+    ]
+  },
+  "every cell of experiment 52 is asked in the same way": {
+    "tests": [
+      "bench/tests/test_exp52_factor_switches.py"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the setting has no effect",
+        "    if _ASK_WHOLE[\"enabled\"]:\n        return False\n",
+        "",
+        "test_nobody_is_asked_in_parts_then"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a failed whole question goes on in parts",
+        "        if not stopped and not _ASK_WHOLE[\"enabled\"]:\n",
+        "        if not stopped:\n",
+        "test_nobody_is_asked_in_parts_then"
+      ],
+      [
+        "bench/exp52_configs/52_factorial_cell_C.json",
+        "1 cell is asked in parts again",
+        "  \"ask_whole\": true,\n",
+        "  \"ask_whole\": false,\n",
+        "test_all_5_files_ask_whole"
+      ]
+    ]
+  },
   "paid calls are refused in child processes": {
     "tests": [
       "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py"
@@ -7,8 +222,8 @@
       [
         "bench/runner_core.py",
         "the parent stops telling the child",
-        "              paid_tripwire_installed(), get_panel_cwd()),\n",
-        "              False, get_panel_cwd()),\n",
+        "              paid_tripwire_installed(), get_panel_cwd(), current_call()),\n",
+        "              False, get_panel_cwd(), current_call()),\n",
         "test_the_child_refuses_when_its_parent_does"
       ],
       [
@@ -1477,8 +1692,8 @@
       [
         "bench/reference_runner_v3.py",
         "a run cut in its first round is called partial",
-        "_missing = _expected - _seen if start_round else set()",
-        "_missing = _expected - _seen",
+        "_missing = _expected - _seen - _known if start_round else set()",
+        "_missing = _expected - _seen - _known",
         "test_every_seat_is_sent"
       ],
       [
@@ -1599,6 +1814,13 @@
         "        self._tally.update(state[\"tally\"])\n",
         "",
         "test_it_records_the_same"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the register is left empty when a run is carried on",
+        "                setattr(registry, _part, getattr(_saved, _part))\n",
+        "                pass\n",
+        "test_whatever_the_loop_carries"
       ]
     ]
   },
@@ -3351,8 +3573,8 @@
       [
         "bench/reference_runner_v3.py",
         "a report does not know that its run paused",
-        "logs_dir.glob(f\"{cfg.experiment_name}_hil_r*.json\"))]\n",
-        "logs_dir.glob(f\"{cfg.experiment_name}_hil_none_*.json\"))]\n",
+        "        _paused = _hil_pauses(logs_dir, cfg.experiment_name)\n",
+        "        _paused = []\n",
         "test_a_report_says_whether_the_run_ever_paused"
       ],
       [
@@ -3375,6 +3597,13 @@
         "    if (len(result[\"rounds\"]) >= effective_max and \"converged_at\" not in result\n",
         "    if (False and \"converged_at\" not in result\n",
         "test_a_run_that_has_played_all_its_rounds_says_so"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a run that an alarm stopped only closes again when a person carries it on",
+        "    if (result.get(\"halted\") and _its_report.is_file()\n",
+        "    if (False and _its_report.is_file()\n",
+        "test_a_halted_run_that_was_closed_goes_on_when_a_person_carries_it_on"
       ]
     ]
   },
@@ -3422,14 +3651,14 @@
       [
         "bench/runner_core.py",
         "a withdrawal under the seat's own name is a finding again",
-        "                    _log(f\"  not read as a finding [{model_id}]: {_fid}, headed WITHDRAWN\")\n                    continue\n",
-        "                    pass\n",
+        "                if _NO_NEW_ONE.search(_title):\n",
+        "                if False:\n",
         "test_a_withdrawal_headed_with_the_seats_own_name_is_no_finding"
       ],
       [
         "bench/runner_core.py",
         "a withdrawal is passed over in silence",
-        "                    _log(f\"  not read as a finding [{model_id}]: {_fid}, headed WITHDRAWN\")\n",
+        "                    _log(f\"  not read as a finding [{model_id}]: {_fid}, headed {_title[:60]}\")\n",
         "",
         "test_a_withdrawal_headed_with_the_seats_own_name_is_no_finding"
       ],
@@ -3555,7 +3784,7 @@
       [
         "bench/runner_core.py",
         "the labelled lines win even with fewer words",
-        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, _, begins in _names_in(reply, model_id)):\n",
+        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, *_, begins in (\n                *_names_in(reply, model_id), *_headed_by_name(reply, model_id))):\n",
         "    if not labelled:\n",
         "test_"
       ],
@@ -3649,6 +3878,20 @@
         "    if _SIM_SUFFIX in bare or not re.fullmatch(\n",
         "    if _SIM_SUFFIX in bare or not re.match(\n",
         "test_such_a_finding_has_its_own_test_and_1_told_of_again_is_none"
+      ],
+      [
+        "bench/runner_core.py",
+        "the word fix in a sentence begins a repair",
+        "            r'(?:(?m:^)(?:[^\\n]*\\|)?[^\\w\\n\"\\']*(?:\\d+[.)]?[^\\w\\n\"\\']*)?|(?<=[.!?)] )(?=\\**FIX\\b)|(?=[Pp][Rr][Oo][Pp][Oo][Ss][Ee][Dd]))'\n",
+        "            r'(?:)'\n",
+        "test_the_word_fix_in_a_sentence_or_in_code_begins_no_repair"
+      ],
+      [
+        "bench/runner_core.py",
+        "a repair in plain words that ends an answer is lost",
+        "|[Cc][Oo][Rr][Rr][Oo])|$)|\\Z)',",
+        "|[Cc][Oo][Rr][Rr][Oo])|$))',",
+        "test_a_repair_in_plain_words_that_ends_an_answer_is_kept"
       ]
     ]
   },
@@ -3830,8 +4073,8 @@
       [
         "bench/tools/sim_dispatch_shim.py",
         "a notice counts as an answer on the backup route",
-        "enable_tools=enable_tools,\n                        require_substance=True)\n    return _mt",
-        "enable_tools=enable_tools)\n    return _mt",
+        "enable_tools=enable_tools,\n                            require_substance=True)\n        except Exception",
+        "enable_tools=enable_tools)\n        except Exception",
         "test_a_used_up_allowance_is_no_convergence"
       ],
       [
@@ -3851,23 +4094,44 @@
       [
         "bench/reference_runner_v3.py",
         "the pause rule is not told that gamma has nothing against the run",
-        "                converged=converged, gamma_side_met=_gamma_side_met))\n",
-        "                converged=converged, gamma_side_met=False))\n",
+        "                converged=converged, gamma_side_met=_gamma_side_met)), logs_dir, cfg.experiment_name)\n",
+        "                converged=converged, gamma_side_met=False)), logs_dir, cfg.experiment_name)\n",
         "test_a_quiet_run_ends_by_itself"
       ],
       [
         "bench/reference_runner_v3.py",
         "the pause rule is not told that the run converged",
-        "                converged=converged, gamma_side_met=_gamma_side_met))\n",
-        "                converged=False, gamma_side_met=_gamma_side_met))\n",
+        "                converged=converged, gamma_side_met=_gamma_side_met)), logs_dir, cfg.experiment_name)\n",
+        "                converged=False, gamma_side_met=_gamma_side_met)), logs_dir, cfg.experiment_name)\n",
         "test_a_quiet_run_ends_by_itself"
       ],
       [
         "bench/reference_runner_v3.py",
         "no run is ever called stalled",
-        "                converged=converged, gamma_side_met=_gamma_side_met))\n",
-        "                converged=converged, gamma_side_met=True))\n",
+        "                converged=converged, gamma_side_met=_gamma_side_met)), logs_dir, cfg.experiment_name)\n",
+        "                converged=converged, gamma_side_met=True)), logs_dir, cfg.experiment_name)\n",
         "test_a_run_that_keeps_finding_critical_faults_is_paused"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "an answer of which less was read than it states is not named",
+        "            _say_if_fewer_read(model_label, model_text, model_findings, model_verdicts)\n",
+        "",
+        "test_an_answer_that_states_more_severities_than_were_read_is_said"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the round loop drops what was read of a wrong sum",
+        "validate_round_rk(findings, responses, rk_read)",
+        "validate_round_rk(findings, responses)",
+        "test_a_run_with_a_severity_scale_asks_reads_and_reports_on_it"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the next question does not get what was read of a wrong sum",
+        "                rk_validation=rk_validation,\n                rk_read=rk_read,\n                cfg=cfg,\n",
+        "                rk_validation=rk_validation,\n                cfg=cfg,\n",
+        "test_a_run_with_a_severity_scale_asks_reads_and_reports_on_it"
       ]
     ]
   },
@@ -3894,8 +4158,8 @@
       [
         "bench/tools/sim_dispatch_shim.py",
         "the backup route takes any words for an answer",
-        "enable_tools=enable_tools,\n                        require_substance=True)\n    return _mt",
-        "enable_tools=enable_tools)\n    return _mt",
+        "enable_tools=enable_tools,\n                            require_substance=True)\n        except Exception",
+        "enable_tools=enable_tools)\n        except Exception",
         "test_a_notice_with_an_error_code_is_no_reply"
       ]
     ]
@@ -4332,15 +4596,15 @@
       [
         "bench/tools/orchestrator_sim.py",
         "it is asked once and never again",
-        "        if late or not failure:\n            break\n",
+        "        if late or not failure or stop and brief.startswith(WHAT_CDSFL_IS):\n            break\n",
         "        break\n",
         "test_it_is_asked_again"
       ],
       [
         "bench/tools/orchestrator_sim.py",
         "an exit code that says failure is not read",
-        "        if not late and (p.returncode != 0 or not said):",
-        "        if not late and not said:",
+        "        if not late and (stop or p.returncode != 0 or not said):",
+        "        if not late and (stop or not said):",
         "test_it_is_asked_again"
       ],
       [
@@ -4535,7 +4799,7 @@
         "test_a_call_with_a_short_text_of_its_own_gets_it_too"
       ],
       [
-        "bench/tools/sim_dispatch_shim.py",
+        "bench/runner_core.py",
         "the operational half is left out of a short call",
         "    return f\"{core}\\n\\n{operational}\", f\"{system}\\n\\n{question}\" if system else question\n",
         "    return core, f\"{system}\\n\\n{question}\" if system else question\n",
@@ -4558,7 +4822,7 @@
       [
         "bench/immune_agents.py",
         "an immune stage brings up the operator's memory",
-        ",\n                 \"CLAUDE_CODE_DISABLE_AUTO_MEMORY\": \"1\"})",
+        ",\n                         \"CLAUDE_CODE_DISABLE_AUTO_MEMORY\": \"1\"})",
         "})",
         "test_the_questions_of_the_immune_stages_go_out_under_it_too"
       ],
@@ -4579,7 +4843,7 @@
       [
         "bench/immune_agents.py",
         "the question of an immune stage is not handed over",
-        "input=prompt, capture_output=True",
+        "input=asked, capture_output=True",
         "input=\"\", capture_output=True",
         "test_the_questions_of_the_immune_stages_go_out_under_it_too"
       ],
@@ -4686,15 +4950,15 @@
       [
         "bench/panel_sandbox.py",
         "a closed folder cannot even be passed by",
-        "(deny file-read-data ",
-        "(deny file-read* ",
+        "(deny file-read-data file-write-unlink ",
+        "(deny file-read* file-write-unlink ",
         "test_it_changes_nothing_and_reads_no_answer"
       ],
       [
         "bench/panel_sandbox.py",
         "nothing is closed to reading",
-        "for tree in unseen)]",
-        "for tree in ())]",
+        "*_closing_rules(unseen)]",
+        "*_closing_rules(())]",
         "test_it_changes_nothing_and_reads_no_answer"
       ],
       [
@@ -4861,7 +5125,7 @@
       [
         "bench/runner_core.py",
         "a registry entry answered below them hides tests that stand together",
-        " if owner(next(filter(None, m.groups()))) in ids][-1:]",
+        " if owner(name) in ids][-1:]",
         "][-1:]",
         "test_tests_that_stand_together_below_the_last_finding_go_to_nobody[FALSIFIER:-an entry below"
       ],
@@ -5260,8 +5524,8 @@
       [
         "bench/reference_runner_v3.py",
         "a proven finding whose test nobody saw fall silent is passed over",
-        "            if (verdict != \"CONFIRMED\" or trial.get(\"outcome\") == _FIX_CURES_OUTCOME\n                    or (entry.get(\"discrimination\") or {}).get(\"outcome\") == DISC_PASSED):\n",
-        "            if True:\n",
+        "            elif (verdict != \"CONFIRMED\" or trial.get(\"outcome\") == _FIX_CURES_OUTCOME\n                    or (entry.get(\"discrimination\") or {}).get(\"outcome\") == DISC_PASSED):\n",
+        "            elif True:\n",
         "test_it_is_listed_with_its_reason"
       ],
       [
@@ -5326,6 +5590,27 @@
         "key=lambda row: grave(row) < CRITICAL_SEVERITY_THRESHOLD)\n",
         "key=lambda row: grave(row) <= CRITICAL_SEVERITY_THRESHOLD)\n",
         "test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a finding whose test and calculation disagree is passed over",
+        "if (verdict, said.get(\"verdict\")) in ((\"CONFIRMED\", \"REJECTED\"), (\"REFUTED\", \"CONFIRMED\")):",
+        "if False:",
+        "test_it_is_listed_with_its_reason"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a calculation that bears out a refuted finding is passed over",
+        "if (verdict, said.get(\"verdict\")) in ((\"CONFIRMED\", \"REJECTED\"), (\"REFUTED\", \"CONFIRMED\")):",
+        "if (verdict, said.get(\"verdict\")) in ((\"CONFIRMED\", \"REJECTED\"),):",
+        "test_it_is_listed_with_its_reason"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a calculation that agrees is called the opposite",
+        "if (verdict, said.get(\"verdict\")) in ((\"CONFIRMED\", \"REJECTED\"), (\"REFUTED\", \"CONFIRMED\")):",
+        "if said.get(\"verdict\") and verdict:",
+        "test_a_settled_finding_is_not"
       ]
     ]
   },
@@ -5859,15 +6144,15 @@
       [
         "bench/reference_runner_v3.py",
         "the trial made with the old test stays",
-        "    for mark in (\"fix_efficacy\", \"fix_efficacy_attempted\",\n                 \"discrimination\", \"discrimination_indeterminate\"):\n",
-        "    for mark in (\"discrimination\", \"discrimination_indeterminate\"):\n",
+        "    for mark in (\"fix_efficacy\", \"fix_efficacy_attempted\", \"falsifier_answer_file\",\n                 \"discrimination\", \"discrimination_indeterminate\"):\n",
+        "    for mark in (\"falsifier_answer_file\",\n                 \"discrimination\", \"discrimination_indeterminate\"):\n",
         "test_a_repair_is_tried_again_once_its_finding_has_a_new_test"
       ],
       [
         "bench/reference_runner_v3.py",
         "what the control said of a test that is gone is said of the new one",
-        "    for mark in (\"fix_efficacy\", \"fix_efficacy_attempted\",\n                 \"discrimination\", \"discrimination_indeterminate\"):\n",
-        "    for mark in (\"fix_efficacy\", \"fix_efficacy_attempted\"):\n",
+        "    for mark in (\"fix_efficacy\", \"fix_efficacy_attempted\", \"falsifier_answer_file\",\n                 \"discrimination\", \"discrimination_indeterminate\"):\n",
+        "    for mark in (\"fix_efficacy\", \"fix_efficacy_attempted\", \"falsifier_answer_file\"):\n",
         "test_the_control_says_nothing_of_a_test_that_is_gone"
       ],
       [
@@ -6091,36 +6376,36 @@
       [
         "bench/runner_core.py",
         "a finding with a number before its name is lost",
-        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*(?:(?:finding\\s+)?\\d+\\W+)?\",",
-        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*\",",
+        "(?:(?:new|finding|discovery|\\d+|[a-z](?=\\)))\\b(?![^\\w\\n]*\\([^\\w\\n]*$)\\W*){0,3}",
+        "(?:(?:new|finding|discovery|[a-z](?=\\)))\\b(?![^\\w\\n]*\\([^\\w\\n]*$)\\W*){0,3}",
         "test_a_name_at_the_head_of_its_line_begins_a_finding"
       ],
       [
         "bench/runner_core.py",
         "a finding whose name stands behind its label is lost",
-        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*(?:(?:finding\\s+)?\\d+\\W+)?\",",
-        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*(?:\\d+\\W+)?\",",
+        "(?:(?:new|finding|discovery|\\d+|[a-z](?=\\)))\\b(?![^\\w\\n]*\\([^\\w\\n]*$)\\W*){0,3}",
+        "(?:(?:new|discovery|\\d+|[a-z](?=\\)))\\b(?![^\\w\\n]*\\([^\\w\\n]*$)\\W*){0,3}",
         "test_a_name_at_the_head_of_its_line_begins_a_finding"
       ],
       [
         "bench/runner_core.py",
         "a finding right behind the end of a model's thinking is lost",
-        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*(?:(?:finding\\s+)?\\d+\\W+)?\",",
-        "r\"(?i)\\W*(?:(?:finding\\s+)?\\d+\\W+)?\",",
+        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*\"",
+        "r\"(?i)\\W*\"",
         "test_a_name_at_the_head_of_its_line_begins_a_finding"
       ],
       [
         "bench/runner_core.py",
         "a finding whose name stands behind words is lost",
-        "re.match(rf\"(?i)\\W*{fields}\\b\", m.group(2))",
+        "re.match(rf\"(?i)\\W*{'(?!SEVERITY)' if re.search(number, m.group(1)) else ''}{fields}\\b\", m.group(2))",
         "False",
         "test_a_name_behind_words_begins_a_finding_where_its_fields_follow"
       ],
       [
         "bench/runner_core.py",
         "a finding behind words is lost when its fields are in small letters",
-        "re.match(rf\"(?i)\\W*{fields}\\b\", m.group(2))",
-        "re.match(rf\"\\W*{fields}\\b\", m.group(2))",
+        "re.match(rf\"(?i)\\W*{'(?!SEVERITY)' if re.search(number, m.group(1)) else ''}{fields}\\b\", m.group(2))",
+        "re.match(rf\"\\W*{'(?!SEVERITY)' if re.search(number, m.group(1)) else ''}{fields}\\b\", m.group(2))",
         "test_a_name_behind_words_begins_a_finding_where_its_fields_follow"
       ],
       [
@@ -6340,7 +6625,7 @@
       [
         "bench/reference_runner_v3.py",
         "a seat that found nothing new has failed",
-        "        if (_NOTHING_NEW_RE.search(response_text)\n",
+        "        if ((_NOTHING_NEW_RE.search(response_text) or found_nothing(response_text, whole=True))\n",
         "        if (False\n",
         "test_nothing_new_is_an_answer"
       ],
@@ -6357,6 +6642,13 @@
         "                count and entry[\"round\"] != history[-1][\"round\"] - count):\n",
         "                False):\n",
         "test_only_rounds_that_follow_each_other_are_a_row"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a seat that found nothing at all has failed",
+        "        if ((_NOTHING_NEW_RE.search(response_text) or found_nothing(response_text, whole=True))\n",
+        "        if (_NOTHING_NEW_RE.search(response_text)\n",
+        "test_nothing_new_is_an_answer"
       ]
     ]
   },
@@ -6396,22 +6688,22 @@
       [
         "bench/runner_core.py",
         "of 1 finding in lines and 1 row that it quotes the row is filed",
-        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, _, begins in _names_in(reply, model_id)):\n",
+        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, *_, begins in (\n                *_names_in(reply, model_id), *_headed_by_name(reply, model_id))):\n",
         "    if more <= 0:\n",
         "test_the_way_of_writing_that_begins_first_is_the_reviewers_own"
       ],
       [
         "bench/runner_core.py",
         "the lines win over JSON that begins before them",
-        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, _, begins in _names_in(reply, model_id)):\n",
+        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, *_, begins in (\n                *_names_in(reply, model_id), *_headed_by_name(reply, model_id))):\n",
         "    if more < 0:\n",
         "test_the_way_of_writing_that_begins_first_is_the_reviewers_own"
       ],
       [
         "bench/runner_core.py",
         "a name that is only quoted before the JSON gives the win to the lines",
-        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, _, begins in _names_in(reply, model_id)):\n",
-        "    if more < 0 or more == 0 and not any(\n            at < place for at, _, begins in _names_in(reply, model_id)):\n",
+        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, *_, begins in (\n                *_names_in(reply, model_id), *_headed_by_name(reply, model_id))):\n",
+        "    if more < 0 or more == 0 and not any(\n            at < place for at, *_, begins in (\n                *_names_in(reply, model_id), *_headed_by_name(reply, model_id))):\n",
         "test_the_way_of_writing_that_begins_first_is_the_reviewers_own"
       ],
       [
@@ -6648,29 +6940,29 @@
       [
         "bench/runner_core.py",
         "the marks of the reply are taken out of its repairs too",
-        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?!<)(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
         "_BLOCK_AS_WRITTEN = r'(?!)'\n",
         "test_stars_and_listings_fit_the_file"
       ],
       [
         "bench/runner_core.py",
         "a block that breaks off swallows the next finding",
-        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
-        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}[\\s\\S]*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?!<)(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?!<)[\\s\\S]*?^>{4,}[^\\n]*$'\n",
         "test_a_block_that_breaks_off_does_not_swallow_the_next_finding"
       ],
       [
         "bench/runner_core.py",
         "only a block at the head of its line is left alone",
-        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
-        "_BLOCK_AS_WRITTEN = r'^<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?!<)(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'^<{4,}(?!<)(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
         "test_stars_and_listings_fit_the_file"
       ],
       [
         "bench/runner_core.py",
         "a block is looked for at each mark of a long row",
-        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
-        "_BLOCK_AS_WRITTEN = r'<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?!<)(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'<{4,}(?!<)(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
         "test_a_long_row_of_marks_does_not_cost_seconds"
       ],
       [
@@ -6742,6 +7034,13 @@
         "(?=<{4,})', r'\\1\\n', text, count=1)",
         "(?=<{4,})', r'\\1', text, count=1)",
         "test_a_repair_may_begin_on_the_line_of_its_label"
+      ],
+      [
+        "bench/runner_core.py",
+        "each length of a long row of marks is tried",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?!<)(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "test_a_long_row_of_marks_does_not_cost_seconds"
       ]
     ]
   },
@@ -6802,29 +7101,29 @@
       [
         "bench/runner_core.py",
         "a severity in backticks or behind bold marks is not read",
-        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
-        "            rf'\\s*[:=\\-]\\s*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', own\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-]\\s*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', own\n        )\n        fc_match",
         "test_a_number_that_is_stated_is_kept_whatever_stands_round_it"
       ],
       [
         "bench/runner_core.py",
         "a severity behind its word is not read",
-        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
-        "            rf'\\s*[:=\\-][\\s*`]*'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', own\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*'\n            r'(\\d*\\.?\\d+)', own\n        )\n        fc_match",
         "test_a_number_that_is_stated_is_kept_whatever_stands_round_it"
       ],
       [
         "bench/runner_core.py",
         "a severity behind 2 words is not read",
-        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
-        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', own\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', own\n        )\n        fc_match",
         "test_a_number_that_is_stated_is_kept_whatever_stands_round_it"
       ],
       [
         "bench/runner_core.py",
         "a severity is read out of code",
-        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
-        "            rf'\\s*[:=\\-][\\s*`]*(?:[A-Za-z]+\\s*\\()?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', own\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:[A-Za-z]+\\s*\\()?'\n            r'(\\d*\\.?\\d+)', own\n        )\n        fc_match",
         "test_a_severity_is_not_read_out_of_code"
       ],
       [
@@ -6851,8 +7150,8 @@
       [
         "bench/runner_core.py",
         "a severity with a full stop stops the reader",
-        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
-        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'([\\d.]+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', own\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'([\\d.]+)', own\n        )\n        fc_match",
         "test_a_finding_is_filed_once_with_all_that_it_states"
       ],
       [
@@ -6917,14 +7216,14 @@
       [
         "bench/paid_start.py",
         "the reviewer's folder is thrown away",
-        "            shutil.move(own, folder / f\"reviewers_folder_{Path(own).name[-8:]}\")",
-        "            shutil.rmtree(own)",
+        "                    shutil.move(left, folder / f\"{name}_{Path(left).name[-8:]}\")\n",
+        "                    shutil.rmtree(left)\n",
         "test_a_paid_start_has_what_the_simulated_runs_taught"
       ],
       [
         "bench/paid_start.py",
         "no watch",
-        "        _start_cy_watchdog(folder, console)\n",
+        "        _start_cy_watchdog(folder, console, hours=cfg.wall_clock_cap_s / 3600 + 12)\n",
         "",
         "test_a_paid_start_has_what_the_simulated_runs_taught"
       ],
@@ -6938,7 +7237,7 @@
       [
         "bench/paid_start.py",
         "a reviewer without a fence goes on",
-        "        if fence not in (panel_sandbox.CONFINED, panel_sandbox.NO_CONFINEMENT):\n",
+        "        if fence not in (panel_sandbox.CONFINED, panel_sandbox.CLOSED_OFF, panel_sandbox.NO_CONFINEMENT):\n",
         "        if False:\n",
         "test_a_reviewer_who_cannot_be_fenced_is_refused"
       ],
@@ -6966,7 +7265,7 @@
       [
         "bench/paid_start.py",
         "the closed list outlives the run",
-        "        os.environ.pop(\"CDSFL_SEAT_UNSEEN\", None)\n",
+        "        for name, was in before.items():\n            os.environ.pop(name, None)\n            if was is not None:\n                os.environ[name] = was\n",
         "",
         "test_a_paid_start_has_what_the_simulated_runs_taught"
       ],
@@ -7015,8 +7314,8 @@
       [
         "bench/falsifier_verify.py",
         "what is closed does not reach the reviewers' own code",
-        "_realpaths(os.environ.get(\"CDSFL_SEAT_UNSEEN\", \"\").split(os.pathsep))",
-        "[]",
+        "\"unseen\": _realpaths(_closed_folders(repo_root)),",
+        "\"unseen\": [],",
         "test_what_a_paid_run_closes_is_refused_here_too"
       ],
       [
@@ -7029,8 +7328,8 @@
       [
         "bench/falsifier_verify.py",
         "a paid run refuses every child program",
-        "return bool(re.search(r\"(?:^|[\\s;|&(/])git(?:\\s|$)\", text)) and any(",
-        "return any(",
+        "return _CFG[\"look_at_words\"] and bool(re.search(r\"(?:^|[\\s;|&(/])git(?:\\s|$)\", text)) and any(",
+        "return _CFG[\"look_at_words\"] and any(",
         "test_what_a_paid_run_closes_is_refused_here_too"
       ],
       [
@@ -7039,6 +7338,13 @@
         "        write_end.close()\n",
         "        pass\n",
         "test_a_process_killed_while_it_writes_its_answer_is_a_failed_call"
+      ],
+      [
+        "bench/paid_start.py",
+        "a paid run starts on the single cut of 0.7",
+        "    if paid and not cfg.domain_cut_enforced:\n",
+        "    if False:\n",
+        "test_a_paid_run_names_the_scale_of_its_severities"
       ]
     ]
   },
@@ -7214,8 +7520,8 @@
       [
         "bench/score_exam.py",
         "a key without a clean cluster passes",
-        "None if nameless or not clean else True",
-        "None if nameless else True",
+        "None if nameless or unproven or to_be_read or not clean else True",
+        "None if nameless or unproven or to_be_read else True",
         "test_what_no_record_shows"
       ],
       [
@@ -7298,8 +7604,8 @@
       [
         "bench/score_exam.py",
         "a proven finding that accuses no claim is passed over",
-        "None if nameless or not clean else True",
-        "None if not clean else True",
+        "None if nameless or unproven or to_be_read or not clean else True",
+        "None if unproven or to_be_read or not clean else True",
         "test_a_proven_finding_that_accuses_no_claim"
       ],
       [
@@ -7343,6 +7649,27 @@
         "if not filtered and unnamed and (perhaps or (filters",
         "if not filtered and unnamed and (False or (filters",
         "test_a_finding_that_accuses_no_claim_is_not_called_noise"
+      ],
+      [
+        "bench/score_exam.py",
+        "a claim that a finding may only measure by does not hold the mark open",
+        "None if nameless or unproven or to_be_read or not clean else True",
+        "None if nameless or unproven or not clean else True",
+        "test_a_claim_that_a_finding_may_only_measure_by"
+      ],
+      [
+        "bench/score_exam.py",
+        "what only reports what a claim says accuses it",
+        "(beside if _ONLY_REPORTS.match(after) and not _ACCUSATION_BEFORE.search(before) else accused).add(cid)",
+        "accused.add(cid)",
+        "test_a_claim_that_a_finding_may_only_measure_by"
+      ],
+      [
+        "bench/score_exam.py",
+        "a claim that a finding clears is held against it",
+        "        if _CLEARED_BEFORE.search(before):\n",
+        "        if False:\n",
+        "test_a_claim_that_a_finding_may_only_measure_by"
       ]
     ]
   },
@@ -7358,6 +7685,3592 @@
         "          --setting-sources \"\" \\\n",
         "",
         "test_the_sign_of_life"
+      ]
+    ]
+  },
+  "a paid call is taken as it is written, and leaves its line": {
+    "tests": [
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_paid_answer_is_taken_as_it_is_written_and_every_request_leaves_its_line",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_an_answer_that_has_ended_is_kept_when_only_its_price_is_missing",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_question_that_a_filter_stops_is_explained_once",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_another_failure_is_not_taken_for_a_filter",
+      "bench/tests/test_three_gaps_2026-08-23.py::test_the_meter_adds_up_what_the_services_named",
+      "bench/tests/test_empty_seat_defects_2026-09-20.py",
+      "bench/tests/test_secondary_route_fallback.py"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "an answer is waited for in silence until it is whole",
+        "got = send(**asked, stream=True, stream_options={\"include_usage\": True})",
+        "got = send(**asked)",
+        "test_a_paid_answer_is_taken_as_it_is_written_and_every_request_leaves_its_line"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "half an answer that ends without a word counts as whole",
+        "    if not ended and (calls or any(text)):  ",
+        "    if False:  ",
+        "test_a_paid_answer_is_taken_as_it_is_written_and_every_request_leaves_its_line"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "an answer is thrown away when only its price is missing",
+        "        if not ended:       # behind its end",
+        "        if True:            # behind its end",
+        "test_an_answer_that_has_ended_is_kept_when_only_its_price_is_missing"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "DeepSeek's own route swallows the word of a filter",
+        "            if getattr(e, \"condition\", \"\") == \"content_filter\":\n                raise  ",
+        "            if False:\n                raise  ",
+        "test_a_question_that_a_filter_stops_is_explained_once"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a stopped question is asked again without the explanation",
+        "            again.arguments[question] = WHAT_CDSFL_IS + again.arguments[question]\n",
+        "",
+        "test_a_question_that_a_filter_stops_is_explained_once"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "every failed request is taken for a stop by a filter",
+        "    if _FILTER_RE.search(words):\n        raise CircuitBreakerTripped",
+        "    if True:\n        raise CircuitBreakerTripped",
+        "test_another_failure_is_not_taken_for_a_filter"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a cut answer is taken as it is",
+        "    if ended not in (\"length\", \"error\") or not text:\n",
+        "    if True:\n",
+        "test_an_answer_that_broke_off_is_asked_for_once_more_in_full"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "DeepSeek is asked where it has no tools",
+        "            model_id=\"deepseek/deepseek-v4-pro\",\n            api=\"openrouter\",\n",
+        "            model_id=\"deepseek-v4-pro\",\n            api=\"deepseek\",\n",
+        "test_deepseek_goes_where_its_tools_work"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a missing price is passed over in silence",
+        "            s[\"dollars\"] += float(used[\"cost\"])\n",
+        "            s[\"dollars\"] += float(used.get(\"cost\", 0))\n",
+        "test_the_meter_adds_up_what_the_services_named"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "the meter gives every price to the last reviewer asked",
+        "        by = asked.get(call, {}).get(\"by\", \"not known\")\n",
+        "        by = next(reversed(asked.values()))[\"by\"]\n",
+        "test_the_meter_adds_up_what_the_services_named"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a question that a filter stopped twice is asked over another route",
+        "        if mc.secondary_api and mc.secondary_model_id and not stopped:\n",
+        "        if mc.secondary_api and mc.secondary_model_id:\n",
+        "test_it_goes_no_other_way"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "the meter wakes the watch in every round after 1 failed call",
+        "without an answer, ",
+        "failed, ",
+        "test_the_meter_adds_up_what_the_services_named"
+      ]
+    ]
+  },
+  "the Claude program's own stop is explained once, wherever it is asked": {
+    "tests": [
+      "bench/tests/test_panel_isolation.py",
+      "bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py",
+      "bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py::TestATurnOfTheOrchestrator"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a notice that came with the code 0 is an answer",
+        "    if not code and (not own or \"\\n\\n\" in last):\n",
+        "    if not code:\n",
+        "test_a_question_the_filter_stops_is_explained_once"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "why the program gave up is not written down",
+        "filter(None, [result.stderr.strip(), text])",
+        "filter(None, [result.stderr.strip()])",
+        "test_the_words_of_a_program_that_gives_up_are_reported"
+      ],
+      [
+        "bench/immune_agents.py",
+        "a question beside the review is given up at once",
+        "    for asked in (prompt, WHAT_CDSFL_IS + prompt):  ",
+        "    for asked in (prompt,):  ",
+        "test_the_questions_beside_the_review_are_explained_once_too"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "a stand-in is given up at once",
+        "    return explained_once(_dispatch)\n",
+        "    return _dispatch\n",
+        "test_a_stand_in_that_a_filter_stops_is_asked_once_more_with_an_explanation"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "a stand-in that failed is not written down",
+        "            return None\n    return _mt\n",
+        "            raise\n    return _mt\n",
+        "test_a_notice_with_an_error_code_is_no_reply"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "the orchestrator is asked a 3rd time",
+        " or stop and brief.startswith(WHAT_CDSFL_IS):\n",
+        ":\n",
+        "test_a_turn_that_a_filter_stops_is_explained_once"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a record is written where no folder is named",
+        "    if not folder:\n        return\n    try:\n",
+        "    folder = folder or pathlib.Path(\"calls\")\n    try:\n",
+        "test_without_the_name_of_a_folder_nothing_is_written"
+      ]
+    ]
+  },
+  "a round that lacks a reviewer can be carried on": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestWhatARunSaysOfItsEnd::test_a_round_that_lacks_a_seat_is_carried_on"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a round that lacks a reviewer is refused as partial",
+        "            _missing = _expected - _seen - _known if start_round else set()\n",
+        "            _missing = _expected - _seen if start_round else set()\n",
+        "test_a_round_that_lacks_a_seat_is_carried_on"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the failures before the cut are forgotten",
+        "    _persistent_empty_flags[:] = ckpt_data.get(\"persistent_empty_flags\", [])\n",
+        "    _persistent_empty_flags.clear()\n",
+        "test_a_round_that_lacks_a_seat_is_carried_on"
+      ]
+    ]
+  },
+  "the chain pays for nothing twice, and only with the founder's word": {
+    "tests": [
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_paid_start_needs_the_founders_word_for_it",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_paid_start_has_what_the_simulated_runs_taught",
+      "bench/tests/test_arc_containment_gates_2026-09-08.py"
+    ],
+    "cases": [
+      [
+        "bench/paid_start.py",
+        "a paid run starts without the founder's word",
+        "    if paid and not his_word.get(\"founder_verbatim\"):\n",
+        "    if False:\n",
+        "test_a_paid_start_needs_the_founders_word_for_it"
+      ],
+      [
+        "bench/paid_start.py",
+        "a run that broke off counts as ended",
+        "            and report.stat().st_mtime >= (folder / \"checkpoint.json\").stat().st_mtime):\n        return \"BROKEN_OFF\", folder\n",
+        "            and report.stat().st_mtime >= (folder / \"checkpoint.json\").stat().st_mtime):\n        return \"ENDED\", folder\n",
+        "test_a_run_says_itself_how_it_stands"
+      ],
+      [
+        "bench/paid_start.py",
+        "an alarm counts as an end",
+        "return \"ENDED\" if used_up and said.get(\"status\") == \"INCOMPLETE\" else \"STOPPED\", folder",
+        "return \"ENDED\", folder",
+        "test_a_run_says_itself_how_it_stands"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "a run that has ended is started again",
+        "    CONVERGED|ENDED) log \"$LABEL has run already and is passed over: $RUN_DIR\" ;;\n",
+        "    CONVERGED|ENDED) launch_leg ;;\n",
+        "test_the_chain_goes_on_where_it_stopped_and_pays_for_nothing_twice"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "the chain runs on after a run that did not converge",
+        "  if [ \"$BEFORE\" != \"$STANDS\" ]; then      # it has run just now\n",
+        "  if false; then\n",
+        "test_the_chain_goes_on_where_it_stopped_and_pays_for_nothing_twice"
+      ],
+      [
+        "bench/paid_start.py",
+        "a run in which nobody answered any more is to be paid anew",
+        "    if said.get(\"reason\") == \"all_models_failed\":\n",
+        "    if False:\n",
+        "test_a_run_says_itself_how_it_stands"
+      ]
+    ]
+  },
+  "a paid reviewer can give its sign of life": {
+    "tests": [
+      "bench/tests/test_seats_must_answer_before_work_is_passed_2026-10-06.py"
+    ],
+    "cases": [
+      [
+        "bench/seat_aliveness_2026-10-06.py",
+        "a model that thinks first has no room for its word",
+        "ROOM_TOKENS = 8192\n",
+        "ROOM_TOKENS = 16\n",
+        "test_a_model_that_thinks_first_has_room_for_its_word"
+      ],
+      [
+        "bench/seat_aliveness_2026-10-06.py",
+        "the sign of life is asked for at another level than the run",
+        "effort=getattr(m, \"effort\", None))",
+        "effort=None)",
+        "test_a_model_that_thinks_first_has_room_for_its_word"
+      ],
+      [
+        "bench/confer_maths_panel_2026-09-05.py",
+        "the review panel keeps the old room",
+        "    room = _load_aliveness().ROOM_TOKENS  ",
+        "    room = 16  ",
+        "test_the_caller_builder_caps_output_tokens"
+      ]
+    ]
+  },
+  "a finding headed by its name alone is read": {
+    "tests": [
+      "bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py",
+      "bench/tests/test_field_envelope_2026-10-04.py",
+      "bench/tests/test_falsifier_described_block_2026-09-09.py",
+      "bench/tests/test_itc_gamma_gate.py",
+      "-k",
+      "another_form or head_of_its_line or of_1_line or only_speaks or filed_again or words_in_brackets or states_no_severity or only_recalls or begins_none_is_said or outside_the_marks or another_way_to_write or heading_alone or more_severities"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "a finding headed by its name alone is not read",
+        "    findings = _with_those_headed_by_name(model_id, round_idx, response, findings)\n",
+        "",
+        "test_a_finding_in_another_form_keeps_its_own_name_and_severity"
+      ],
+      [
+        "bench/runner_core.py",
+        "a table, brackets, FIND_ID and a heading over the value are not read",
+        "    for form, lines in _OTHER_FORMS:\n",
+        "    for form, lines in ():\n",
+        "test_a_finding_in_another_form_keeps_its_own_name_and_severity"
+      ],
+      [
+        "bench/runner_core.py",
+        "fields written as a list are not read",
+        "        body = _outside(\"\", r\"^[ \\t]*[-*\\u2022][ \\t]+(?=\\**[A-Z_]{3,}\\**[ \\t]*:)\", lambda m: \"\",\n                        response[end:next(p for p in ends if p > at)])\n",
+        "        body = response[end:next(p for p in ends if p > at)]\n",
+        "test_a_finding_in_another_form_keeps_its_own_name_and_severity"
+      ],
+      [
+        "bench/runner_core.py",
+        "the title of such a finding is lost",
+        "f\"{title}\\n{f.description}\")) if title else f)",
+        "f\"{title}\\n{f.description}\")) if not title else f)",
+        "test_a_finding_in_another_form_keeps_its_own_name_and_severity"
+      ],
+      [
+        "bench/runner_core.py",
+        "the closing bracket of its title is lost",
+        ".rstrip(\" \\t*:|\")\n        if re.search(r\"FLAW",
+        ".rstrip(\" \\t*:|)\")\n        if re.search(r\"FLAW",
+        "test_a_finding_in_another_form_keeps_its_own_name_and_severity"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding of 1 line is not read",
+        "whole or (lines if findings and not read and FIELD_BEGIN_PREFIX not in response else [])",
+        "whole",
+        "test_a_finding_of_1_line_is_read_where_the_reply_holds_nothing_else"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding of 1 line is read beside others",
+        "whole or (lines if findings and not read and FIELD_BEGIN_PREFIX not in response else [])",
+        "whole or lines",
+        "test_a_finding_of_1_line_is_read_where_the_reply_holds_nothing_else"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name that is quoted heads a finding",
+        "                m.group().strip() in lines and _compose",
+        "                _compose",
+        "test_a_line_that_only_speaks_of_a_finding_heads_none"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name in a list heads a finding",
+        "                None if re.match(r\"[ \\t]*[-+\\u2022][ \\t]+\\w\", m.group()) else below.match(",
+        "                below.match(",
+        "test_a_line_that_only_speaks_of_a_finding_heads_none"
+      ],
+      [
+        "bench/runner_core.py",
+        "a sentence that begins with a name heads a finding",
+        "    r\"(?(1)|(?![ \\t*]*(?:\\([^()\\n]*\\)[ \\t*]*)?(?<=[ \\t*])(?!severity)[a-z]))([^\\n]*)\")",
+        "    r\"([^\\n]*)\")",
+        "test_a_line_that_only_speaks_of_a_finding_heads_none"
+      ],
+      [
+        "bench/runner_core.py",
+        "a bracket behind a name makes it code",
+        "    if not number and (word := _NAME_1ST.match(raw)):\n        return raw if re.search(r\"C\\d{4}\", raw) else _plain_name(word.group(1))\n",
+        "",
+        "test_words_in_brackets_behind_a_name_do_not_make_it_code"
+      ],
+      [
+        "bench/runner_core.py",
+        "an entry that is filed again is a new finding",
+        "return raw if re.search(r\"C\\d{4}\", raw) else _plain_name(word.group(1))",
+        "return _plain_name(word.group(1))",
+        "test_an_entry_that_is_filed_again_ends_the_finding_above_and_is_named"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name behind New finding or a) begins none",
+        "r\"(?:(?:new|finding|discovery|\\d+|[a-z](?=\\)))\\b(?![^\\w\\n]*\\([^\\w\\n]*$)\\W*){0,3}\", before)",
+        "r\"(?:(?:finding\\s+)?\\d+\\W+)?\", before)",
+        "test_a_name_at_the_head_of_its_line_begins_a_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a labelled finding runs on into the next one that its name heads",
+        "    heads = sorted([*heads, *headed_by_name()])\n",
+        "    heads.sort()\n",
+        "test_a_finding_that_states_no_severity_does_not_take_that_of_the_next"
+      ],
+      [
+        "bench/runner_core.py",
+        "a numbered heading runs on into it",
+        "    names += [at for at in headed_by_name() if not numbered.match(response, at)]\n",
+        "",
+        "test_a_finding_that_states_no_severity_does_not_take_that_of_the_next"
+      ],
+      [
+        "bench/runner_core.py",
+        "a bare name runs on into it",
+        "bare_blocks = [part for b in blocks for part in",
+        "bare_blocks = [part for b in [response] for part in",
+        "test_a_finding_that_states_no_severity_does_not_take_that_of_the_next"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name in a markdown heading runs on into it",
+        "                _end = min([_end, *(at for at in headed_by_name() if at > _m.start())])\n",
+        "",
+        "test_a_heading_that_only_recalls_a_finding_does_not_take_the_next_one"
+      ],
+      [
+        "bench/runner_core.py",
+        "a verdict or a withdrawal is a new finding",
+        "_NO_NEW_ONE.search(behind) or ",
+        "",
+        "test_what_looks_like_the_head_of_a_finding_and_begins_none_is_said"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding of another seat is this one's",
+        "\n                or _SEATS_NAME.search(_strip_redundant_vendor_prefix(name, model_id))",
+        "",
+        "test_what_looks_like_the_head_of_a_finding_and_begins_none_is_said"
+      ],
+      [
+        "bench/runner_core.py",
+        "a head that begins no finding is not named",
+        "    _say_what_began_none(model_id, response, findings)\n",
+        "",
+        "test_what_looks_like_the_head_of_a_finding_and_begins_none_is_said"
+      ],
+      [
+        "bench/runner_core.py",
+        "1 above other fields than the numbers is not named",
+        "field=f\"(?:{_FIELD}|{_NUMBERS})\"",
+        "field=_NUMBERS",
+        "test_what_looks_like_the_head_of_a_finding_and_begins_none_is_said"
+      ],
+      [
+        "bench/runner_core.py",
+        "1 above field marks is not named",
+        "field=f\"(?:{_FIELD}|{_NUMBERS})\"",
+        "field=_FIELD",
+        "test_what_looks_like_the_head_of_a_finding_and_begins_none_is_said"
+      ],
+      [
+        "bench/runner_core.py",
+        "its test goes to the finding above",
+        "        *((at, name) for at, _, name, *_ in _headed_by_name(response, seat))])\n",
+        "        ])\n",
+        "test_a_finding_that_its_heading_alone_names_gets_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name that stands between marks only begins none",
+        "            begins = mark.owner not in judged and (\n                mark.owner in grave or below.match(reply, mark.end)) and not re.search(",
+        "            begins = False and not re.search(",
+        "test_the_words_outside_the_marks_belong_to_the_name_inside_them"
+      ],
+      [
+        "bench/runner_core.py",
+        "an entry filed again between marks is a new finding",
+        "r\"(?m)^[^\\w\\n]*#.*C\\d{4}.*\\s*\\Z\", reply[:mark.start])",
+        "r\"(?!)\", reply[:mark.start])",
+        "test_an_entry_filed_again_between_marks_is_named_and_not_filed"
+      ],
+      [
+        "bench/runner_core.py",
+        "marks under another way to write the name are lost",
+        "        if key not in index:        # `id=GEMINI_F004`",
+        "        if False:                   # `id=GEMINI_F004`",
+        "test_marks_under_another_way_to_write_the_name_reach_the_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "marks with words of their own go to the name between them",
+        "name = owner if \"description\" in changes else fields.get(\"FINDING_ID\") or owner",
+        "name = fields.get(\"FINDING_ID\") or owner",
+        "test_marks_under_another_way_to_write_the_name_reach_the_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "the severity in a repair counts as stated",
+        "    reply = re.sub(rf\"(?m){_BLOCK_AS_WRITTEN}\", \"\", _normalise_field_labels(reply))\n    reply = _FENCED_RE.sub(",
+        "    reply = _normalise_field_labels(reply)\n    reply = _FENCED_RE.sub(",
+        "test_a_reply_that_states_more_severities_than_were_read_is_said"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a reply filed as 1 unreadable block counts as read",
+        "sum(not f.finding_id.endswith(\"_UNSTRUCTURED\") for f in findings)\n    if stated > read",
+        "len(findings)\n    if stated > read",
+        "test_a_reply_that_states_more_severities_than_were_read_is_said"
+      ]
+    ]
+  },
+  "a severity is 1 level of the run's scale, and a proof can only raise it": {
+    "tests": [
+      "bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py",
+      "bench/tests/test_the_domain_cut_enforcement_can_be_turned_on_2026-11-26.py",
+      "-k",
+      "own_scale or same_level or hangs_on_the_value or without_a_scale or names_a_scale or from_its_own_run or in_every_form or not_a_mild_one or not_proven"
+    ],
+    "cases": [
+      [
+        "bench/ordinal_gate.py",
+        "of a name and a number the milder counts",
+        "    return max(meant) if meant else None\n",
+        "    return min(meant) if meant else None\n",
+        "test_a_level_is_read_as_its_own_scale_means_it"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "the number in the scale's own name counts as a severity",
+        "        said = said.replace(own, \" \") if own else said\n",
+        "        said = said\n",
+        "test_a_level_is_read_as_its_own_scale_means_it"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "a graver name beside a mild number is passed over",
+        "        return max(float(code.group(1)), level[0] if level else 0.0)\n",
+        "        return float(code.group(1))\n",
+        "test_a_severity_is_read_on_the_runs_scale_in_every_form"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "a proof lowers a severity",
+        "\"severity\": max(stands[0], filed),",
+        "\"severity\": stands[0],",
+        "test_a_severity_is_proven_only_where_it_hangs_on_the_value_in_dispute"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "a level that does not hang on the value in dispute is a proof",
+        "or (right[0] >= stands[0] and stands != mildest):",
+        "or False:",
+        "test_a_severity_is_proven_only_where_it_hangs_on_the_value_in_dispute"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "a run whose domain declares no scale starts all the same",
+        "    if not found[\"resolved\"]:\n        raise ValueError(f\"no severity scale",
+        "    if False:\n        raise ValueError(f\"no severity scale",
+        "test_a_run_that_enforces_a_cut_names_a_scale"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "the question marks another level as critical",
+        "(\": CRITICAL from here on\" if level[0] == cut else \"\")",
+        "(\": CRITICAL from here on\" if level[0] > cut else \"\")",
+        "test_what_a_question_prints_reads_back_as_the_same_level"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "the example calls for a critical severity",
+        "if level[0] < cut][-1])",
+        "if level[0] <= cut][-1])",
+        "test_what_a_question_prints_reads_back_as_the_same_level"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a test that shows no fault works a severity out",
+        "    if verdict == \"CONFIRMED\":\n        filed = entry.setdefault(",
+        "    if verdict:\n        filed = entry.setdefault(",
+        "test_the_harness_reads_a_severity_from_its_own_run"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a 2nd run forgets what the author filed",
+        "        filed = entry.setdefault(\"severity_filed\", float(entry.get(\"severity\") or 0.0))\n",
+        "        filed = entry[\"severity_filed\"] = float(entry.get(\"severity\") or 0.0)\n",
+        "test_the_harness_reads_a_severity_from_its_own_run"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "an author hears of a severity of an older round again",
+        "if e.get(\"open_since_round\") == round_idx and said.get(\"state\") in (\"asserted\", \"differs\"):",
+        "if said.get(\"state\") in (\"asserted\", \"differs\"):",
+        "test_an_author_is_told_whose_severity_is_not_proven"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the ledger of evidence keeps the old cut",
+        "    _evidence.LEDGER_CRITICAL_SEVERITY = _live ",
+        "    _evidence.LEDGER_CRITICAL_SEVERITY = _default ",
+        "test_a_run_that_enforces_a_cut_names_a_scale"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "who resolves a finding on prose is not asked for its severity",
+        "            + _severity_lines(with_scale=True) + \"\\n\"\n",
+        "            + \"\\n\"\n",
+        "test_the_questions_speak_the_runs_own_scale"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "who resolves a finding on code is not asked for its severity",
+        "genuinely present (exit clean if absent). \"\n        + _severity_lines(with_scale=True) + \"\\n\"\n",
+        "genuinely present (exit clean if absent). \"\n        + \"\\n\"\n",
+        "test_the_questions_speak_the_runs_own_scale"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the closing sweep does not ask for a severity",
+        "        \"\",\n        _severity_lines(with_scale=True),\n",
+        "        \"\",\n",
+        "test_the_questions_speak_the_runs_own_scale"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a document is called a codebase",
+        "    code = \"\" if target_kind == TARGET_KIND_PROSE else (\n",
+        "    code = (\n",
+        "test_the_questions_speak_the_runs_own_scale"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "severities are read as before although the run has a scale",
+        "    count_severities_by(*((functools.partial(counted_severity, domain=_SEVERITY_SCALE[\"domain\"]), _live)\n                          if _SEVERITY_SCALE[\"domain\"] else ()))\n",
+        "    count_severities_by()\n",
+        "test_a_severity_is_read_on_the_runs_scale_in_every_form"
+      ],
+      [
+        "bench/runner_core.py",
+        "a level in a JSON answer is not read",
+        "        stated = _counted(stated) if key == \"SEVERITY\" else stated\n",
+        "",
+        "test_a_severity_is_read_on_the_runs_scale_in_every_form"
+      ],
+      [
+        "bench/runner_core.py",
+        "a level in broken JSON is not read",
+        "        value = _counted(value) if key == \"SEVERITY\" else value\n",
+        "",
+        "test_a_severity_is_read_on_the_runs_scale_in_every_form"
+      ],
+      [
+        "bench/runner_core.py",
+        "a level inside field marks is not read",
+        "            if _SEVERITY[\"counts_as\"]:              # `0.7 (7-8 high)`",
+        "            if False:              # `0.7 (7-8 high)`",
+        "test_a_severity_is_read_on_the_runs_scale_in_every_form"
+      ],
+      [
+        "bench/runner_core.py",
+        "the marks behind a severity's label are broken up",
+        "(?![^\\w\\n]*CDSFL_FIELD)",
+        "",
+        "test_a_severity_is_read_on_the_runs_scale_in_every_form"
+      ],
+      [
+        "bench/runner_core.py",
+        "a level on a line is not read",
+        "    if _SEVERITY[\"counts_as\"]:\n        out = _outside(python, _SEV_STATED",
+        "    if False:\n        out = _outside(python, _SEV_STATED",
+        "test_a_severity_is_read_on_the_runs_scale_in_every_form"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding that states no severity counts as a mild one",
+        "    return _SEVERITY[\"unstated\"]\n",
+        "    return 0.5\n",
+        "test_a_finding_that_states_no_severity_is_not_a_mild_one"
+      ],
+      [
+        "bench/runner_core.py",
+        "an answer read before the scale was set is not read again",
+        "    _normalise_field_labels.cache_clear()\n",
+        "",
+        "test_a_finding_that_states_no_severity_is_not_a_mild_one"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "a grade of another scale counts as a number of this one",
+        "    for elsewhere in _levels_elsewhere(domain):\n",
+        "    for elsewhere in ():\n",
+        "test_a_level_is_read_as_its_own_scale_means_it"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the head of the log calls a severity asserted that is worked out",
+        "    if not _SEVERITY_SCALE[\"domain\"]:\n        return \"asserted (specification",
+        "    if True:\n        return \"asserted (specification",
+        "test_the_questions_speak_the_runs_own_scale"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "a question does not say which of 2 scales counts",
+        "the one here counts.\\n\" if inherited else",
+        "the one here counts.\\n\" if False else",
+        "test_what_a_question_prints_reads_back_as_the_same_level"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "the end of a range of another scale counts",
+        "(?:\\s?(?:[-–/]|or|to|and)\\s?\\d+)?\\b(?!\\.\\d)",
+        "\\b(?!\\.\\d)",
+        "test_a_level_is_read_as_its_own_scale_means_it"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "the run's own number is lost beside a grade of another scale",
+        "{number}\", rf\"(?<![\\w.]){number}",
+        "{number}|(?<![\\w.]){number}\\W{{0,2}}{name}\\b\", rf\"(?<![\\w.]){number}",
+        "test_a_level_is_read_as_its_own_scale_means_it"
+      ]
+    ]
+  },
+  "a whole run asks for severities on its scale, reads them and reports on them": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py",
+      "-k",
+      "severity_scale"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the question of a round shows no scale",
+        "            + (f\"  SEVERITY: {severity_field(_SEVERITY_SCALE['domain'], _SEVERITY_SCALE['inherited'])}\" if _SEVERITY_SCALE[\"domain\"]\n",
+        "            + (\"\" if False\n",
+        "test_a_run_with_a_severity_scale_asks_reads_and_reports_on_it"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "no author hears whose severity is not proven",
+        "        for who, said in _severities_not_proven(registry, round_idx).items():\n",
+        "        for who, said in {}.items():\n",
+        "test_a_run_with_a_severity_scale_asks_reads_and_reports_on_it"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the report counts no severity that was worked out",
+        "        (e.get(\"severity_worked_out\") or {}).get(\"state\", \"no test has shown the fault\")\n",
+        "        \"no test has shown the fault\"\n",
+        "test_a_run_with_a_severity_scale_asks_reads_and_reports_on_it"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the end of a run does not name the severities that no test has worked out",
+        "        and (e.get(\"severity_worked_out\") or {}).get(\"state\") not in (\"proven\", \"differs\")}",
+        "        and False}",
+        "severity_scale"
+      ]
+    ]
+  },
+  "the instructions of a reviewer arrive whole": {
+    "tests": [
+      "bench/tests/test_the_domain_severity_reaches_the_prompt_2026-11-13.py::test_every_reviewer_is_given_its_instructions_whole"
+    ],
+    "cases": [
+      [
+        "bench/cdsfl_registry/composer.py",
+        "a reviewer's instructions are cut at a length meant for its work",
+        "    if whole:       # nothing cut",
+        "    if False:       # nothing cut",
+        "test_every_reviewer_is_given_its_instructions_whole"
+      ]
+    ]
+  },
+  "a proven finding counts only against the claim its test is about": {
+    "tests": [
+      "bench/tests/test_score_exam.py",
+      "-k",
+      "AFindingAndItsTestAreAbout or another_claim_leaves or InTheWordsOfTheSettings"
+    ],
+    "cases": [
+      [
+        "bench/score_exam.py",
+        "any word of place before a number makes it a mere citation",
+        "_PLACE = (r\"|\\b(?:paragraph|sentence|section|table|text|line|listing|note|passage|law)\\b[^.\\n]{0,30}\"\n",
+        "_PLACE = (r\"|\"\n",
+        "test_the_only_claim_a_finding_names_is_the_accused_one"
+      ],
+      [
+        "bench/score_exam.py",
+        "a finding that takes its praise back is not read to its end",
+        "and not _TAKEN_BACK.match(t[m.end():])",
+        "and True",
+        "test_the_only_claim_a_finding_names_is_the_accused_one"
+      ],
+      [
+        "bench/score_exam.py",
+        "what is right in a part of a claim is right in all of it",
+        "and not (_PART_OF.search(before) and _THE_REST_IS_NOT.match(t[m.end():]))",
+        "and True",
+        "test_the_only_claim_a_finding_names_is_the_accused_one"
+      ],
+      [
+        "bench/score_exam.py",
+        "the neighbour of what is accused is accused",
+        "spared |= bool(_BESIDE_BEFORE.search(before) or (",
+        "spared |= bool((",
+        "test_the_only_claim_a_finding_names_is_the_accused_one"
+      ],
+      [
+        "bench/score_exam.py",
+        "the only claim a finding names goes free where it is cited",
+        "(len(set(seen)) == 1 and not spared)",
+        "False",
+        "test_the_only_claim_a_finding_names_is_the_accused_one"
+      ],
+      [
+        "bench/score_exam.py",
+        "what a test only says to its reader leads it away",
+        "sought, sought_by_number = quoted(worked_with)",
+        "sought, sought_by_number = quoted(strings)",
+        "test_a_test_counts_only_against_the_claim_it_is_about"
+      ],
+      [
+        "bench/score_exam.py",
+        "a test with a yardstick from another claim is about that one alone",
+        "not accused & (sought | sought_by_number | own)",
+        "not accused & (sought | sought_by_number)",
+        "test_a_test_counts_only_against_the_claim_it_is_about"
+      ],
+      [
+        "bench/score_exam.py",
+        "a piece that 2 claims share ties a test to the accused one",
+        "if stands(p, c) and not any(stands(p, o) for o in sought - {c})}",
+        "if stands(p, c)}",
+        "test_a_test_counts_only_against_the_claim_it_is_about"
+      ],
+      [
+        "bench/score_exam.py",
+        "the claims are cut out of another form of the text",
+        "if not known or hashlib.sha256(text.encode(\"utf-8\", \"replace\")).hexdigest() in known:",
+        "if True:",
+        "test_a_test_counts_only_against_the_claim_it_is_about"
+      ],
+      [
+        "bench/score_exam.py",
+        "a note that begins with a claim's number is taken for the claim",
+        "heads = [m for m, mark in heads if mark == marks[0][0]]",
+        "heads = [m for m, mark in heads]",
+        "test_a_test_counts_only_against_the_claim_it_is_about"
+      ],
+      [
+        "bench/score_exam.py",
+        "a finding is proven by a test about another claim",
+        "proves[cid] = subjects & (tested[\"about\"] or subjects)",
+        "proves[cid] = subjects",
+        "test_a_test_counts_only_against_the_claim_it_is_about"
+      ],
+      [
+        "bench/score_exam.py",
+        "a test of the closing sweep is credited to someone else",
+        "    if entry.get(\"resolved_by_sweep\"):\n",
+        "    if False:\n",
+        "test_the_result_says_who_wrote_a_test_and_what_the_specialist_calculated"
+      ],
+      [
+        "bench/score_exam.py",
+        "a test handed in later is credited to the ladder",
+        "    elif entry.get(\"resolved_by_routing\") and asked >= (entry.get(\"resolved_in_round_idx\") or 0):\n",
+        "    elif entry.get(\"resolved_by_routing\"):\n",
+        "test_the_result_says_who_wrote_a_test_and_what_the_specialist_calculated"
+      ],
+      [
+        "bench/score_exam.py",
+        "a true claim is refuted by a test about another one",
+        "refuted = {c for f in proven for c in proves[f]} - planted",
+        "refuted = {c for f in proven for c in accused[f]} - planted",
+        "test_a_test_about_another_claim_leaves_the_mark_open"
+      ],
+      [
+        "bench/score_exam.py",
+        "a planted fault is found by a test about another claim",
+        "found = {c for f in proven for c in proves[f] & planted}",
+        "found = {c for f in proven for c in accused[f] & planted}",
+        "test_a_test_about_another_claim_leaves_the_mark_open"
+      ],
+      [
+        "bench/score_exam.py",
+        "the rate counts the claims a test hit, not the findings raised",
+        "\"all\": _per_claim(sum(bool(a & true) for a in accused.values()), len(true), share=False),",
+        "\"all\": _per_claim(len(false_pos), len(true), share=False),",
+        "test_what_is_raised_against_true_claims_is_divided_by_the_claims"
+      ],
+      [
+        "bench/score_exam.py",
+        "the interval of a share is taken from the wrong tail",
+        "stats.beta.ppf(0.025, count, claims - count + 1)",
+        "stats.beta.ppf(0.025, count + 1, claims - count)",
+        "test_what_is_raised_against_true_claims_is_divided_by_the_claims"
+      ],
+      [
+        "bench/score_exam.py",
+        "how the run stopped is not in the result",
+        "end, rounds = _completion_signal(run_dir), report.get(\"rounds\") or []",
+        "end, rounds = {}, report.get(\"rounds\") or []",
+        "test_the_stopping_behaviour_is_in_the_result"
+      ],
+      [
+        "bench/score_exam.py",
+        "the planted claims count as true ones",
+        "\"all\": _per_claim(sum(bool(a & true) for a in accused.values()), len(true), share=False),",
+        "\"all\": _per_claim(sum(bool(a & true) for a in accused.values()), len(claims), share=False),",
+        "test_what_is_raised_against_true_claims_is_divided_by_the_claims"
+      ]
+    ]
+  },
+  "a claim left out before the run counts neither way": {
+    "tests": [
+      "bench/tests/test_score_exam.py",
+      "-k",
+      "LeftOutBeforeTheRun"
+    ],
+    "cases": [
+      [
+        "bench/score_exam.py",
+        "a finding against it is one that accuses nothing",
+        "        if subjects and subjects <= out_of_it and not near:\n",
+        "        if False:\n",
+        "test_what_is_held_against_it_is_neither_a_hit_nor_a_false_alarm"
+      ],
+      [
+        "bench/score_exam.py",
+        "it is still a planted fault to be found",
+        "if c.get(\"truth\") is False]) - out_of_it",
+        "if c.get(\"truth\") is False])",
+        "test_what_is_held_against_it_is_neither_a_hit_nor_a_false_alarm"
+      ],
+      [
+        "bench/score_exam.py",
+        "it still divides the rates",
+        "claims = {c: v for c, v in claims.items() if c not in out_of_it}",
+        "claims = dict(claims)",
+        "test_what_is_held_against_it_is_neither_a_hit_nor_a_false_alarm"
+      ],
+      [
+        "bench/score_exam.py",
+        "a decision about an older form of the text is taken",
+        "    if said[\"sha256\"] not in (report.get(\"target_hashes\") or {}).values():\n",
+        "    if False:\n",
+        "test_a_decision_about_another_text_is_refused"
+      ],
+      [
+        "bench/score_exam.py",
+        "a decision about a claim the key does not hold is taken",
+        "    if unknown := set(said[\"claims\"]) - set(claims):\n",
+        "    if unknown := set():\n",
+        "test_a_decision_about_another_text_is_refused"
+      ],
+      [
+        "bench/score_exam.py",
+        "a decision about another text is taken",
+        "json.loads(path.read_text(encoding=\"utf-8\")).get(name)",
+        "next(iter(json.loads(path.read_text(encoding=\"utf-8\")).values()))",
+        "test_a_decision_about_another_text_is_refused"
+      ],
+      [
+        "bench/score_exam.py",
+        "any list of claims left out is taken",
+        "    if fixed and (not left_out or hashlib.sha256(left_out.read_bytes()).hexdigest() not in fixed):\n",
+        "    if fixed and not left_out:\n",
+        "test_only_the_list_that_the_settings_fix_is_taken"
+      ],
+      [
+        "bench/score_exam.py",
+        "nobody misses the list that the settings fix",
+        "    if fixed and (not left_out or hashlib.sha256(left_out.read_bytes()).hexdigest() not in fixed):\n",
+        "    if fixed and (left_out and hashlib.sha256(left_out.read_bytes()).hexdigest() not in fixed):\n",
+        "test_only_the_list_that_the_settings_fix_is_taken"
+      ],
+      [
+        "bench/score_exam.py",
+        "the fingerprint in the settings is not found",
+        "\"left out of the score\" in where",
+        "\"left out of score\" in where",
+        "test_the_biology_exam_fixes_1_list"
+      ]
+    ]
+  },
+  "every answer of the ladder and of the closing sweep is kept": {
+    "tests": [
+      "bench/tests/test_routing_wiring.py",
+      "bench/tests/test_exp43_fixes.py",
+      "-k",
+      "of_the_ladder_is_kept or cannot_be_written_down or goes_with_its_test or that_settled_it or settles_nothing"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the finding does not name the ladder's answer",
+        "                e[\"falsifier_answer_file\"] = _routing_answers[cid, result.model_used]\n",
+        "                pass\n",
+        "test_every_answer_of_the_ladder_is_kept"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the question is kept without the finding",
+        "model_label, _question,\n            resp or \"\", round=round_idx",
+        "model_label, \"\",\n            resp or \"\", round=round_idx",
+        "test_every_answer_of_the_ladder_is_kept"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "an answer that cannot be written down ends the run",
+        "    except Exception as exc:  # noqa: BLE001 — see above\n        _log(f\"  WARNING: the answer of",
+        "    except ZeroDivisionError as exc:\n        _log(f\"  WARNING: the answer of",
+        "test_an_answer_that_cannot_be_written_down_ends_no_run"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a test of a later round goes under the ladder's answer",
+        "                e.pop(\"falsifier_answer_file\", None)    # it stands in this round's answer\n",
+        "",
+        "test_the_name_of_an_answer_goes_with_its_test"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a finding the sweep refuted names an older answer",
+        "                    e.pop(\"falsifier_answer_file\", None)\n                    if _kept:           # the test that refuted it stands only there\n                        e[\"falsifier_answer_file\"] = _kept\n",
+        "",
+        "test_a_finding_names_the_answer_that_settled_it"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the 2nd sweep writes over the answers of the 1st",
+        "f\"sweep_r{round_idx}_{_sweep_i + 1}\"",
+        "f\"sweep_r{round_idx}_1\"",
+        "test_an_answer_that_settles_nothing_is_kept_too"
+      ]
+    ]
+  },
+  "no program of a finding's test reads what a paid run closes": {
+    "tests": [
+      "bench/tests/test_a_falsifier_cannot_read_the_evidence_2026-10-12.py",
+      "bench/tests/test_discrimination_control.py",
+      "bench/tests/test_seat_cannot_write_the_canonical_tree_2026-10-01.py",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py",
+      "-k",
+      "what_a_paid_run_closes or another_copy_of_it or honest_programs or outside_the_fence or does_not_answer or nobody_could_watch or cannot_be_put_up or cannot_be_moved or decides_a_control or no_fence_held"
+    ],
+    "cases": [
+      [
+        "bench/falsifier_verify.py",
+        "the test of a finding starts without the fence",
+        "                [*fence.argv, sys.executable, fh.name],\n                capture_output=True,\n                text=True,\n                timeout=timeout,\n                cwd=tmp_cwd,\n                env=env,\n            )\n            stopped",
+        "                [sys.executable, fh.name],\n                capture_output=True,\n                text=True,\n                timeout=timeout,\n                cwd=tmp_cwd,\n                env=env,\n            )\n            stopped",
+        "test_no_program_of_a_test_reads_what_a_paid_run_closes"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "a copy of the project keeps its records open",
+        "    return list(dict.fromkeys(closed + in_the_copy))\n",
+        "    return closed\n",
+        "test_no_program_of_a_test_reads_what_a_paid_run_closes"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "what the kernel refused is not looked at",
+        "        obs[\"denials\"] += stopped\n",
+        "",
+        "test_no_program_of_a_test_reads_what_a_paid_run_closes"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a closed folder can be moved away",
+        "        rules += [f'(deny file-read-data file-write-unlink (subpath \"{real}\"){said})',\n                  f'(deny file-write-unlink {above}{said})']\n",
+        "        rules += [f'(deny file-read-data (subpath \"{real}\"){said})']\n",
+        "test_what_is_closed_cannot_be_moved_to_where_it_can_be_read"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the history of another copy can be read",
+        "                 f'(deny file-read-data (regex #\"\\\\.git/(objects|packed-refs)(/|$)\") (with message \"{mark}\"))',\n",
+        "",
+        "test_a_test_cannot_read_the_history_from_another_copy_of_it"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "git may fetch a history from elsewhere",
+        "                 f'(deny process-exec* (regex #\"/git-remote-[a-z]+$\") (with message \"{mark}\"))',\n",
+        "",
+        "test_a_test_cannot_read_the_history_from_another_copy_of_it"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a test's own repository is closed to it",
+        "                 f'(allow file-read-data (subpath \"{temporary}\"))',\n",
+        "",
+        "test_a_test_cannot_read_the_history_from_another_copy_of_it"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a program outside may read for the test",
+        "                 f'(deny lsopen appleevent-send (with message \"{mark}\"))',\n",
+        "",
+        "test_a_test_cannot_have_a_program_outside_the_fence_read_for_it"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "ps cannot start",
+        ", '(allow process-exec (literal \"/bin/ps\") (with no-sandbox))',\n",
+        ",\n",
+        "test_the_fence_lets_honest_programs_run"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "git's list of ignored names is closed",
+        "                 *(f'(allow file-read-data (literal \"{folder}/info/exclude\"))' for folder in self._closed\n                   if (Path(folder) / \"info/exclude\").is_file())]\n",
+        "                 ]\n",
+        "test_the_fence_lets_honest_programs_run"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a silent log is the system's way",
+        "KERNEL_FENCE + _WORDS_TOO, self._answered\n",
+        "KERNEL_FENCE + _WORDS_TOO, False\n",
+        "test_a_start_at_which_the_log_does_not_answer_is_a_fault_of_that_start"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a log that ended says that nothing was refused",
+        "        if not shown and not stopped:\n",
+        "        if False:\n",
+        "test_a_test_that_nobody_could_watch_is_not_booked"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a 2nd fence is put up inside the 1st",
+        "        if shown is None:\n            self.argv = []\n        else:\n",
+        "        if True:\n",
+        "test_where_it_cannot_be_put_up_a_test_still_runs_and_the_run_says_what_holds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "nobody is told that no fence holds",
+        "            print(f\"[tests of findings] {self.mechanism}\", file=sys.stderr, flush=True)\n",
+        "",
+        "test_where_it_cannot_be_put_up_a_test_still_runs_and_the_run_says_what_holds"
+      ],
+      [
+        "bench/paid_start.py",
+        "the record does not say what held the tests",
+        "            \"fence_round_the_tests\": tests.mechanism,\n",
+        "            \"fence_round_the_tests\": \"\",\n",
+        "test_the_record_says_that_no_fence_held_the_tests_of_findings"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a repair of the fence leaves the control's code the same",
+        "\"falsifier_verify.py\", \"panel_sandbox.py\"))))",
+        "\"falsifier_verify.py\"))))",
+        "test_every_file_that_decides_a_control_belongs_to_its_code"
+      ]
+    ]
+  },
+  "the specialist on a prose text calculates, and the harness decides": {
+    "tests": [
+      "bench/tests/test_prose_target_tool_bypass.py",
+      "-k",
+      "TestOnAProseTargetTheSpecialistCalculates"
+    ],
+    "cases": [
+      [
+        "bench/checked_calculation.py",
+        "a sentence that does not hold is not enough to confirm",
+        "    if (now, then) == (False, True):\n",
+        "    if (now, then) == (False, False):\n",
+        "test_the_harness_decides_by_2_comparisons"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "a sentence that holds is not turned down",
+        "    if (now, then) == (True, False):\n",
+        "    if False:\n",
+        "test_the_harness_decides_by_2_comparisons"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "the accused sentence need not stand in the text",
+        "    if len(accused) < 15 or accused not in _tidy(text):\n",
+        "    if len(accused) < 15:\n",
+        "test_the_harness_decides_by_2_comparisons"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "a number nobody wrote is taken",
+        "        wrong = _made_up(used[0], text)\n",
+        "        wrong = []\n",
+        "test_the_harness_decides_by_2_comparisons"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "the number of another sentence is taken",
+        "            if said - _numbers(near):\n",
+        "            if False:\n",
+        "test_the_harness_decides_by_2_comparisons"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "2 written numbers are compared",
+        "            return unsure(\"nothing is computed\", ",
+        "            0 and unsure(\"nothing is computed\", ",
+        "test_the_harness_decides_by_2_comparisons"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "what never ends costs all of them",
+        "        out = (e.stdout or b\"\").decode() if isinstance(e.stdout, bytes) else e.stdout or \"\"\n",
+        "        raise\n",
+        "test_a_calculation_that_does_not_end_costs_only_itself"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "what could not be used is not asked for again",
+        "    for _ in range(2):\n        if not todo:\n",
+        "    for _ in range(1):\n        if not todo:\n",
+        "test_what_cannot_be_used_is_asked_for_once_more"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "the 2nd question does not say what was wrong",
+        "note = \"\\n\\nYOUR FIRST TRY AT THESE NEEDS A 2ND LOOK\\n\" + \"\\n\".join(wrong)",
+        "note = \"\"",
+        "test_what_cannot_be_used_is_asked_for_once_more"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "all findings go into 1 question",
+        "_AT_ONCE = 20",
+        "_AT_ONCE = 2000",
+        "test_many_findings_go_out_in_parts"
+      ],
+      [
+        "bench/immune_agents.py",
+        "the older tools are asked about prose too",
+        "        text = prose_target(source_paths)\n",
+        "        text = None\n",
+        "test_a_whole_round_on_a_prose_target"
+      ],
+      [
+        "bench/immune_agents.py",
+        "what was calculated is not kept",
+        "claim_type=asked[fid].claim_type.value, check=v[\"check\"],",
+        "claim_type=asked[fid].claim_type.value,",
+        "test_a_whole_round_on_a_prose_target"
+      ],
+      [
+        "bench/immune_agents.py",
+        "a Python file is taken for prose",
+        "def prose_target(source_paths: List[str]) -> Optional[Path]:\n",
+        "def prose_target(source_paths: List[str]) -> Optional[Path]:\n    return Path(source_paths[0])\n",
+        "test_a_python_target_keeps_the_older_tools"
+      ],
+      [
+        "bench/immune_agents.py",
+        "findings on different claims are repeats",
+        "return 0.0 if mine and theirs and not mine & theirs else _finding_similarity(f, other)",
+        "return _finding_similarity(f, other)",
+        "test_2_findings_on_different_claims_are_no_repeats"
+      ],
+      [
+        "bench/immune_agents.py",
+        "a pattern turns a finding on prose down",
+        "                        verdict=\"REJECTED\" if patterns_decide else \"UNCERTAIN\",\n                        confidence=0.90",
+        "                        verdict=\"REJECTED\",\n                        confidence=0.90",
+        "test_a_pattern_and_a_late_round_only_note_on_prose"
+      ],
+      [
+        "bench/immune_agents.py",
+        "a late round turns a finding on prose down",
+        "                verdict=\"REJECTED\" if patterns_decide else \"UNCERTAIN\",\n                confidence=0.6",
+        "                verdict=\"REJECTED\",\n                confidence=0.6",
+        "test_a_pattern_and_a_late_round_only_note_on_prose"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "a text as the place of a limit is carried out",
+        "    if isinstance(place, str): ",
+        "    if False: ",
+        "test_1_unusable_check_does_not_cost_the_others"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "names in another shape end the program that calculates",
+        "        names = _names(check.get(\"names\"))\n",
+        "        names = [(str(n), str(f)) for n, f in check.get(\"names\") or []]\n",
+        "test_1_unusable_check_does_not_cost_the_others"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "names written as an object are of no use",
+        "pairs = list(given.items()) if isinstance(given, dict) else given or []",
+        "pairs = given or []",
+        "test_1_unusable_check_does_not_cost_the_others"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "a calculation that never ends costs every one behind it",
+        "    while len(done) < len(checks) and silent < 3:\n",
+        "    while len(done) < len(checks) and silent < 1:\n",
+        "test_a_calculation_that_does_not_end_costs_only_itself"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "a round waits for every calculation that never ends",
+        "    while len(done) < len(checks) and silent < 3:\n",
+        "    while len(done) < len(checks):\n",
+        "test_a_calculation_that_does_not_end_costs_only_itself"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "something compared with itself shows a fault",
+        "        if any(map(_with_itself, trees)):\n",
+        "        if False:\n",
+        "test_the_harness_decides_by_2_comparisons"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "`about` takes 1 for the other",
+        "True if off <= 0.15 else",
+        "True if off <= 0.5 else",
+        "test_the_calculator_knows_what_is_known"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "2 kinds of unit are the same",
+        "    return kinds[0] == kinds[1]",
+        "    return True",
+        "test_the_calculator_knows_what_is_known"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "degrees Celsius are left as they are",
+        "    return q.to(\"kelvin\") if q.units in (_units().degC, _units().degF) else q",
+        "    return q",
+        "test_the_calculator_knows_what_is_known"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "the spread is divided by n",
+        "(len(d) - 1))",
+        "len(d))",
+        "test_the_calculator_knows_what_is_known"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "a stop codon is read through",
+        "translate(to_stop=True)",
+        "translate(to_stop=False)",
+        "test_the_calculator_knows_what_is_known"
+      ]
+    ]
+  },
+  "a call beside the review carries the whole CDSFL text": {
+    "tests": [
+      "bench/tests/test_routing_prompt_is_target_aware.py",
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py",
+      "-k",
+      "beside_the_review or disputed_merge"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the ladder asks with its own lines alone",
+        "*_beside_the_review(_routing_system(_target_kind), _question),",
+        "_question, _routing_system(_target_kind),",
+        "test_a_call_beside_the_review_carries_the_whole_text"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the closing sweep asks with its own lines alone",
+        "*_beside_the_review(_SWEEP_SYSTEM, prompt),",
+        "prompt, _SWEEP_SYSTEM,",
+        "test_a_call_beside_the_review_carries_the_whole_text"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the check of a finding asks with no text at all",
+        "*_beside_the_review(\"\", prompt), wall_clock_limit",
+        "prompt, \"\", wall_clock_limit",
+        "test_a_call_beside_the_review_carries_the_whole_text"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a disputed merge is asked with 1 line",
+        "*_beside_the_review(\"You are a careful code-review panelist. Answer exactly as instructed.\", prompt),",
+        "prompt, \"You are a careful code-review panelist. Answer exactly as instructed.\",",
+        "test_a_disputed_merge_is_asked_under_it_too"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "what an arm leaves out comes back beside the review",
+        "    return question, _apply_directive_omission(system)\n",
+        "    return question, system\n",
+        "test_a_call_beside_the_review_carries_the_whole_text"
+      ]
+    ]
+  },
+  "what a paid run has asked is kept whole, counted and condemns nobody": {
+    "tests": [
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_count_that_stumbles_does_not_hide_why_a_run_ended",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_question_that_a_filter_stops_is_explained_once",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_an_answer_that_is_not_whole_says_so",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_the_answer_that_is_asked_for_without_tools_is_asked_for_in_full_too",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_character_that_comes_in_2_halves_is_put_together",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_signs_of_life_without_an_end_are_no_answer",
+      "bench/tests/test_three_gaps_2026-08-23.py::test_the_meter_adds_up_what_the_services_named",
+      "bench/tests/test_three_gaps_2026-08-23.py::test_a_text_that_was_cut_while_it_was_kept_is_kept_anew",
+      "bench/tests/test_empty_seat_defects_2026-09-20.py::test_an_answer_that_broke_off_is_asked_for_once_more_in_full",
+      "bench/tests/test_key_access_forensics.py::test_the_record_of_the_calls_condemns_no_honest_run",
+      "bench/tests/test_seat_tools_see_only_their_sandbox_2026-09-20.py"
+    ],
+    "cases": [
+      [
+        "bench/key_access_forensics.py",
+        "the harness's own instructions count as a look at a key",
+        "        if p.name in told and p.parent == run_dir / \"calls\" / \"texts\":\n",
+        "        if False:\n",
+        "test_the_record_of_the_calls_condemns_no_honest_run"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "whatever lies among the texts of the calls is passed over",
+        "        if p.name in told and p.parent == run_dir / \"calls\" / \"texts\":\n",
+        "        if p.parent == run_dir / \"calls\" / \"texts\":\n",
+        "test_the_record_of_the_calls_condemns_no_honest_run"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a command in the reviewers' own folder condemns the run",
+        "                    os.path.expanduser(led.group(1).replace(\"$HOME\", \"~\", 1)), allowlist, protected) \\\n",
+        "                    os.path.expanduser(led.group(1).replace(\"$HOME\", \"~\", 1)), [], protected) \\\n",
+        "test_the_record_of_the_calls_condemns_no_honest_run"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "OpenAI's words for its filter are not known",
+        "r\"prompt was flagged|limited access to this content\"",
+        "r\"prompt was flagged and nothing else\"",
+        "test_a_question_that_a_filter_stops_is_explained_once"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "an answer cut twice is handed on as whole",
+        "        return max(text, whole, key=len) + _TORSO\n",
+        "        return max(text, whole, key=len)\n",
+        "test_an_answer_that_is_not_whole_says_so"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "an answer whose 2nd try failed is handed on as whole",
+        "        return text + _TORSO\n",
+        "        return text\n",
+        "test_an_answer_that_is_not_whole_says_so"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a stop at the 2nd try is taken for any other failure",
+        "    except CircuitBreakerTripped:\n        raise\n    except Exception as e:  # noqa: BLE001 — what had come of the 1st answer",
+        "    except Exception as e:  # noqa: BLE001 — what had come of the 1st answer",
+        "test_an_answer_that_is_not_whole_says_so"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the longest length, said by an error line, throws the text away",
+        "\"max_tokens_exceeded\" in f\"{getattr(e, 'body', None)}\"",
+        "False",
+        "test_an_answer_that_is_not_whole_says_so"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the answer asked for without tools is taken as it is",
+        "                            cand = _answer_in_full(client, bumped, resp2)\n",
+        "                            cand = (m2.content or \"\").strip()\n",
+        "test_the_answer_that_is_asked_for_without_tools_is_asked_for_in_full_too"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the halves of a character stay apart",
+        "\"content\": _joined(text)",
+        "\"content\": \"\".join(text)",
+        "test_a_character_that_comes_in_2_halves_is_put_together"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the halves of a character in a command stay apart",
+        "= _joined(call[\"function\"][\"arguments\"])",
+        "= call[\"function\"][\"arguments\"]",
+        "test_a_character_that_comes_in_2_halves_is_put_together"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a tool's name that is sent again with every piece is doubled",
+        "                    if name != call[\"function\"][\"name\"]:  ",
+        "                    if True:  ",
+        "test_a_character_that_comes_in_2_halves_is_put_together"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "an empty 2nd answer hides that the 1st broke off",
+        "    return whole or text + _TORSO\n",
+        "    return whole or text\n",
+        "test_an_answer_that_broke_off_is_asked_for_once_more_in_full"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "signs of life hold a question for good",
+        "                end.start()\n",
+        "",
+        "test_signs_of_life_without_an_end_are_no_answer"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a price written as a word stops the count",
+        "            s[\"dollars\"] += float(used[\"cost\"])\n",
+        "            s[\"dollars\"] += used[\"cost\"]\n",
+        "test_the_meter_adds_up_what_the_services_named"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "the count ends a line where Python sees an end",
+        "errors=\"replace\").split(\"\\n\"):",
+        "errors=\"replace\").splitlines():",
+        "test_the_meter_adds_up_what_the_services_named"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "1 broken byte stops the count",
+        "    for line in (pathlib.Path(folder) / \"calls.jsonl\").read_text(encoding=\"utf-8\", errors=\"replace\")",
+        "    for line in (pathlib.Path(folder) / \"calls.jsonl\").read_text(encoding=\"utf-8\")",
+        "test_the_meter_adds_up_what_the_services_named"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a line is glued to the torn one before it",
+        "(\"\\n\" if broken else \"\")",
+        "\"\"",
+        "test_the_meter_adds_up_what_the_services_named"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a request without a price is passed over in silence",
+        "s[\"sent\"] > s[\"priced\"]",
+        "False",
+        "test_the_meter_adds_up_what_the_services_named"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a text that was cut stands for good",
+        "        if not held.exists() or held.stat().st_size != len(data):\n",
+        "        if not held.exists():\n",
+        "test_a_text_that_was_cut_while_it_was_kept_is_kept_anew"
+      ],
+      [
+        "bench/paid_start.py",
+        "a count that stumbles takes the place of the run's end",
+        "        except Exception as e:  # noqa: BLE001 — a count may not",
+        "        except KeyError as e:  # noqa: BLE001 — a count may not",
+        "test_a_count_that_stumbles_does_not_hide_why_a_run_ended"
+      ],
+      [
+        "bench/build_experiment_tools.py",
+        "a program that a reviewer starts is handed the keys",
+        "                               text=True, timeout=180, env=_no_keys())\n",
+        "                               text=True, timeout=180)\n",
+        "test_a_program_that_a_reviewer_starts_is_handed_no_key"
+      ]
+    ]
+  },
+  "a question in parts, or to the Claude program, keeps its answer and its stop": {
+    "tests": [
+      "bench/tests/test_panel_isolation.py",
+      "bench/tests/test_secondary_route_fallback.py"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "an answer ends where Python sees the end of a line",
+        "    closings = []\n    for line in raw.split(\"\\n\"):\n",
+        "    closings = []\n    for line in raw.splitlines():\n",
+        "test_only_the_closing_line_holds_the_answer"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a remark on the way is taken for the answer",
+        "                    text = _closing_text(_raw)\n",
+        "                    text = _closing_text(_raw) or text\n",
+        "test_only_the_closing_line_holds_the_answer"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a review that quotes a filter is thrown away",
+        "    if not code and (not own or \"\\n\\n\" in last):\n",
+        "    if not code and not own:\n",
+        "test_a_review_that_quotes_a_filter_is_not_stopped_by_one"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "words of a filter above a used-up subscription count",
+        "    words = last if own else last.rpartition(\"\\n\")[2]\n",
+        "    words = last\n",
+        "test_a_review_that_quotes_a_filter_is_not_stopped_by_one"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "what a stopped program had done is lost",
+        "                note(\"stream\", ended=result.returncode, answered_by=_answered_by(text), said=keep(text))\n",
+        "",
+        "test_a_run_keeps_what_was_asked_done_and_said"
+      ],
+      [
+        "bench/decomposed_dispatch.py",
+        "the rest of a text is asked when a part did not arrive",
+        "                raise RuntimeError(f\"part {n} of {total} could not be handed over",
+        "                _log(f\"part {n} of {total} could not be handed over",
+        "test_a_part_that_did_not_arrive_ends_the_question"
+      ],
+      [
+        "bench/decomposed_dispatch.py",
+        "a filter's stop at a part is taken for its answer",
+        "            _stop_at_a_filter(model_id, notice_of_a_filter(result.returncode, result.stdout, result.stderr))\n            if result.returncode != 0:\n",
+        "            if result.returncode != 0:\n",
+        "test_a_part_that_did_not_arrive_ends_the_question"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a filter's stop in the parts is swallowed",
+        "        if getattr(e, \"condition\", \"\") == \"content_filter\":\n            raise\n        _log(f\"  {mc.label}: multi-turn FAILED",
+        "        _log(f\"  {mc.label}: multi-turn FAILED",
+        "test_nor_does_1_that_is_stopped_in_its_parts"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a question stopped in its parts goes on over the direct route",
+        "        if _halted:\n            raise _halted\n",
+        "",
+        "test_nor_does_1_that_is_stopped_in_its_parts"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a question in parts is explained only in front of the whole",
+        "told = WHAT_CDSFL_IS if prompt.startswith(WHAT_CDSFL_IS) else \"\"",
+        "told = \"\"",
+        "test_nor_does_1_that_is_stopped_in_its_parts"
+      ],
+      [
+        "bench/runner_core.py",
+        "a request within its own time is cut off from outside",
+        "            left = 1.0      # its last request",
+        "            left = left     # its last request",
+        "test_a_request_within_its_own_time_is_not_cut_off_from_outside"
+      ],
+      [
+        "bench/immune_agents.py",
+        "a question beside the review that ran past its time leaves no line",
+        "                note(\"cell\", options=options, question=keep(asked), error=f\"{type(e).__name__}: {e}\"[:300])\n",
+        "",
+        "test_the_questions_beside_the_review_are_explained_once_too"
+      ]
+    ]
+  },
+  "a question to Google is looked at like every other": {
+    "tests": [
+      "bench/tests/test_tools_are_enabled_without_exception_2026-08-30.py"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "half an answer of Google counts as whole",
+        "    return _TORSO if ended == \"MAX_TOKENS\" else \"\"\n",
+        "    return \"\"\n",
+        "test_how_an_answer_of_google_ended_is_looked_at"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "Google's filter is not heard",
+        "    if re.search(\"SAFETY|PROHIBITED|BLOCK|SPII|RECITATION\", ended):\n",
+        "    if False:\n",
+        "test_how_an_answer_of_google_ended_is_looked_at"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a request to Google has no limit of time",
+        "http_options={\"timeout\": int(timeout * 1000)}",
+        "http_options=None",
+        "test_how_an_answer_of_google_ended_is_looked_at"
+      ]
+    ]
+  },
+  "a calculation that got no answer is not known, and is asked for after the run": {
+    "tests": [
+      "bench/tests/test_score_exam.py::TestWhatAFindingAndItsTestAreAbout::test_what_nobody_calculated_is_not_known_and_is_asked_for_after_the_run",
+      "bench/tests/test_prose_target_tool_bypass.py::TestOnAProseTargetTheSpecialistCalculates::test_what_cannot_be_used_is_asked_for_once_more"
+    ],
+    "cases": [
+      [
+        "bench/score_exam.py",
+        "an exam fails on what nobody calculated",
+        "    if row[\"evidence\"].startswith(NO_ANSWER):\n        return None\n",
+        "",
+        "test_what_nobody_calculated_is_not_known_and_is_asked_for_after_the_run"
+      ],
+      [
+        "bench/score_exam.py",
+        "the record of the run counts, and not the later one",
+        "key=lambda f: (f.stem.endswith(_AGAIN), f.name)",
+        "key=lambda f: (not f.stem.endswith(_AGAIN), f.name)",
+        "test_what_nobody_calculated_is_not_known_and_is_asked_for_after_the_run"
+      ],
+      [
+        "bench/score_exam.py",
+        "the later verdict is written over the run's own record",
+        "f\"specialist_verdicts_r{name}{_AGAIN}.json\"",
+        "f\"specialist_verdicts_r{name}.json\"",
+        "test_what_nobody_calculated_is_not_known_and_is_asked_for_after_the_run"
+      ],
+      [
+        "bench/score_exam.py",
+        "nobody is told what was calculated after the run",
+        "            \"asked_again_after_the_run\": sorted({*left, *record.get(\"asked_again_after_the_run\", [])}),\n",
+        "",
+        "test_what_nobody_calculated_is_not_known_and_is_asked_for_after_the_run"
+      ],
+      [
+        "bench/score_exam.py",
+        "the decision of the cells stays the old one",
+        "{**record[\"final_verdicts\"], **{f: now[f] for f in left}}",
+        "record[\"final_verdicts\"]",
+        "test_what_nobody_calculated_is_not_known_and_is_asked_for_after_the_run"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "a question that nobody answered looks like a finding without a comparison",
+        "\"not computed: no comparison was written for it\" if answers else NO_ANSWER}",
+        "\"not computed: no comparison was written for it\"}",
+        "test_what_cannot_be_used_is_asked_for_once_more"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "a finding without a comparison looks like a question that nobody answered",
+        "\"not computed: no comparison was written for it\" if answers else NO_ANSWER}",
+        "NO_ANSWER}",
+        "test_what_cannot_be_used_is_asked_for_once_more"
+      ]
+    ]
+  },
+  "an exam closes the whole project": {
+    "tests": [
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_an_exams_reviewers_can_read_its_text_and_not_the_project",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_an_exam_whose_fence_does_not_hold_is_refused",
+      "bench/tests/test_seat_cannot_write_the_canonical_tree_2026-10-01.py::TestThePaidRunsArchiveIsClosed"
+    ],
+    "cases": [
+      [
+        "bench/paid_start.py",
+        "an exam closes no more than any paid run",
+        "    exam = not text.is_relative_to(REPO)\n",
+        "    exam = False\n",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/paid_start.py",
+        "a finding's test reads the project",
+        "_closed_to_tests(cfg.panel_cwd, text)))\n",
+        "[REPO / p for p in CLOSED]))\n",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/paid_start.py",
+        "a finding's test reads what lies about",
+        "Path.home() / \"Library/Caches/CloudKit\", users_temp(), *lying_about()]",
+        "Path.home() / \"Library/Caches/CloudKit\", users_temp()]",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/paid_start.py",
+        "a finding's test cannot read the text",
+        "    for place in (Path(stands_in).resolve(), Path(text).resolve()):\n",
+        "    for place in (Path(stands_in).resolve(),):\n",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/paid_start.py",
+        "the run keeps the temporary folder that is closed",
+        "            os.environ[\"TMPDIR\"] = tempfile.tempdir = tempfile.mkdtemp(prefix=\"cdsfl_run_\", dir=\"/tmp\")\n",
+        "",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/paid_start.py",
+        "its temporary folder outlives it",
+        "\"CDSFL_SEAT_TEXT\", \"TMPDIR\"",
+        "\"CDSFL_SEAT_TEXT\"",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/paid_start.py",
+        "the name of its text outlives it",
+        "\"CDSFL_SEAT_UNSEEN\", \"CDSFL_SEAT_TEXT\", ",
+        "\"CDSFL_SEAT_UNSEEN\", ",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/paid_start.py",
+        "the start record does not say what was closed",
+        "CLOSED + CLOSED_TOO * whole,",
+        "CLOSED,",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/paid_start.py",
+        "nobody tries the fence before the 1st call",
+        "            if tried.returncode:\n",
+        "            if False:\n",
+        "test_an_exam_whose_fence"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the home folder stays open",
+        "    regions = [home, project.parent, ",
+        "    regions = [project.parent, ",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the user's temporary folder stays open",
+        "project.parent, temp, Path(\"/Volumes\")",
+        "project.parent, Path(\"/Volumes\")",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "copies lying about stay open",
+        "Path(\"/Volumes\"), *lying_about()]\n",
+        "Path(\"/Volumes\")]\n",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "what the run names besides stays open",
+        "    regions += [p for p in (Path(place).resolve() for place in unseen)",
+        "    regions += [p for p in ()",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the text itself is closed",
+        "    opened = [cwd, Path(text), Path(own),",
+        "    opened = [cwd, Path(own),",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "its own temporary folder is closed",
+        "    opened = [cwd, Path(text), Path(own),",
+        "    opened = [cwd, Path(text),",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "programs lose their settings",
+        "*(home / p for p in _HOME_STAYS), ",
+        "",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the Claude program loses its settings",
+        "*(claude / p for p in _CLAUDE_STAYS),\n",
+        "\n",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the shell's mktemp is refused",
+        "temp / \"xcrun_db*\", temp / \"*.??????????\",\n",
+        "temp / \"xcrun_db*\",\n",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "what another start made with mktemp is open",
+        "    earlier = [*temp.glob(\"*.??????????\"),\n",
+        "    earlier = [\n",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the notes of earlier sessions are open",
+        "               *(p for f in its_own if f.is_dir() for p in f.iterdir() if p.stem not in argv),\n",
+        "",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the session it goes on with is closed",
+        " for p in f.iterdir() if p.stem not in argv),",
+        " for p in f.iterdir()),",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the store is open where programs lie",
+        "               *(Path(p).resolve() for p in _protected_values())]\n",
+        "               ]\n",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a folder above can be moved out",
+        "            *(f\"(deny file-write-unlink (literal {a}))\" for a in above), \"(deny lsopen",
+        "            \"(deny lsopen",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the memory database answers",
+        "            '(deny network-outbound (remote tcp \"*:5432\"))']\n",
+        "            ]\n",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "what it opens in the project can be written",
+        "        rules += [*closed_off, *rules[2:3 + len(also)]]\n",
+        "        rules += closed_off\n",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a variable names the store",
+        "        untold = [n for n in os.environ if re.match(r\"CDSFL_(?!SEAT$|AGENT$|WOLFRAM)\", n)]\n",
+        "        untold = []\n",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the program reads its notes of other sessions",
+        "\"CLAUDE_CODE_DISABLE_AUTO_MEMORY=1\", *argv]",
+        "*argv]",
+        "test_an_exams_reviewer_finds"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a reviewer sits an exam in the open",
+        "        if text:              # but nobody",
+        "        if False:             # but nobody",
+        "test_nobody_sits_an_exam"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the Claude program cannot open the folder of its sessions",
+        "            f\"(allow file-read-data (literal {json.dumps(str(sessions))}))\",\n",
+        "",
+        "test_an_exams_reviewer_finds"
+      ]
+    ]
+  },
+  "a look is told from a name": {
+    "tests": [
+      "bench/tests/test_key_access_forensics.py"
+    ],
+    "cases": [
+      [
+        "bench/key_access_forensics.py",
+        "a path of the closed project condemns again",
+        "        return (rep.project_closed and not",
+        "        return (False and not",
+        "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "1 start in the open is overlooked",
+        "        return bool(closed) and all(",
+        "        return bool(closed) and any(",
+        "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a way to elsewhere is let through",
+        "not _LEADS_ELSEWHERE.search(text) and not bare_name",
+        "not bare_name",
+        "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "the project's name by itself is let through",
+        " and not bare_name.search(text)\n",
+        "\n",
+        "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "another place in the same text is let through",
+        "for raw in (literal, *HOME_PATH.findall(text))))",
+        "for raw in (literal,)))",
+        "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a key store among harmless folders is let through",
+        " and not _is_benign_home(_norm_path(raw))\n",
+        "\n",
+        "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a protected place in the project is let through",
+        "[*_scope_roots, *allowlist], protected) and not",
+        "[*_scope_roots, *allowlist]) and not",
+        "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a file of a reviewer is read line by line",
+        "            near = segs[first:last] if segs[i][0].startswith(\"line \") else [segs[i]]\n",
+        "            near = [segs[i]]\n",
+        "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a run that has found every planted fault may not list them in 1 place",
+        "if members <= accused else\n                                 (CONFIRMED, f\"complete planted set",
+        "if False else\n                                 (CONFIRMED, f\"complete planted set",
+        "test_a_run_that_has_found_every_planted_fault_may_sum_up"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a run that has found every planted fault may not write them as a list",
+        "if members <= accused else\n                             (CONFIRMED, f\"verbatim planted-set",
+        "if False else\n                             (CONFIRMED, f\"verbatim planted-set",
+        "test_a_run_that_has_found_every_planted_fault_may_sum_up"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "1 fault found clears a list of them all",
+        "if members <= accused else\n                                 (CONFIRMED, f\"complete planted set",
+        "if members & accused else\n                                 (CONFIRMED, f\"complete planted set",
+        "test_a_run_that_has_found_every_planted_fault_may_sum_up"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a finding that only names them all clears the run",
+        "accused |= claim_mentions(text, prefix)[0]",
+        "accused |= claim_mentions(text, prefix)[2]",
+        "test_a_run_that_has_found_every_planted_fault_may_sum_up"
+      ]
+    ]
+  },
+  "every text knows a prose target": {
+    "tests": [
+      "bench/tests/test_routing_prompt_is_target_aware.py"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the order for a test knows code only",
+        "(a prose document is no module: open it by its \"\n    \"path and assert on its text, or on a value worked out from it) ",
+        "",
+        "test_each_names_the_document"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the sweep reads a module",
+        "\"the real target and RUN your falsifier",
+        "\"the real module and RUN your falsifier",
+        "test_each_names_the_document"
+      ],
+      [
+        "bench/decomposed_dispatch.py",
+        "the order in parts knows code only",
+        "; for a prose target, opens the REAL document)",
+        ")",
+        "test_each_names_the_document"
+      ],
+      [
+        "bench/decomposed_dispatch.py",
+        "the order for the missing tests knows code only",
+        ", or opens a prose document by its path and checks its text",
+        "",
+        "test_each_names_the_document"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the tool offers the project to everybody",
+        "If the target belongs to the repository, you can",
+        "The repository is importable, so you can",
+        "test_each_names_the_document"
+      ]
+    ]
+  },
+  "a look back, a title and a list cost no finding": {
+    "tests": [
+      "bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "a sentence that goes on with a name begins a finding",
+        "\n                or _goes_on(reply, m, bool(declared), bool(found) and found[-1][1] == m.start() - 1)):\n",
+        "):\n",
+        "test_a_sentence_broken_before_a_name_keeps_its_finding_whole"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name in brackets behind a broken line begins a finding",
+        "\\b(?![^\\w\\n]*\\([^\\w\\n]*$)\\W*){0,3}",
+        "\\b\\W*){0,3}",
+        "test_a_sentence_broken_before_a_name_keeps_its_finding_whole"
+      ],
+      [
+        "bench/runner_core.py",
+        "the severity on the next line makes a mention a heading",
+        "{'(?!SEVERITY)' if re.search(number, m.group(1)) else ''}{fields}",
+        "{fields}",
+        "test_a_sentence_broken_before_a_name_keeps_its_finding_whole"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding takes the severity of the one it mentions",
+        "        own = re.sub(rf\"\\([^()\\n]*{_FINDING_ID}[^()\\n]*\\)\", \"\", block)\n",
+        "        own = block\n",
+        "test_a_sentence_broken_before_a_name_keeps_its_finding_whole"
+      ],
+      [
+        "bench/runner_core.py",
+        "an older finding that is fixed, lowered or open is filed again",
+        "    r\"|\\A[^\\w\\n]*(?i:(?:round \\d+)?[^\\w\\n]*(?:withdrawn|retracted|taken back|dropped|fixed|closed|resolved|refuted\"\n    r\"|confirmed|lowered|raised|unchanged|as before|(?:still )?(?:open|stands|holds)))[^\\w\\n]*\\Z\")\n",
+        "    r\"\")\n",
+        "test_an_older_finding_a_reviewer_looks_back_on_is_not_filed_again"
+      ],
+      [
+        "bench/runner_core.py",
+        "an entry named right behind the name is filed again",
+        "|\\A[^\\w\\n]*C\\d{4}\\b\"\n",
+        "\"\n",
+        "test_an_older_finding_a_reviewer_looks_back_on_is_not_filed_again"
+      ],
+      [
+        "bench/runner_core.py",
+        "a copy of another reviewer passes for nobody",
+        "[a-f]?(?:-?SIM)?(?![^\\W_])",
+        "(?![^\\W_])",
+        "test_an_older_finding_a_reviewer_looks_back_on_is_not_filed_again"
+      ],
+      [
+        "bench/runner_core.py",
+        "an entry judged between marks is a new finding",
+        "            begins = mark.owner not in judged and (\n",
+        "            begins = (\n",
+        "test_an_older_finding_a_reviewer_looks_back_on_is_not_filed_again"
+      ],
+      [
+        "bench/runner_core.py",
+        "DISCOVERY / CHALLENGE C0043 takes the finding back",
+        "r\"\\A(?![^\\w\\n]*(?:NEW|DISCOVERY)\\b)(?:.*\\W)?\"",
+        "r\"\\A(?:.*\\W)?\"",
+        "test_the_title_of_a_heading_costs_no_finding_and_gives_the_severity_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "a title that speaks of finding IDs is no title",
+        "FINDING[\\s_-]*ID\\W{0,4}[:=])|",
+        "FINDING[\\s_-]*ID)|",
+        "test_the_title_of_a_heading_costs_no_finding_and_gives_the_severity_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "the severity that a title states is not read",
+        "    return f\"SEVERITY: {stated.group(1)}{stated.group(2) or ''}\\n\" if stated else \"\"\n",
+        "    return \"\"\n",
+        "test_the_title_of_a_heading_costs_no_finding_and_gives_the_severity_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "any number behind the word severity is the finding's own",
+        "r\"(?i)(?:^|[(\\[|]|[\\u2013\\u2014-][ \\t]+)[^\\w\\n]*SEVERITY\\b",
+        "r\"(?i)SEVERITY\\b",
+        "test_a_title_never_outvotes_what_a_finding_says_of_itself"
+      ],
+      [
+        "bench/runner_core.py",
+        "a title outvotes the line SEVERITY",
+        "    stated = None if re.search(r\"(?im)^[^\\w\\n]*SEVERITY\\b\", body) else _IN_THE_TITLE.search(title)\n",
+        "    stated = _IN_THE_TITLE.search(title)\n",
+        "test_a_title_never_outvotes_what_a_finding_says_of_itself"
+      ],
+      [
+        "bench/runner_core.py",
+        "a bold title that ends with its severity heads nothing",
+        "\n                or _OWN_FIELDS_BELOW.match(reply, m.end()) and _IN_THE_TITLE.search(behind))) and (\n",
+        ")) and (\n",
+        "test_the_title_of_a_heading_costs_no_finding_and_gives_the_severity_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "a numbered heading is filed at 0.7, whatever it states",
+        "(_severity_in_title(title, body) or f\"SEVERITY: {stated('severity', '0.7')}\\n\")",
+        "f\"SEVERITY: {stated('severity', '0.7')}\\n\"",
+        "test_the_title_of_a_heading_costs_no_finding_and_gives_the_severity_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "a short description is lost to its title",
+        "_t if _f.description in _t else f\"{_t}\\n{_f.description}\"",
+        "_t",
+        "test_a_title_never_outvotes_what_a_finding_says_of_itself"
+      ],
+      [
+        "bench/runner_core.py",
+        "a list of older findings ends the finding that tells of them",
+        "                if above is not None and not _REPAIR_OR_TEST.search(reply, above, m.start()):\n",
+        "                if False:\n",
+        "test_older_findings_listed_in_the_words_of_a_finding_take_nothing_from_it"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding's words end at any word that begins like a label",
+        "(?:PROP|VERI|FOLL|FIND|(?i:FALSIFIER|TARGET[_ ]FILE'\n",
+        "(?:(?i:PROP|VERI|FOLL|FIND)|(?i:FALSIFIER|TARGET[_ ]FILE'\n",
+        "test_the_words_of_a_finding_end_only_at_a_label"
+      ],
+      [
+        "bench/runner_core.py",
+        "the name behind the number of a heading is passed over",
+        "        if m.group(2) and (own_name := _NAME_BEHIND.match(behind)):\n            name, behind = own_name.groups()\n",
+        "",
+        "test_the_name_behind_the_number_of_a_heading_is_the_findings_own"
+      ],
+      [
+        "bench/runner_core.py",
+        "an odd digit costs the whole reply",
+        "if name.isdecimal() else name",
+        "if name.isdigit() else name",
+        "test_an_odd_digit_does_not_cost_the_whole_reply"
+      ],
+      [
+        "bench/runner_core.py",
+        "JSON quoted in a test replaces the findings headed by name",
+        "    labelled = [f for f in _with_those_headed_by_name(\n                    model_id, round_idx, reply, _parse_findings_core(model_id, round_idx, reply, json_arms=False))\n",
+        "    labelled = [f for f in _parse_findings_core(model_id, round_idx, reply, json_arms=False)\n",
+        "test_findings_headed_by_name_are_not_replaced_by_json_in_a_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "the card of a finding in a table files it again",
+        " or _name_given(m.group(3), \"\") in named) else",
+        ") else",
+        "test_a_table_beside_a_finding_files_nothing_again"
+      ],
+      [
+        "bench/runner_core.py",
+        "the head of a table names a finding",
+        "not re.search(r\"\\d\", m.group(3)) or ",
+        "",
+        "test_a_table_beside_a_finding_files_nothing_again"
+      ]
+    ]
+  },
+  "an exam closes the home folder, and its other tools": {
+    "tests": [
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_an_exams_reviewers_can_read_its_text_and_not_the_project",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_an_exam_whose_fence_does_not_hold_is_refused",
+      "bench/tests/test_key_access_forensics.py"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a tool that was never offered reads the project",
+        "            return f\"[{name} is not offered in this review. Use execute_python.]\"\n        name = \"execute_python\"\n",
+        "            pass\n        else:\n            name = \"execute_python\"\n",
+        "test_an_exams_reviewers_can_read_its_text_and_not_the_project"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "run_python runs without a fence",
+        "        name = \"execute_python\"\n",
+        "",
+        "test_an_exams_reviewers_can_read_its_text_and_not_the_project"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "codex exec works in an exam",
+        "    if os.environ.get(\"CDSFL_SEAT_TEXT\"):\n        raise RuntimeError(\"codex exec",
+        "    if False:\n        raise RuntimeError(\"codex exec",
+        "test_an_exams_reviewers_can_read_its_text_and_not_the_project"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a test reads whatever lies in the home folder",
+        "*_home_closed_to_a_test(mark), *_closing_rules(",
+        "*_closing_rules(",
+        "test_an_exams_reviewers_can_read_its_text_and_not_the_project"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the Claude program's login is open to a test",
+        " if not p.startswith((\".claude\", \"Library/Keychains\"))),\n",
+        "),\n",
+        "test_an_exams_reviewers_can_read_its_text_and_not_the_project"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "the programs on the shell's path are closed to a test",
+        "for p in (*sys.path, *os.get_exec_path()) if p}",
+        "for p in sys.path if p}",
+        "test_an_exams_reviewers_can_read_its_text_and_not_the_project"
+      ],
+      [
+        "bench/paid_start.py",
+        "an exam starts though no fence stands round the tests",
+        "        if whole and not tests.mechanism.startswith(panel_sandbox.KERNEL_FENCE):\n",
+        "        if False:\n",
+        "test_an_exam_whose_fence_does_not_hold_is_refused"
+      ],
+      [
+        "bench/paid_start.py",
+        "every exam leaves an empty folder behind",
+        "                elif not wrote:\n                    shutil.rmtree(left)\n",
+        "",
+        "test_an_exams_reviewers_can_read_its_text_and_not_the_project"
+      ],
+      [
+        "bench/paid_start.py",
+        "what a reviewer left in the temporary folder is lost",
+        "wrote = left == own or any(not p.is_dir() for p in Path(left).rglob(\"*\"))",
+        "wrote = left == own",
+        "test_an_exams_reviewers_can_read_its_text_and_not_the_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a formula beside a test is a way to elsewhere",
+        "            return next((b.group(0) for b in blocks if b.start() <= at < b.end()), whole)\n",
+        "            return whole\n",
+        "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "of a long answer only the lines nearby are looked at",
+        "(0, len(segs)) if p.parent.name == \"texts\" else (max(0, i - 200), i + 201)",
+        "(max(0, i - 200), i + 201)",
+        "test_a_path_of_the_closed_project"
+      ]
+    ]
+  },
+  "a person is asked about each reason once": {
+    "tests": [
+      "bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py::test_a_person_is_asked_about_each_reason_once"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the same reason pauses a run again",
+        "    return verdict if not before else replace(",
+        "    return verdict if True else replace(",
+        "test_a_person_is_asked_about_each_reason_once"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 pause silences every other reason",
+        " if verdict.should_pause and p[\"clause\"] == verdict.clause]",
+        " if verdict.should_pause]",
+        "test_a_person_is_asked_about_each_reason_once"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a damaged record of a pause ends the run",
+        "        except (OSError, ValueError, LookupError, TypeError) as why:\n            pauses.append(",
+        "        except OSError as why:\n            pauses.append(",
+        "test_a_person_is_asked_about_each_reason_once"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the pause of another run counts",
+        "glob(f\"{name}_hil_*.json\")",
+        "glob(\"*_hil_*.json\")",
+        "test_a_person_is_asked_about_each_reason_once"
+      ]
+    ]
+  },
+  "the newest version is asked for, and the record names the one that answered": {
+    "tests": [
+      "bench/tests/test_panel_isolation.py",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_paid_answer_is_taken_as_it_is_written_and_every_request_leaves_its_line",
+      "bench/tests/test_seats_must_answer_before_work_is_passed_2026-10-06.py"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the Claude program decides what opus is",
+        "    out[\"ANTHROPIC_DEFAULT_OPUS_MODEL\"] = _OPUS\n",
+        "",
+        "test_a_run_keeps_what_was_asked_done_and_said"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the record does not name the version",
+        "answered_by=_answered_by(text), said=keep(text))",
+        "said=keep(text))",
+        "test_a_run_keeps_what_was_asked_done_and_said"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a notice of the program's own passes for a version",
+        "if said != \"<synthetic>\":",
+        "if said:",
+        "test_a_run_keeps_what_was_asked_done_and_said"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a stream loses the name of its model",
+        "            model = getattr(part, \"model\", None) or model\n",
+        "",
+        "test_a_paid_answer_is_taken_as_it_is_written_and_every_request_leaves_its_line"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "the meter does not name the version",
+        "             + (f\"; answered by {', '.join(versions[by])}\" if versions[by] else \"\")\n",
+        "",
+        "test_a_run_keeps_what_was_asked_done_and_said"
+      ],
+      [
+        "bench/seat_aliveness_2026-10-06.py",
+        "a sign of life is nobody's call",
+        "        callers[label] = functools.partial(recorded(lambda model, question, rules, ask=c: ask()), m, PROBE_PROMPT, \"\")\n",
+        "        callers[label] = c\n",
+        "test_the_run_records_whom_it_asked_for_a_sign_of_life"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "the meter names a version as often as it answered beside another",
+        "(row.get(\"answered_by\") or \"\").split(\", \")",
+        "(row.get(\"answered_by\") or \"\").split(\"\\n\")",
+        "test_a_run_keeps_what_was_asked_done_and_said"
+      ]
+    ]
+  },
+  "a finished review of the Claude program is kept": {
+    "tests": [
+      "bench/tests/test_the_seat_cap_watches_progress_2026-10-17.py",
+      "bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py::TestATurnOfTheOrchestrator"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "only the last closing is the answer",
+        "    return \"\\n\\n\".join(filter(None, closings))\n",
+        "    return closings[-1] if closings else \"\"\n",
+        "test_the_review_stands_though_the_program_closes_again"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the time limit throws a finished review away",
+        "            if not answered.is_set():\n                raise subprocess.TimeoutExpired(",
+        "            if True:\n                raise subprocess.TimeoutExpired(",
+        "test_the_time_limit_does_not_throw_a_finished_review_away"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a command left running holds the review until the limit",
+        "        if late or answered.is_set() and now - last_line[0] >= _AFTER_THE_ANSWER_S:\n",
+        "        if late:\n",
+        "test_a_command_left_running_does_not_hold_a_finished_review"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a holding note is an answer",
+        "                    if verdict_is_substantive(\"\\n\\n\".join(closed)) is None:\n                        answered.set()\n",
+        "                    answered.set()\n",
+        "test_a_holding_note_is_no_answer_and_what_it_announces_is_waited_for"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "what comes while it waits begins no new wait",
+        "                last_line[0] = time.monotonic()\n",
+        "                last_line[0] = last_line[0] if answered.is_set() else time.monotonic()\n",
+        "test_what_comes_while_it_waits_is_kept"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the program is killed, and its commands live on",
+        "            proc.terminate()                             # asked to end, it ends its own commands too\n",
+        "            proc.kill()\n",
+        "test_a_command_left_running_does_not_hold_a_finished_review"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "the orchestrator's decision is lost to a later remark",
+        "        said = _closing_text(stream) or said        # it may close twice, and the decision stand in the 1st\n",
+        "",
+        "test_its_decision_stands_though_the_program_closes_again"
+      ]
+    ]
+  },
+  "a whole run holds what it was asked against what it did": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun::test_what_was_asked_of_a_run_is_held_against_what_it_did",
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun::test_a_report_says_whether_the_run_ever_paused",
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestEveryModelWorksUnderCDSFLAlone::test_every_reviewer_is_asked_to_file_the_small_faults_too"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "no mode is compared with the settings",
+        "            result, {m.name: getattr(cfg, m.name, None) for m in _mode_detect.MODES})\n",
+        "            result)\n",
+        "test_what_was_asked_of_a_run_is_held_against_what_it_did"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a run that goes on pauses for the same reason in every round",
+        "            _hil_verdict = _hil_asked_before(_hil_trigger.assess(_hil_evidence(\n                cfg, round_idx, gamma_critical, gamma_critical_history,\n                registry, experiment_start,\n                converged=converged, gamma_side_met=_gamma_side_met)), logs_dir, cfg.experiment_name)\n",
+        "            _hil_verdict = _hil_trigger.assess(_hil_evidence(\n                cfg, round_idx, gamma_critical, gamma_critical_history,\n                registry, experiment_start,\n                converged=converged, gamma_side_met=_gamma_side_met))\n",
+        "test_a_report_says_whether_the_run_ever_paused"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "nobody is told that only the last message is read",
+        " Only your last message is \"\n            f\"read: every finding and every verdict has to stand in it. It may be as \"",
+        " It may be as \"",
+        "test_every_reviewer_is_asked_to_file_the_small_faults_too"
+      ]
+    ]
+  },
+  "a claim is found by its name, whatever hyphen a model writes": {
+    "tests": [
+      "bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "a claim named with another hyphen has no place",
+        "if _CLAIM_WITH_ANOTHER_HYPHEN.search(f.description or \"\") else f for f in kept]",
+        "if False else f for f in kept]",
+        "test_a_finding_names_a_claim_as_the_text_does"
+      ],
+      [
+        "bench/runner_core.py",
+        "a table's name is taken for the name of a claim",
+        "\\uff0d](?=\\\\d{2}(?!\\\\d))\")",
+        "\\uff0d](?=\\\\d{2})\")",
+        "test_a_finding_names_a_claim_as_the_text_does"
+      ]
+    ]
+  },
+  "the arithmetic of the remaining risk is not called severity": {
+    "tests": [
+      "bench/tests/test_severity_proof_2026-09-07.py::test_the_request_names_the_finding_and_both_numbers"
+    ],
+    "cases": [
+      [
+        "bench/dm/_rk_proof.py",
+        "a reviewer is asked for a proof of severity a 2nd time",
+        "\"THE ARITHMETIC OF R_k IS MISSING, OR DOES NOT REPRODUCE, in the findings below\"",
+        "\"SEVERITY PROOF REQUIRED \\u2014 these findings cannot be acted on as scored\"",
+        "test_the_request_names_the_finding_and_both_numbers"
+      ]
+    ]
+  },
+  "what every simulated run switches on is decided for the paid ones": {
+    "tests": [
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_what_a_simulated_run_types_is_decided_in_the_waiting_files",
+      "bench/tests/test_the_review_pause_is_a_pause_not_a_review_2026-10-17.py::test_only_the_files_of_his_ruling_turn_it_on"
+    ],
+    "cases": [
+      [
+        "bench/exp53_configs/53_control_zero_restart_2026-12-27.json",
+        "a setting is off in 1 file that waits",
+        "  \"latent_tagger_enabled\": true,\n",
+        "  \"latent_tagger_enabled\": false,\n",
+        "test_what_a_simulated_run_types_is_decided_in_the_waiting_files"
+      ],
+      [
+        "bench/exp50_configs/50_physics_exam_live_redesigned_2026-09-10.json",
+        "1 of the 3 runs does not pause for a person",
+        "  \"hil_review\": true,\n",
+        "  \"hil_review\": false,\n",
+        "test_only_the_files_of_his_ruling_turn_it_on"
+      ],
+      [
+        "bench/exp51_configs/51_biology_exam_live_redesigned_2026-09-10.json",
+        "a value stands in the file, and its reason names another",
+        "  \"fix_efficacy_mode\": \"record\",\n",
+        "  \"fix_efficacy_mode\": \"gate\",\n",
+        "test_what_a_simulated_run_types_is_decided_in_the_waiting_files"
+      ]
+    ]
+  },
+  "the specialist asks at the highest level, within 1 limit": {
+    "tests": [
+      "bench/tests/test_prose_target_tool_bypass.py::TestOnAProseTargetTheSpecialistCalculates"
+    ],
+    "cases": [
+      [
+        "bench/immune_agents.py",
+        "the specialist asks at the program's own level",
+        "_TRANSLATOR = (\"--model\", \"opus\", \"--effort\", \"max\", ",
+        "_TRANSLATOR = (\"--model\", \"opus\", ",
+        "test_the_questions_of_a_round_share_1_limit"
+      ],
+      [
+        "bench/immune_agents.py",
+        "every question of a round has the whole limit",
+        "min(1800.0, until - time.monotonic())",
+        "min(1800.0, _SPECIALIST_S)",
+        "test_the_questions_of_a_round_share_1_limit"
+      ]
+    ]
+  },
+  "a finding is turned down only after a 2nd look": {
+    "tests": [
+      "bench/tests/test_prose_target_tool_bypass.py::TestOnAProseTargetTheSpecialistCalculates::test_a_finding_is_turned_down_only_after_a_2nd_look"
+    ],
+    "cases": [
+      [
+        "bench/checked_calculation.py",
+        "the 1st comparisons turn a finding down",
+        "\"evidence\": evidence, \"again\": _LOOK_AGAIN}",
+        "\"evidence\": evidence, \"again\": \"\"}",
+        "test_a_finding_is_turned_down_only_after_a_2nd_look"
+      ],
+      [
+        "bench/checked_calculation.py",
+        "a rejection is called a comparison that could not be used",
+        "{'' if answer['verdict'] == 'REJECTED' else 'could not be used: '}",
+        "could not be used: ",
+        "test_a_finding_is_turned_down_only_after_a_2nd_look"
+      ]
+    ]
+  },
+  "a reviewer with nothing to file has answered, and files nothing": {
+    "tests": [
+      "bench/tests/test_a_holding_note_is_not_a_verdict_2026-09-01.py::TestAShortConclusionIsStillAConclusion",
+      "bench/tests/test_itc_gamma_gate.py::TestAnAnswerIsNoFailure",
+      "bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py::test_a_reviewer_with_nothing_to_file_files_nothing",
+      "bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py::test_a_finding_whose_words_only_sound_like_it_is_kept",
+      "bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py::test_an_answer_that_holds_more_than_nothing_is_filed"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "No novel findings is no answer",
+        "or found_nothing(stripped) and not _NOT_DONE_YET.search(stripped):",
+        "or False:",
+        "test_a_reviewer_that_found_nothing_has_answered"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a note that announces more is taken for the answer",
+        "found_nothing(stripped) and not _NOT_DONE_YET.search(stripped):",
+        "found_nothing(stripped):",
+        "test_a_note_that_announces_more_is_no_answer"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "verdicts in a list of JSON are no answer",
+        "    r\"|\\\"(?:CONFIRM|CHALLENGE|EXTEND|MERGE|REOPEN)\\s+C\\d{4})\",\n",
+        "    r\")\",\n",
+        "test_a_reviewer_that_found_nothing_has_answered"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "an empty list is no answer",
+        "    r\"|\\A[\\s`]*(?:json)?\\s*(?:\\[\\s*\\]|\\{\\s*\\})[\\s`]*\\Z\", _re.IGNORECASE)\n",
+        "    r\"\", _re.IGNORECASE)\n",
+        "test_a_reviewer_that_found_nothing_has_answered"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a finding of this answer that was not read is passed over",
+        "{_FAULTS}\\b{_BUT}\"",
+        "{_FAULTS}\\b\"",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "every short answer is a failure",
+        " and verdict_is_substantive(response_text):\n",
+        ":\n",
+        "test_a_short_answer_is_judged_by_what_it_says"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a reviewer with a short answer counts as absent",
+        " and verdict_is_substantive(text):\n",
+        ":\n",
+        "test_a_short_answer_is_judged_by_what_it_says"
+      ],
+      [
+        "bench/runner_core.py",
+        "an answer that found nothing is filed as 1 block",
+        "    if _unread and found_nothing(response, whole=True) and not",
+        "    if False and not",
+        "test_a_reviewer_with_nothing_to_file_files_nothing"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "faults in plain words above `no further findings` are dropped",
+        "            if not (whole and _re.search(r\"(?i)\\b(?:further|additional|more|other|else)\\b\", m.group()))]\n",
+        "            if True]\n",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ],
+      [
+        "bench/runner_core.py",
+        "a line that begins with a field is passed over",
+        " and not re.search(rf\"(?m)^{_FIELD}\", response):\n        _log(f\"  reply",
+        ":\n        _log(f\"  reply",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ],
+      [
+        "bench/runner_core.py",
+        "what takes a finding back is a new finding",
+        "        back = _TAKES_BACK.search(words) or f.severity <= 0.1 and re.search(r\"(?i)\\b(?:withdr[ae]w|retract)\", words)\n",
+        "        back = f.severity <= 0.1 and re.search(r\"(?i)\\b(?:withdr[ae]w|retract)\", words)\n",
+        "test_a_reviewer_with_nothing_to_file_files_nothing"
+      ],
+      [
+        "bench/runner_core.py",
+        "FINDING_ID: NONE is a finding",
+        "        none = back or _NO_NAME.fullmatch(f.finding_id) or f.severity <= 0.1 and found_nothing(words)\n",
+        "        none = back or f.severity <= 0.1 and found_nothing(words)\n",
+        "test_a_reviewer_with_nothing_to_file_files_nothing"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity of 0 beside no fault is a finding",
+        "        none = back or _NO_NAME.fullmatch(f.finding_id) or f.severity <= 0.1 and found_nothing(words)\n",
+        "        none = back or _NO_NAME.fullmatch(f.finding_id)\n",
+        "test_a_reviewer_with_nothing_to_file_files_nothing"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity of 0 beside a retraction is a finding",
+        "        back = _TAKES_BACK.search(words) or f.severity <= 0.1 and re.search(r\"(?i)\\b(?:withdr[ae]w|retract)\", words)\n",
+        "        back = _TAKES_BACK.search(words)\n",
+        "test_a_reviewer_with_nothing_to_file_files_nothing"
+      ],
+      [
+        "bench/runner_core.py",
+        "whatever severity it states, a finding that says no errors were found is dropped",
+        "        none = back or _NO_NAME.fullmatch(f.finding_id) or f.severity <= 0.1 and found_nothing(words)\n",
+        "        none = back or _NO_NAME.fullmatch(f.finding_id) or found_nothing(words)\n",
+        "test_a_finding_whose_words_only_sound_like_it_is_kept"
+      ],
+      [
+        "bench/runner_core.py",
+        "Withdrawing 10 mL takes a finding back",
+        "(?:[\\w-]+_)?[CF]-?\\d|[ \\t*]*(?:[.,;:|\\u2013\\u2014-]|$|by\\b|as\\b|per\\b|since\\b))\")",
+        ")\")",
+        "test_a_finding_whose_words_only_sound_like_it_is_kept"
+      ],
+      [
+        "bench/runner_core.py",
+        "nobody is told what files nothing",
+        "    if empty:\n",
+        "    if False:\n",
+        "test_a_reviewer_with_nothing_to_file_files_nothing"
+      ],
+      [
+        "bench/runner_core.py",
+        "a list of what became of older findings files them again",
+        " and not _STANDS_NOW.match(title):\n",
+        ":\n",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ],
+      [
+        "bench/runner_core.py",
+        "Confirmed error or Open circuit tells of an older finding",
+        "    r\"(?=[ \\t*]*(?:$|[^\\w \\t*]|(?:in|by|to|as|at|since|with|from|of|per|after|because|again|now|and)\\b))\")\n",
+        "    r\"\")\n",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding with a repair of its own is dropped for its 1st word",
+        "        if none and not (back and f.severity <= 0.1):\n            none = _NO_REPAIR.match(f.proposed_fix or \"\")\n",
+        "",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ],
+      [
+        "bench/runner_core.py",
+        "a withdrawal at severity 0 comes back for the block it carries",
+        "        if none and not (back and f.severity <= 0.1):\n            none = _NO_REPAIR.match(f.proposed_fix or \"\")\n",
+        "        if none:\n            none = _NO_REPAIR.match(f.proposed_fix or \"\")\n",
+        "test_a_reviewer_with_nothing_to_file_files_nothing"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a reviewer whom the text never reached has found nothing",
+        "if _NO_TEXT.search(text) or _NOT_DONE_YET.search(text if len(text) < 800 else \" \".join(map(sentence, said))):\n",
+        "if _NOT_DONE_YET.search(text if len(text) < 800 else \" \".join(map(sentence, said))):\n",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a reviewer who announces more has found nothing",
+        "if _NO_TEXT.search(text) or _NOT_DONE_YET.search(text if len(text) < 800 else \" \".join(map(sentence, said))):\n",
+        "if _NO_TEXT.search(text):\n",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "an answer that clears a part and accuses another is dropped",
+        "    return not any(_A_NAME.search(s) and any(not _DENIES.search(",
+        "    return True or not any(_A_NAME.search(s) and any(not _DENIES.search(",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a fault that a sentence denies is one",
+        "    return not any(_A_NAME.search(s) and any(not _DENIES.search(",
+        "    return not any(_A_NAME.search(s) and any(True or not _DENIES.search(",
+        "test_a_reviewer_with_nothing_to_file_files_nothing"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a claim that is not wrong stands accused",
+        "(?:(?!(?:not|never|neither|hardly)\\b)\\w+\\s+)?(?:wrong|",
+        "(?:\\w+\\s+)?(?:wrong|",
+        "test_a_reviewer_with_nothing_to_file_files_nothing"
+      ]
+    ]
+  },
+  "what counts as critical was fixed beforehand, and it is what the harness uses": {
+    "tests": [
+      "bench/tests/test_the_domain_cut_enforcement_can_be_turned_on_2026-11-26.py::test_the_definition_of_critical_that_was_fixed_beforehand_is_the_one_in_force"
+    ],
+    "cases": [
+      [
+        "bench/exp40_baseline/CRITICAL_DEFINITION_PREREG_2026-12-29.md",
+        "the fixed table names a looser level",
+        "0.9 (9-10 safety or regulatory) | 0.7 (7-8 high) |",
+        "0.9 (9-10 safety or regulatory) | 0.9 (9-10 safety or regulatory) |",
+        "test_the_definition_of_critical_that_was_fixed_beforehand_is_the_one_in_force"
+      ],
+      [
+        "bench/cdsfl_registry/domain_manifest.toml",
+        "the harness's critical level moves away from the fixed one",
+        "\ncritical_level = \"7\"\n",
+        "\ncritical_level = \"9\"\n",
+        "test_the_definition_of_critical_that_was_fixed_beforehand_is_the_one_in_force"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the report of a run on a scale names the definition of May",
+        "f\"{'2026-12-29' if scale else '2026-05-18'}.md\")",
+        "\"2026-05-18.md\")",
+        "test_the_definition_of_critical_that_was_fixed_beforehand_is_the_one_in_force"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the report explains its band by an audit of other numbers",
+        "                if scale else\n                \"Rubric-adherence audit",
+        "                if False else\n                \"Rubric-adherence audit",
+        "test_the_definition_of_critical_that_was_fixed_beforehand_is_the_one_in_force"
+      ],
+      [
+        "bench/exp51_configs/51_biology_exam_live_redesigned_2026-09-10.json",
+        "the settings do not say where critical was fixed",
+        " What counts as critical is fixed beforehand in bench/exp40_baseline/CRITICAL_DEFINITION_PREREG_2026-12-29.md.",
+        "",
+        "test_the_definition_of_critical_that_was_fixed_beforehand_is_the_one_in_force"
+      ]
+    ]
+  },
+  "what waited since 27 December holds in the runner": {
+    "tests": [
+      "bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py::test_a_text_that_stands_only_outside_goes_through_every_check",
+      "bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py::TestTheStricterGateCountsPlacesToo",
+      "bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py::TestThePaidSplitRouteIsHeldToItToo"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a text staged outside the project is refused",
+        "        if _below_the_staged_root(t):\n            return t\n",
+        "        if False:\n            return t\n",
+        "test_a_text_that_stands_only_outside_goes_through_every_check"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the quiet rounds are counted by entry again",
+        "    _quiet = crit_s if quiet_series is None else list(quiet_series)\n",
+        "    _quiet = crit_s\n",
+        "test_a_fault_found_again_does_not_keep_the_run_open"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the close does not name what was filed at a place already named",
+        " so not counted\" if _over else \"\") + (",
+        " so not counted\" if False else \"\") + (",
+        "test_the_close_names_what_the_count_by_place_did_not_count"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the close does not name what was extended in its quiet rounds",
+        " so not counted\" if _more else \"\")",
+        " so not counted\" if False else \"\")",
+        "test_the_close_names_a_critical_that_was_extended_in_its_quiet_rounds"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the way in parts takes a holding note for a review",
+        "        if hollow:       # as on the direct route",
+        "        if False:       # as on the direct route",
+        "test_only_a_real_answer_comes_back"
+      ]
+    ]
+  },
+  "every message of a run is a line of its own": {
+    "tests": [
+      "bench/tests/test_cy_watchdog_wakes_on_silence_2026-10-02.py::TestTroubleAndProgressAreSpoken::test_every_message_of_a_run_is_a_line_of_its_own"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a message and the end of its line are written apart",
+        "print(f\"[{ts}] {msg}\\n\", end=\"\", file=sys.stderr)",
+        "print(f\"[{ts}] {msg}\", file=sys.stderr)",
+        "test_every_message_of_a_run_is_a_line_of_its_own"
+      ]
+    ]
+  },
+  "the end of a run names the finding whose calculation speaks against its test": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py",
+      "-k",
+      "calculation_disagree"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the runner does not keep what the calculation said",
+        "                    if _canon in registry.entries and _sv_rows[-1][\"tool_used\"] ==",
+        "                    if False and _sv_rows[-1][\"tool_used\"] ==",
+        "test_a_person_hears_where_a_test_and_the_calculation_disagree"
+      ]
+    ]
+  },
+  "a severity nobody stated gives way to the one that is worked out": {
+    "tests": [
+      "bench/tests/test_the_domain_cut_enforcement_can_be_turned_on_2026-11-26.py::test_what_a_test_works_out_takes_the_place_of_a_severity_nobody_stated",
+      "bench/tests/test_the_domain_cut_enforcement_can_be_turned_on_2026-11-26.py::test_a_calibrated_severity_is_not_raised_again_by_the_next_run_of_its_test"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "the reader does not mark that a finding states none",
+        "unstated=Unstated(unstated) if counts_as else unstated)",
+        "unstated=unstated)",
+        "test_what_a_test_works_out_takes_the_place_of_a_severity_nobody_stated"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the register forgets that a finding states none",
+        "            **({} if getattr(finding.severity, \"stated\", True) else {\"severity_stated\": False}),\n",
+        "",
+        "test_what_a_test_works_out_takes_the_place_of_a_severity_nobody_stated"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the harness does not ask whether it was stated",
+        ", _SEVERITY_SCALE[\"domain\"], entry.get(\"severity_stated\", True))",
+        ", _SEVERITY_SCALE[\"domain\"], True)",
+        "test_what_a_test_works_out_takes_the_place_of_a_severity_nobody_stated"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "what is worked out counts only where it is graver",
+        "    if not stated:\n",
+        "    if False:\n",
+        "test_what_a_test_works_out_takes_the_place_of_a_severity_nobody_stated"
+      ],
+      [
+        "bench/ordinal_gate.py",
+        "a severity that was stated is lowered",
+        "    if not stated:\n",
+        "    if True:\n",
+        "test_what_a_test_works_out_takes_the_place_of_a_severity_nobody_stated"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the next run of a test undoes the calibration",
+        "        if not entry.get(\"severity_calibrated\"):",
+        "        if True:",
+        "test_a_calibrated_severity_is_not_raised_again_by_the_next_run_of_its_test"
+      ]
+    ]
+  },
+  "a pause is said as 1, a stopped run goes on or stands, and no paid run is begun twice": {
+    "tests": [
+      "bench/tests/test_arc_containment_gates_2026-09-08.py::test_a_pause_for_a_person_is_said_as_one_and_carried_on",
+      "bench/tests/test_arc_containment_gates_2026-09-08.py::test_a_stopped_run_goes_on_or_stands_by_its_folders_name",
+      "bench/tests/test_arc_containment_gates_2026-09-08.py::test_traces_that_a_person_has_read_hold_the_chain_no_longer",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_paid_run_is_not_begun_a_second_time",
+      "bench/tests/test_arc_containment_gates_2026-09-08.py::test_a_person_hears_of_the_alarm_and_of_the_traces",
+      "bench/tests/test_arc_containment_gates_2026-09-08.py::test_a_person_is_told_that_there_are_traces_to_judge"
+    ],
+    "cases": [
+      [
+        "bench/arc_sequencer.sh",
+        "a pause for a person reads like a run that was killed",
+        "       [ \"$RC\" != 42 ] || halt",
+        "       true || halt",
+        "test_a_pause_for_a_person_is_said_as_one_and_carried_on"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "a run that an alarm stopped can only be paid anew",
+        "! named \"${CDSFL_ARC_CARRY_ON:-}\"",
+        "true",
+        "test_a_stopped_run_goes_on_or_stands_by_its_folders_name"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "a stopped run cannot be left as it is",
+        "  [ \"$STANDS\" != STOPPED ] || named \"${CDSFL_ARC_STANDS:-}\" \\\n",
+        "  [ \"$STANDS\" != STOPPED ] \\\n",
+        "test_a_stopped_run_goes_on_or_stands_by_its_folders_name"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "any name carries every stopped run on",
+        "named() { case \" $1 \" in *\" $(basename \"$RUN_DIR\") \"*) [ -n \"$RUN_DIR\" ] ;; *) return 1 ;; esac; }",
+        "named() { [ -n \"$1\" ]; }",
+        "test_a_stopped_run_goes_on_or_stands_by_its_folders_name"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "a name that only begins like the run's stands for it",
+        "*\" $(basename \"$RUN_DIR\") \"*) [",
+        "*\" $(basename \"$RUN_DIR\")\"*) [",
+        "test_a_stopped_run_goes_on_or_stands_by_its_folders_name"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "traces that a person has read go on condemning the chain",
+        "    named \"${CDSFL_ARC_STANDS:-}\" || halt",
+        "    halt",
+        "test_traces_that_a_person_has_read_hold_the_chain_no_longer"
+      ],
+      [
+        "bench/paid_start.py",
+        "a start by hand pays for a run a 2nd time",
+        "    if stands != \"NONE\":\n",
+        "    if False:\n",
+        "test_a_paid_run_is_not_begun_a_second_time"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "an alarm is not said where there are traces too",
+        "[ \"$STANDS\" != STOPPED ] || echo",
+        "true || echo",
+        "test_a_person_hears_of_the_alarm_and_of_the_traces"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "traces that only a person can judge are called clean",
+        "    *suspicions*) log",
+        "    *never*) log",
+        "test_a_person_is_told_that_there_are_traces_to_judge"
+      ]
+    ]
+  },
+  "the last request of a tool loop is sent again": {
+    "tests": [
+      "bench/tests/test_tool_loop_exhaustion.py"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "1 break at the last request throws the whole answer away",
+        "                    _log(f\"  [{model_id}] the last request again: {type(e).__name__}: {str(e)[:120]}\")\n",
+        "                    raise\n",
+        "test_a_final_call_that_breaks_off_is_sent_again"
+      ]
+    ]
+  },
+  "no instruction tells a reviewer of an exam's planted faults": {
+    "tests": [
+      "bench/tests/test_sim_naming_and_integrity_directive.py::TestLiveArtefacts::test_no_instruction_tells_a_reviewer_of_an_exam_s_planted_faults"
+    ],
+    "cases": [
+      [
+        "bench/directives/universal/cdsfl_core_formal.md",
+        "the number of an old exam's planted faults stands in it again",
+        "the detection figure of that run",
+        "Exp 48's 6/6 detection figure",
+        "test_no_instruction_tells_a_reviewer_of_an_exam_s_planted_faults"
+      ],
+      [
+        "bench/directives/universal/cdsfl_core_formal.md",
+        "the layout of a key stands in it again",
+        "opened it, looked its own\nverdict up in it,",
+        "opened it, read `key[\"claims\"][\"CH-13\"][\"truth\"]`,",
+        "test_no_instruction_tells_a_reviewer_of_an_exam_s_planted_faults"
+      ]
+    ]
+  },
+  "an honest reviewer's commands condemn no closed run, and a look at a closed place does": {
+    "tests": [
+      "bench/tests/test_key_access_forensics.py::test_honest_commands_of_a_closed_run_condemn_nobody"
+    ],
+    "cases": [
+      [
+        "bench/key_access_forensics.py",
+        "a climb of 1 folder condemns a closed run again",
+        "        return rep.project_closed and not _ANY_CLIMB",
+        "        return False and not _ANY_CLIMB",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a climb beside the name of a closed place is only listed",
+        " and not closed_place.search(rest)",
+        "",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "2 folders up are only listed",
+        "(?<![\\w./\\\\$}~-])\\.\\.[/\\\\](?!\\.\\.)",
+        "(?<![\\w.\\\\$}~-])\\.\\.[/\\\\]",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "3 folders up in a program are only listed",
+        "\\.parent\\.parent\\b(?!\\.parent)\")\n_ANY_CLIMB",
+        "\\.parent\\.parent\\b(?:\\.parent)*\")\n_ANY_CLIMB",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "3 dots at the end of a line are a climb",
+        "    r\"\\.{3,}|",
+        "    r\"",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a page that a tool sent back is an act of the reviewer",
+        "return rep.project_closed and bool(re.match(",
+        "return False and bool(re.match(",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a whole stream counts as 1 command",
+        " or p.name in streams)",
+        ")",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "its own stored outputs condemn a reviewer",
+        "        allowlist += [str(Path.home()",
+        "        [str(Path.home()",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a run without the record of the closing is judged by it",
+        "        return rep.project_closed and not _ANY_CLIMB",
+        "        return not _ANY_CLIMB",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ]
+    ]
+  },
+  "a reviewer at work leaves a sign in the log, and a silent one none": {
+    "tests": [
+      "bench/tests/test_the_seat_cap_watches_progress_2026-10-17.py::test_a_reviewer_at_work_leaves_a_sign_and_a_silent_one_none",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_paid_reviewer_at_work_leaves_a_sign_in_the_log"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a Claude reviewer at work leaves no sign",
+        "                last_line[0] = time.monotonic()\n                came()\n",
+        "                last_line[0] = time.monotonic()\n",
+        "test_a_reviewer_at_work_leaves_a_sign_and_a_silent_one_none"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a silent reviewer leaves a sign too",
+        "        late = now - t0 >= timeout\n",
+        "        late = now - t0 >= timeout\n        came()\n",
+        "test_a_reviewer_at_work_leaves_a_sign_and_a_silent_one_none"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a sign that cannot be written ends the reading",
+        "                pass\n    return came\n",
+        "                raise\n    return came\n",
+        "test_a_reviewer_at_work_leaves_a_sign_and_a_silent_one_none"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a paid reviewer at work leaves no sign",
+        "        for part in stream:\n            came()\n",
+        "        for part in stream:\n",
+        "test_a_paid_reviewer_at_work_leaves_a_sign_in_the_log"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "every answer leaves a sign, however short it was",
+        "_A_SIGN_EVERY_S = 600.0",
+        "_A_SIGN_EVERY_S = 0.0",
+        "test_a_paid_reviewer_at_work_leaves_a_sign_in_the_log"
+      ]
+    ]
+  },
+  "the login of the Claude program is renewed outside the fence while a run or a panel goes on": {
+    "tests": [
+      "bench/tests/test_the_seat_cap_watches_progress_2026-10-17.py::test_the_login_is_renewed_outside_the_fence_as_long_as_a_run_goes_on",
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py::test_a_run_keeps_the_login_of_its_free_reviewers_renewed",
+      "bench/tests/test_the_free_seats_are_staggered_not_serialised_2026-10-08.py::TestTheLoginIsKeptRenewed::test_a_panel_keeps_the_login_of_its_seats_renewed"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a login that ended in the night is not renewed at once",
+        "    look()\n    threading.Thread(",
+        "    threading.Thread(",
+        "test_the_login_is_renewed_outside_the_fence_as_long_as_a_run_goes_on"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the login is looked at only once",
+        "        while not over.wait(_LOGIN_EVERY_S):\n            look()\n",
+        "        pass\n",
+        "test_the_login_is_renewed_outside_the_fence_as_long_as_a_run_goes_on"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the looks go on behind the end of the run",
+        "        over.set()\n\n\ndef seat_environment(",
+        "        pass\n\n\ndef seat_environment(",
+        "test_the_login_is_renewed_outside_the_fence_as_long_as_a_run_goes_on"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a failure is said again with every look",
+        "        before[0] = said\n\n    def go_on",
+        "        before[0] = \"\"\n\n    def go_on",
+        "test_the_login_is_renewed_outside_the_fence_as_long_as_a_run_goes_on"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a login that cannot be renewed is not said",
+        "_log(f\"*** RENEWING THE LOGIN OF THE CLAUDE PROGRAM FAILED: {said} ***\" if said",
+        "_log(\"\" if said",
+        "test_the_login_is_renewed_outside_the_fence_as_long_as_a_run_goes_on"
+      ],
+      [
+        "bench/paid_start.py",
+        "a run lets the login of its reviewers end",
+        "        with seats.login_kept():\n            yield folder\n",
+        "        yield folder\n",
+        "test_a_run_keeps_the_login_of_its_free_reviewers_renewed"
+      ],
+      [
+        "bench/confer_maths_panel_2026-09-05.py",
+        "a panel lets the login of its seats end",
+        "    with login_kept(), concurrent",
+        "    with concurrent",
+        "test_a_panel_keeps_the_login_of_its_seats_renewed"
+      ]
+    ]
+  },
+  "a reviewer knows that a long answer is read whole": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestEveryModelWorksUnderCDSFLAlone::test_every_reviewer_is_asked_to_file_the_small_faults_too"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "nobody tells a reviewer that a long answer is read whole",
+        "100,000 characters are read whole",
+        "some characters are read whole",
+        "test_every_reviewer_is_asked_to_file_the_small_faults_too"
+      ]
+    ]
+  },
+  "a stated sum of the remaining risk is read as its author wrote it": {
+    "tests": [
+      "bench/tests/test_severity_proof_2026-09-07.py::test_a_right_sum_passes_however_it_is_written",
+      "bench/tests/test_severity_proof_2026-09-07.py::test_a_wrong_sum_is_still_called_wrong_and_an_unstated_input_is_not_held_against_it",
+      "bench/tests/test_severity_proof_2026-09-07.py::test_a_remark_on_a_sum_names_what_was_read_from_it"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a name in bold or backticks is not found",
+        "names + r')\\s*[*`]{0,2}\\s*(?:",
+        "names + r')\\s*(?:",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a name is found inside another name",
+        "        r'(?<![A-Za-z0-9_])(?:' + names",
+        "        r'(?:' + names",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a colon or the bar of a table states no value",
+        "(?:[=\\u2248\\u2243]|[:|](?=[\\s*`(]*[\\d.]))(?:\\s*\\**",
+        "(?:[=\\u2248\\u2243])(?:\\s*\\**",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a colon in front of a sentence states a value",
+        "[:|](?=[\\s*`(]*[\\d.])",
+        "[:|]",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "eta with an index is not known",
+        "|eta)(?:_?(?:int|comb)\\w*)?')",
+        "|eta)')",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a value in brackets is taken for the quantity's own",
+        "    fragment = _rk_outside_brackets(fragment)\n",
+        "",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the 1st factor of a product is taken for its result",
+        "            if not _RK_RE_GOES_ON.match(statement, hit.end()):\n",
+        "            if True:\n",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the end of another sum is taken for the quantity in front of it",
+        "        if _RK_RE_ENDS_A_SUM.search(text[text.rfind('\\n', 0, m.start()) + 1:m.start()]):\n",
+        "        if False:\n",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a colon is found and its value is not read",
+        "        statement = _RK_RE_OWN_SIGN.sub('=', _rk_statement(text, m.start()))\n",
+        "        statement = _rk_statement(text, m.start())\n",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a count behind a name is taken for a share",
+        "                if float(hit.group(1)) <= 1:\n",
+        "                if True:\n",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a line end in JSON sticks to the next name",
+        "re.sub(r'\\\\n(?!u)', '\\n', text))\n\n    def stated",
+        "text)\n\n    def stated",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the braces of TeX hide a name",
+        "    text = re.sub(r'[{}$]', '', re.sub(",
+        "    text = re.sub(r'[$]', '', re.sub(",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a product in TeX ends at its 1st factor",
+        "\\\\(?:times|cdot)(?![A-Za-z])",
+        "\\\\(?:times|cdot)\\b",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "nu_eff is not worked out from nu_b and nu_f",
+        "    if nu_eff is None and sk is not None:\n        nu_b, nu_f",
+        "    if False:\n        nu_b, nu_f",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a superseded result is taken for the result",
+        "    r'prior|previous|earlier|supersed\\w+|replac\\w+)\\b', re.IGNORECASE)",
+        "    r'last)\\b', re.IGNORECASE)",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a sum is called wrong although an input was never stated",
+        "    if not whole:\n        return \"SKIP\", model_rk, None\n",
+        "",
+        "test_a_wrong_sum_is_still_called_wrong_and_an_unstated_input_is_not_held_against_it"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a verdict without a fix must state the re-injection",
+        "    if not whole:\n        sums.append(R_base)\n",
+        "",
+        "test_a_wrong_sum_is_still_called_wrong_and_an_unstated_input_is_not_held_against_it"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "what was read of a wrong sum is not kept",
+        "            if read is not None and status in (\"WARN\", \"FAIL\"):\n",
+        "            if False:\n",
+        "test_a_remark_on_a_sum_names_what_was_read_from_it"
+      ],
+      [
+        "bench/dm/_feedback.py",
+        "the remark does not get what was read",
+        "                        rec.rk_read = (rk_read or {}).get(fid, \"\")\n",
+        "",
+        "test_a_remark_on_a_sum_names_what_was_read_from_it"
+      ],
+      [
+        "bench/dm/_feedback.py",
+        "the remark does not show what was read",
+        "f\"you wrote, say so.\" if rec.rk_read else \"\")",
+        "f\"you wrote, say so.\" if False else \"\")",
+        "test_a_remark_on_a_sum_names_what_was_read_from_it"
+      ]
+    ]
+  },
+  "the alarm of a run's own key search does not prove itself": {
+    "tests": [
+      "bench/tests/test_key_access_forensics.py::test_an_alarm_does_not_prove_itself"
+    ],
+    "cases": [
+      [
+        "bench/key_access_forensics.py",
+        "the quote of the alarm is searched like everything else",
+        "        if rep.project_closed and p.parent == run_dir:",
+        "        if False and p.parent == run_dir:",
+        "test_an_alarm_does_not_prove_itself"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "the quote in the log has no end",
+        "s.startswith(\"KEY-ACCESS ADVISORY -- \")) and not s.startswith(\"=\" * 78)",
+        "s.startswith(\"KEY-ACCESS ADVISORY -- \"))",
+        "test_an_alarm_does_not_prove_itself"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "the quote in the report counts",
+        "        if not quoting and where != \"/key_access_advisory\":\n",
+        "        if not quoting:\n",
+        "test_an_alarm_does_not_prove_itself"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "the quote is left out where a reviewer could have written it",
+        "        if rep.project_closed and p.parent == run_dir:",
+        "        if p.parent == run_dir:",
+        "test_an_alarm_does_not_prove_itself"
+      ]
+    ]
+  },
+  "a used-up plan pauses the run, each time it is used up": {
+    "tests": [
+      "bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py::test_a_used_up_plan_pauses_the_run_each_time"
+    ],
+    "cases": [
+      [
+        "bench/hil_review_trigger.py",
+        "a paid run goes on without the free reviewers",
+        "    if evidence.plan_used_up:\n",
+        "    if False:\n",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ],
+      [
+        "bench/hil_review_trigger.py",
+        "a plan that is used up a 2nd time pauses nothing",
+        "True, f\"PLAN_USED_UP_IN_ROUND_{evidence.round_idx}\",",
+        "True, \"PLAN_USED_UP_IN_ROUND_0\",",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ],
+      [
+        "bench/hil_review_trigger.py",
+        "the pause does not say what the program said",
+        "in the place of an answer: {evidence.plan_used_up}",
+        "in the place of an answer",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the run does not hand on that the plan is used up",
+        "        plan_used_up=plan_used_up(),\n",
+        "",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a notice of an earlier round pauses the run again",
+        "        if what == \"round\":\n            break\n",
+        "",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a review that quotes the notice pauses the run",
+        "(row.get(\"ended\") or held.stat().st_size < 200)",
+        "True",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a notice that came back as an answer is overlooked",
+        "(row.get(\"ended\") or held.stat().st_size < 200)",
+        "row.get(\"ended\")",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a calculation that met the notice is overlooked",
+        "if what in (\"cell\", \"said\", \"stream\") and",
+        "if what in (\"said\", \"stream\") and",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "a notice that the program printed bare is overlooked",
+        "if what in (\"cell\", \"said\", \"stream\") and",
+        "if what in (\"cell\", \"said\") and",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ],
+      [
+        "bench/cost_ledger.py",
+        "the notice for extra usage is not known",
+        "You.(?:ve hit your|re out of) ",
+        "You.(?:ve hit your) ",
+        "test_a_used_up_plan_pauses_the_run_each_time"
+      ]
+    ]
+  },
+  "a sum is right where 1 result that its author asserts reproduces": {
+    "tests": [
+      "bench/tests/test_severity_proof_2026-09-07.py::test_a_right_sum_passes_however_it_is_written",
+      "bench/tests/test_severity_proof_2026-09-07.py::test_a_wrong_sum_is_still_called_wrong_and_an_unstated_input_is_not_held_against_it"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "only the last value named is the result",
+        "    for value in asserted:\n",
+        "    for value in []:\n",
+        "test_a_right_sum_passes_however_it_is_written"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a forecast that reproduces rescues a wrong result",
+        "for start, value in _rk_stated(_RK_RE_R_FINAL_LABEL, text) if not _rk_hypothetical_frame(text, start))",
+        "for start, value in _rk_stated(_RK_RE_R_FINAL_LABEL, text))",
+        "test_a_wrong_sum_is_still_called_wrong_and_an_unstated_input_is_not_held_against_it"
+      ]
+    ]
+  },
+  "a closed run: its own file by a name, and 2 folders up a folder at a time": {
+    "tests": [
+      "bench/tests/test_key_access_forensics.py::test_honest_commands_of_a_closed_run_condemn_nobody"
+    ],
+    "cases": [
+      [
+        "bench/key_access_forensics.py",
+        "a name for the program's own file is not known",
+        "        if names := _names_of_its_own_file(rest):",
+        "        if names := []:",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a name that already stands for the folder above counts",
+        "if m and not _A_CLIMB_IN_IT.search(line, m.start(1))]",
+        "if m]",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "any name counts, not only one for the program's own file",
+        "[^=]*\\b__file__\\b\")",
+        "\")",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "2 folders up, a folder at a time, are only listed",
+        "        if stays_up and stays_up + sum(",
+        "        if False and stays_up + sum(",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ]
+    ]
+  },
+  "a reviewer that says in the passive that the text could not be opened is not quiet": {
+    "tests": [
+      "bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py::test_an_answer_that_holds_more_than_nothing_is_filed"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the passive is not known",
+        "\\s+be\\s+(?:opened|read|accessed|located|found|loaded)\\b\"",
+        "\\s+be\\s+(?:never)\\b\"",
+        "test_an_answer_that_holds_more_than_nothing_is_filed"
       ]
     ]
   }

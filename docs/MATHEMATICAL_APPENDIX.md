@@ -766,7 +766,7 @@ This matches the white paper's stance: "if a better model is proposed that predi
 
 **2 alternative explanations were killed rather than assumed away.** Restricted range alone does not produce it: at σ = 0 the same simulation gives **0.00%** disagreement and κ = +1.0. A precise number with a mis-centred cut does not either, because that predicts one-sided error, and the measured split is **67 over-calls to 51 under-calls, binomial p = 0.167**; the fit also holds for every latent rubric threshold τ ∈ [0.60, 0.80].
 
-**Consequence for the model: the 0.7 cut is not the fault and does not move.** No new dated pre-registration is required, and the anti-cooking condition that governs any move of that cut is not engaged.
+**Consequence for the model: the 0.7 cut is not the fault and does not move.** (So it stood on 2026-09-06. On 2026-11-26 the founder replaced the cut by the critical level of a domain's own scale, section 7.7.1; a run that names a scale is judged by that level, and every paid run has to name 1 since 2026-12-29.) No new dated pre-registration is required, and the anti-cooking condition that governs any move of that cut is not engaged.
 
 **The missing-falsifier count is 4, not 91.** Of the 118 disagreements, 91 carry no executable falsifier — but that decomposes: **85** are archived runs predating the `falsifier_verdict` field entirely, **2** were settled by a merge whose parent governs, and **4** are a genuine queue. Reproduced by `scripts/reproduce_rubric_human_queue_partition.py`.
 
@@ -1425,7 +1425,7 @@ d ∈ 𝔇:
 |---|---|
 | `≽_d` | d's consequence ORDERING over findings — a total preorder |
 | `θ_d` | d's CRITICAL LEVEL: a **distinguished element of that ordering** |
-| `σ_d` | the NAME of the scale (CVSS v4.0, CTCAE v5.0, AIAG-VDA FMEA, GHS Rev. 11, …) |
+| `σ_d` | the NAME of the scale (CVSS v4.0, CTCAE v6.0, AIAG-VDA FMEA, GHS Rev. 11, …) |
 
 `σ_d` is part of the primitive and not decoration. A consequence value without
 its scale name cannot be compared with anything: measured with a units library, a
@@ -1477,7 +1477,10 @@ meaning on an ordinal scale.
 from the APPLICATION domain, with the reason stated. 6 of the 10 declared domains
 are in this case. This is not an evasion: the same reversed inequality is
 epistemic in a convergence proof and lethal in a fan-blade tolerance, so the
-consequence is a property of the application and not of the error's form.
+consequence is a property of the application and not of the error's form. Carried
+out since 2026-12-29: a run names its application (`severity_application`),
+`scale_domain` in `bench/ordinal_gate.py` finds the scale, and a run for which
+neither the subject nor the application has 1 does not start.
 
 **COMPOSITION ACROSS DOMAINS**, per the founder's rule of 2026-11-12: where a
 formally defined conversion `ψ : σ_{d₁} → σ_{d₂}` exists, compose through ψ and

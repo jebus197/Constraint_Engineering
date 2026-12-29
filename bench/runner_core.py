@@ -36,6 +36,7 @@ import re
 import sys
 import time
 import warnings
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -49,9 +50,12 @@ from experiment_11_orchestrator import (
     _log,
     ExperimentConfig,
     ModelConfig,
+    found_nothing,
     get_panel_cwd,
     set_panel_cwd,
+    set_tool_log_sink,
 )
+from cost_ledger import current_call, keep, note, quiet_for, recorded, take_over
 from live_dispatch_policy import install_paid_tripwire, paid_tripwire_installed
 from dynamic_management import (
     ModelSpec,
@@ -112,23 +116,23 @@ INITIAL_FINGERPRINTS = {
     "Codex": CapabilityFingerprint(D_decay=0.20, v_bar=0.80, A=0.85, C=0.70),
 }
 
+#: 4 more instances of CC2, for the arm that asks 1 model 5 times (experiment 56, 2026-12-28). Each
+#: has a name of its own in the registry, the quorum and the ladder, and is CC2 everywhere else.
+CC2_COPIES = ("CC2b", "CC2c", "CC2d", "CC2e")
+
+
+def _spec_key(label) -> str:
+    """The table key of a label: without ``-SIM`` (founder ruling 2026-08-08), and CC2 for a copy.
+
+    Found by Fable in second-pass review 2026-08-30: an exact lookup gives any other label {} and
+    with it L=inf, so its context-budget gate is lost without a word."""
+    lab = str(label or "")
+    lab = lab[:-4] if lab.endswith("-SIM") else lab
+    return "CC2" if lab in CC2_COPIES else lab
+
+
 # L = input context window minus 32K reserved for output generation.
 # This is the token budget available for the PROMPT (system + user).
-def _spec_key(label) -> str:
-    """MODEL_SPECS is keyed by VENDOR label. A simulated panellist carries the
-    mandatory ``-SIM`` suffix (founder ruling 2026-08-08), so an exact lookup
-    returns {} and the model silently gets default params and L=inf -- losing
-    its context-budget gate.
-
-    Found by Fable in second-pass review 2026-08-30 as a Bench Run 2 hazard:
-    inert at simulation scale, but any panellist whose label drifts from its
-    MODEL_SPECS key loses the gate without a word. Same class as the vendor-keyed
-    branches that ``base_model_label`` was introduced for.
-    """
-    lab = str(label or "")
-    return lab[:-4] if lab.endswith("-SIM") else lab
-
-
 MODEL_SPECS = {
     "CC2": {"tau": 400.0, "L": 168000.0, "c": 0.015, "L_std": 0.0},
     "ChatGPT": {"tau": 200.0, "L": 96000.0, "c": 0.02, "L_std": 0.0},
@@ -357,8 +361,7 @@ def get_effective_context_budget(
 ) -> int:
     """Compute relay budget from measured fingerprint data.
 
-    Priority:
-    1. If fingerprint has prompt_chars_history with >= 3 entries,
+    Priority: 1. If fingerprint has prompt_chars_history with >= 3 entries,
        use the 80th percentile of successful prompt sizes as the budget
        (capped at the static ceiling). This adapts to measured performance.
     2. Otherwise, use the static ceiling as a starting point until
@@ -367,7 +370,8 @@ def get_effective_context_budget(
     No model gets a budget above its ceiling. No model gets a budget
     based on vendor claims — only measured data or conservative defaults.
     """
-    ceiling = CONTEXT_CHAR_BUDGET_CEILING.get(model_label, _DEFAULT_BUDGET_CEILING)
+    ceiling = CONTEXT_CHAR_BUDGET_CEILING.get(
+        "CC2" if model_label in CC2_COPIES else model_label, _DEFAULT_BUDGET_CEILING)
 
     if not fingerprints:
         return ceiling
@@ -428,7 +432,7 @@ def build_model_specs(exp_config: ExperimentConfig) -> List[ModelSpec]:
         #: `_provenance: inherited from CC2 2026-08-30; not measured`. The
         #: discipline reached 1 of the 2 tables; this is the other.
         fp = _cap_identity.resolve_or_alarm(
-            INITIAL_FINGERPRINTS, mc.label,
+            INITIAL_FINGERPRINTS, "CC2" if mc.label in CC2_COPIES else mc.label,
             "initial capability fingerprint",
             default=CapabilityFingerprint(0.2, 0.7, 0.7, 0.5),
         )
@@ -647,11 +651,27 @@ _CODE_LEAK_VARNAMES = {
 }
 
 
+#: A name with a number at the head of a line, and behind it nothing, a bracket, a dash or the
+#: next field.
+_NAME_1ST = re.compile(
+    r"[\[`*]*(?=[\w-]*(?:F-?\d|\d\d))([\w-]+)(?![\w-])(?:[\]`*.:]*(?:\s*$|\s+[(\[\u2013\u2014])"
+    r"|[\]`*.:\s,;|/\u00b7_#-]*(?=[A-Z])"
+    r"(?i:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|DESCRIPTION|FIND)\b)")
+
+
 def _name_given(rest: str, model_id: str) -> str:
-    """The name that the `rest` of a line `FINDING_ID:` gives, or "" where it is code."""
+    """The name that the `rest` of a line `FINDING_ID:` gives, or "" where it is code.
+
+    The 1st word tells. Until 2026-12-28 a bracket anywhere on the line made it code:
+    `C0005 (re-filed with ...)` and 18 more archived names were passed over, and nothing said
+    so. A name of the register keeps the words behind it: it is no new finding, as before, but
+    it ends the one above it, and `_say_what_began_none` names it.
+    """
     raw = _plain_name(_strip_redundant_vendor_prefix(rest.strip().strip("* "), model_id))
     # P2 fix (Exp 38): only the F-number, not the text that follows it on the line.
     number = re.match(r"([A-Z0-9_]*F\d{2,4})", raw)
+    if not number and (word := _NAME_1ST.match(raw)):
+        return raw if re.search(r"C\d{4}", raw) else _plain_name(word.group(1))
     name = number.group(1) if number else raw
     code = (name.endswith(",") or re.search(r"[()]", name)
             or name.startswith(("f\"", "f'", "\"", "'"))
@@ -663,6 +683,7 @@ _FINDING_ID = (r'\*{0,2}[Ff][Ii][Nn][Dd][Ii][Nn][Gg][\s_-]*'
                r'[Ii][Dd]\*{0,2}\s*[:=\-]\s*')
 
 
+@lru_cache(maxsize=4)       # several steps ask it about the same reply, as they do the 2 below
 def _names_in(text: str, model_id: str) -> List[Tuple[int, str, bool]]:
     """Every `FINDING_ID: name` in `text`: (its place, the name, does it begin a finding).
 
@@ -672,13 +693,15 @@ def _names_in(text: str, model_id: str) -> List[Tuple[int, str, bool]]:
     October 2026 are nothing else. And `finding_id: ` in the code of a repair cut the finding
     off there (experimental_notes/evidence/the_10_repairs_2026-12-26/names_in_sentences.py).
 
-    It begins one at the head of its line, and right behind the mark that ends a model's
-    thinking, `｜>` or `</think>`. Behind words, `### Finding 1: FINDING_ID: F001`, it does
-    where a field of a finding follows on the next line, or its words on its own line, unless
-    it is quoted or stands on a line of DESCRIPTION or FIND: no archived reply has that form,
-    and both seats of the joint round showed that every finding of such a reply was lost.
+    It begins one at the head of its line, where `New finding`, `Finding 1:` or `a)` may stand
+    before it, and right behind the mark that ends a model's thinking, `｜>` or `</think>`.
+    Behind other words it does where a field of a finding follows on the next line, or its
+    words on its own line, unless it is quoted or stands on a line of DESCRIPTION or FIND: no
+    archived reply has that form, and both seats of the joint round showed that every finding
+    of such a reply was lost.
     `as my round-1 finding (FINDING_ID: F003, SEVERITY: 0.6)` begins none: F003 took the rest
-    of the finding that said so, its repair too (seat `cc2`, 2026-12-27). A line with a field
+    of the finding that said so, its repair too (seat `cc2`, 2026-12-27). Nor does it where the
+    next line states the severity of the finding that says so (2026-12-29). A line with a field
     behind a bar, or with nothing but fields behind the name, is a heading all the same,
     `[NEW] FINDING_ID: F016 | SEVERITY: 0.7`: closing that case had lost it (both seats).
     """
@@ -690,15 +713,156 @@ def _names_in(text: str, model_id: str) -> List[Tuple[int, str, bool]]:
     for m in re.finditer(rf'{_FINDING_ID}(?=(.*)\s*(.*))', text):
         if name := _name_given(m.group(1), model_id):
             before = text[text.rfind("\n", 0, m.start()) + 1:m.start()]
-            begins = (re.fullmatch(r"(?i)(?:.*(?:[|\uff5c]|</\w+)>)?\W*(?:(?:finding\s+)?\d+\W+)?",
-                                   before)
-                      or (re.match(rf"(?i)\W*{fields}\b", m.group(2))
+            begins = (re.fullmatch(r"(?i)(?:.*(?:[|\uff5c]|</\w+)>)?\W*"
+                                   r"(?:(?:new|finding|discovery|\d+|[a-z](?=\)))\b(?![^\w\n]*\([^\w\n]*$)\W*){0,3}", before)
+                      or (re.match(rf"(?i)\W*{'(?!SEVERITY)' if re.search(number, m.group(1)) else ''}{fields}\b", m.group(2))
                           or re.search(r"(?i)\b(?:DESCRIPTION|FIND)\W*[:=]", m.group(1))
                           or re.fullmatch(heading, m.group(1)))
                       and not re.search(
                           r"(?i)(?:[\"'`\u201c]|^\W*(?:DESCRIPTION|FIND)\W*[:=.\u2013\u2014-].*)$", before))
             found.append((m.start(), name, bool(begins)))
     return found
+
+
+#: What tells a finding from a name in a list: the severity beside the name or below it (its
+#: number is the 1st group), the label of another number field, or a field mark.
+_NUMBERS = (r"[^\w\n\"']*(?:(?i:SEVERITY)\b[^\w\n\"']*(?:[A-Za-z]+[^\w\n]+)?(\d?\.\d+|[01])\b"
+            r"|(?:FLAW.CLASS|ABSTRACTION.INDEX|CDSFL_FIELD field=\w+ id)\b[^\w\n]*[:=])")
+#: A severity that a title states, in brackets or behind a dash: `F001 \u2014 CRITICAL (Severity 1.0)`. Its
+#: number is the 1st group, its level the 2nd.
+_IN_THE_TITLE = re.compile(
+    r"(?i)(?:^|[(\[|]|[\u2013\u2014-][ \t]+)[^\w\n]*SEVERITY\b[^\w\n]*(?:[a-z]+[^\w\n]+)?(\d?\.\d+\b|[01]\b)([ \t]*\([^()\n]*\))?")
+#: The label of any field.
+_FIELD = (r"[^\w\n]*(?:(?i:SEVERITY)|FLAW.CLASS|ABSTRACTION.INDEX|DESCRIPTION|FIND|FOLLOW"
+          r"|ANALY[SZ]E|(?:PROPOSED.)?FIX|TARGET.FILE|VERIFIED|FALSIFI\w+|CORROBORATION)\b")
+#: A line that begins with a name: behind FINDING or DISCOVERY any 1 with a number, else 1 with
+#: an F. `F001 is the same fault.` is a sentence, and heads nothing without a `#` or bold marks
+#: around the whole line.
+_NAME_LINE = re.compile(
+    r"(?m)^(?=([^\w\n]*#|\*\*[^\n*]+\*\*[ \t]*$)?)[^\w\n\"'|{}]*(?:\d+[.)][^\w\n]*)?"
+    r"(?:(?i:NEW)\b[^\w\n]*)?(?:(?i:FINDING(?!\W+C\d{4})|DISCOVERY)\b[^\w\n]*((?:\w[\w-]*)?\d)"
+    r"|((?:\w[\w-]*)?F-?\d{1,4}))\b"
+    r"(?(1)|(?![ \t*]*(?:\([^()\n]*\)[ \t*]*)?(?<=[ \t*])(?!severity)[a-z]))([^\n]*)")
+#: What stands behind the name of an entry that is judged or taken back, or before the label:
+#: also its number in the register right behind the name, or nothing but how it stands now.
+#: `F101 — DISCOVERY / CHALLENGE C0043` is new all the same (Codex-SIM, 22 September 2026).
+_NO_NEW_ONE = re.compile(
+    r"\A(?![^\w\n]*(?:NEW|DISCOVERY)\b)(?:.*\W)?"
+    r"(?:CONFIRM|CHALLENGE|EXTEND|MERGE|REOPEN)(?:S|E?D)?\W+(?:[\w-]+_)?C\d{4}"
+    r"|\u2192\s*C\d{4}|\b(?:WITHDRAWN|DUPLICATE)\b|(?i:near-duplicate of|FINDING[\s_-]*ID\W{0,4}[:=])|\A[^\w\n]*C\d{4}\b"
+    r"|\A[^\w\n]*(?i:(?:round \d+)?[^\w\n]*(?:withdrawn|retracted|taken back|dropped|fixed|closed|resolved|refuted"
+    r"|confirmed|lowered|raised|unchanged|as before|(?:still )?(?:open|stands|holds)))[^\w\n]*\Z")
+#: What a line of a list says of an older finding: `- F901 (severity 0.6): fixed in the target.`
+_STANDS_NOW = re.compile(
+    r"(?i)\A[^\w\n]*(?:(?:now|still|was|is|has been|already|since)[ \t]+)*"
+    r"(?:fixed|repaired|corrected|withdrawn|retracted|taken back|dropped|closed|resolved|refuted|confirmed|lowered|raised"
+    r"|unchanged|open|stands|holds|merged|superseded|(?:a[ \t]+)?duplicate)"
+    r"(?=[ \t*]*(?:$|[^\w \t*]|(?:in|by|to|as|at|since|with|from|of|per|after|because|again|now|and)\b))")
+#: The name of a reviewer inside the name of a finding: `CODEX_F12` in an answer of Gemini is
+#: a finding of Codex.
+_SEATS_NAME = re.compile(rf"(?i)(?<![^\W_])(?:{'|'.join(MODEL_SPECS)})[a-f]?(?:-?SIM)?(?![^\W_])")
+#: The name that stands behind the number of a heading: `### Finding 1 (F007): title`.
+_NAME_BEHIND = re.compile(
+    r"[ \t*]*[(\u2013\u2014-][ \t*]*((?:\w[\w-]*)?F-?\d{1,4})(?=[ \t*]*(?:[):\u2013\u2014-]|$))[ \t*)]*(.*)")
+
+
+#: What stands right below the head of a finding, and what a finding has at its end.
+_OWN_FIELDS_BELOW = re.compile(r"\n(?:[ \t]*\n){0,2}[^\w\n]*(?:(?i:SEVERITY)|FLAW.CLASS|ABSTRACTION.INDEX|DESCRIPTION|FIND)\b")
+_REPAIR_OR_TEST = re.compile(r"(?m)^[^\w\n]*(?:(?:PROPOSED.)?FIX|FALSIFI\w+)\b")
+
+
+def _severity_in_title(title: str, body: str) -> str:
+    """The line `SEVERITY: 0.8 (7-8 high)`, where the title of a finding states it and no line of `body` does.
+
+    5 findings of 1 archived reply (DeepSeek, 6 June 2026) were filed at 0.5, whatever their titles said, and
+    `**F010: the sum is off (severity 0.8)**` was no finding at all: of 224 made-up replies with such titles the
+    reader before 28 December 2026 read none whole (experimental_notes/evidence/the_cells_2026-12-28/title_severities.py).
+    """
+    stated = None if re.search(r"(?im)^[^\w\n]*SEVERITY\b", body) else _IN_THE_TITLE.search(title)
+    return f"SEVERITY: {stated.group(1)}{stated.group(2) or ''}\n" if stated else ""
+
+
+def _goes_on(reply: str, head, declares: bool, below_a_head: bool) -> bool:
+    """Whether the line `head` only goes on with the sentence of the line above it.
+
+    `... not the same fault as`, and below it `F003 (severity 0.6), which concerned the reader.`
+    The finding above lost its repair and its test to F003 (a refuter, 2026-12-28; no archived
+    reply has the form). In a reply that `declares` findings with the label no line right below
+    running text begins 1 by its name alone, so that a list of older ones stays what it is.
+    """
+    if head.group(1) or below_a_head or re.match(r"\W*(?:NEW\W+)?(?:FINDING|DISCOVERY)\b", head.group()):
+        return False
+    above = reply[:head.start()].rpartition("\n")[0].rpartition("\n")[2].strip()
+    if above.startswith("#") or not re.search(r"\w\W+\w+\W+\w", above):
+        return False
+    return bool(declares or re.match(r"[^\n]*?\d\W*,\s+[a-z]", head.group(4))
+                or not re.search(r"[.:!?][\"'`*)\]]*$", above) and not re.match(r"[ \t]*[-*+\u2022][ \t]", head.group()))
+
+
+@lru_cache(maxsize=4)
+def _headed_by_name(reply: str, model_id: str,
+                    field: str = _NUMBERS) -> List[Tuple[int, int, str, str, bool]]:
+    """Each line of `reply` that begins with a name, without the label FINDING_ID, and has a
+    `field` beside the name, right below, or a severity in its title above the finding's own fields: (its place, its end, the name, what stands behind
+    the name, does it begin a finding).
+
+    `**FINDING DS_F001**`, `DISCOVERY F012`, `**F001: title**`, `- **F001** (severity 0.90)`:
+    57 findings of 16 archived replies were read by no reader, most for want of the label, and
+    43 of them were paid for
+    (experimental_notes/evidence/the_cells_2026-12-28/heads_read_again.py). A name that the
+    reply also declares with the label is left to that. What stands in a fence or in a repair
+    is quoted, unless the whole reply stands in 1 fence.
+
+    A name that stands between field marks only heads a finding too, if the marks state its
+    severity (Codex-SIM, 28 October 2026: 0.85 and 0.9, the words outside the marks). Under a
+    heading that names an entry of the register it is that entry, filed again. A severity of 0
+    takes a finding back.
+
+    `- F060 (severity 0.6): the reader drops a row` in the words of a finding that has neither
+    its repair nor its test yet tells of another one, and what follows is still the finding's own.
+    """
+    declared = {_compose_finding_id(name, model_id)
+                for _, name, begins in _names_in(reply, model_id) if begins}
+    begun = [at for at, _, begins in _names_in(reply, model_id) if begins]
+    own = re.sub(rf"(?m){_BLOCK_AS_WRITTEN}", "", _FENCED_RE.sub("", reply).strip() or reply)
+    lines = {line.strip() for line in own.split("\n")}
+    below = re.compile(rf"\n(?:[ \t]*\n){{0,2}}{field}")
+    found = []
+    for m in _NAME_LINE.finditer(reply):
+        name, behind = m.group(2) or m.group(3), m.group(4)
+        if m.group(2) and (own_name := _NAME_BEHIND.match(behind)):
+            name, behind = own_name.groups()
+        name = f"F{int(name):03d}" if name.isdecimal() else name
+        # `0.55`, `1.1` and `UTF-8` name nothing.
+        if (re.match(r"\.\d", behind) or re.fullmatch(r"(?i)UTF-?\d+", name)
+                or _goes_on(reply, m, bool(declared), bool(found) and found[-1][1] == m.start() - 1)):
+            continue
+        # `- F001: the same fault` right above the numbers of a finding belongs to its words.
+        if (number := re.match(field, behind) or (
+                None if re.match(r"[ \t]*[-+\u2022][ \t]+\w", m.group()) else below.match(reply, m.end())
+                or _OWN_FIELDS_BELOW.match(reply, m.end()) and _IN_THE_TITLE.search(behind))) and (
+                m.group().strip() in lines and _compose_finding_id(name, model_id) not in declared):
+            if not m.group(1) and not m.group(2) and re.match(field, behind) and not _OWN_FIELDS_BELOW.match(reply, m.end()):
+                above = max((at for at in begun if at < m.start()), default=None)
+                if above is not None and not _REPAIR_OR_TEST.search(reply, above, m.start()):
+                    continue
+            else:
+                begun.append(m.start())
+            found.append((m.start(), m.end(), name, behind, not (
+                _NO_NEW_ONE.search(behind) or number.group(1) and not float(number.group(1))
+                or _SEATS_NAME.search(_strip_redundant_vendor_prefix(name, model_id)))))
+    declared |= {_compose_finding_id(name, model_id) for _, _, name, *_ in found}
+    marks = extract_field_envelopes(reply)[0]
+    grave = {mark.owner for mark in marks if mark.field == "SEVERITY"}
+    judged = {mark.owner for mark in marks if mark.field == "VERDICT"}       # an entry, and no new finding
+    for mark in marks:
+        if mark.field == "FINDING_ID" and not declared & {
+                _compose_finding_id(name.strip(), model_id) for name in (mark.owner, mark.payload)}:
+            begins = mark.owner not in judged and (
+                mark.owner in grave or below.match(reply, mark.end)) and not re.search(
+                r"(?m)^[^\w\n]*#.*C\d{4}.*\s*\Z", reply[:mark.start])
+            found.append((mark.start, mark.end, mark.owner, "", bool(begins)))
+    return sorted(found)
 
 
 def _say_dropped(fid: str, model_id: str) -> None:
@@ -774,6 +938,7 @@ def _finding_from_json(row: dict, place: int, model_id: str,
     """
     def number(key: str, default: float) -> float:
         stated = "" if row.get(key) is None else str(row[key]).strip().lower()
+        stated = _counted(stated) if key == "SEVERITY" else stated
         found = re.search(r'-?\d*\.?\d+(?:e[-+]?\d+)?', _WORD_SEVERITY.get(stated, stated))
         return float(found.group()) if found else default
 
@@ -799,7 +964,7 @@ def _finding_from_json(row: dict, place: int, model_id: str,
         model_id=model_id,
         round_idx=round_idx,
         flaw_class=_parse_flaw_class(str(row.get("FLAW_CLASS") or 1)),
-        severity=max(0.0, min(1.0, number("SEVERITY", 0.5))),
+        severity=max(0.0, min(1.0, number("SEVERITY", _SEVERITY["unstated"]))),
         abstraction_index=max(0.0, min(1.0, number("ABSTRACTION_INDEX", 0.5))),
         description=description,
         proposed_fix=repair or sent,
@@ -840,6 +1005,7 @@ def _json_as_lines(text: str) -> str:
                     c.group(1), c.group(1)), said)
         else:
             value = value.rstrip(" \t\r,{}[]")
+        value = _counted(value) if key == "SEVERITY" else value
         return f"{key}: {_plain_name(value) if key == 'FINDING_ID' else value}{below}"
     # 1 key on a line, but none that a value holds between its own marks. Where the marks of a
     # line do not pair, they do not tell: there only the name of a field begins a line.
@@ -865,15 +1031,16 @@ def _json_or_labelled(from_json: List[Finding], place: int, model_id: str,
     list; on a tie it is the one that begins first, or 1 finding whose test quotes 1
     row of JSON is replaced by that row (seat `cc2`, 2026-12-27).
     """
-    labelled = [f for f in _parse_findings_core(model_id, round_idx, reply,
-                                                json_arms=False)
+    labelled = [f for f in _with_those_headed_by_name(
+                    model_id, round_idx, reply, _parse_findings_core(model_id, round_idx, reply, json_arms=False))
                 if f.finding_id != f"{model_id}_UNSTRUCTURED"]
 
     def worded(findings: List[Finding]) -> int:
         return sum(bool((f.description or "").strip()) for f in findings)
     more = worded(labelled) - worded(from_json)
     if more < 0 or more == 0 and not any(
-            begins and at < place for at, _, begins in _names_in(reply, model_id)):
+            begins and at < place for at, *_, begins in (
+                *_names_in(reply, model_id), *_headed_by_name(reply, model_id))):
         return from_json
     _log(f"  reply [{model_id}]: {len(from_json)} finding(s) quoted as JSON set "
          f"aside for the {len(labelled)} it declares on labelled lines")
@@ -913,7 +1080,7 @@ _PLAIN_FIX = re.compile(r"^[^\w\n]*(?:PROPOSED_)?FIX\b[^\n]*$", re.MULTILINE)
 
 #: A block of a repair as it is written, from its 1st mark to its last. It is looked for only
 #: where a row of `<` begins: 12 rows of 80 in 1 reply took 24 s to read (seat `fable`).
-_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\s\S])*?^>{4,}[^\n]*$'
+_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?!<)(?:(?!^<{4,})[\s\S])*?^>{4,}[^\n]*$'
 
 
 def _outside(kept: str, pattern: str, change: Any, reply: str) -> str:
@@ -1081,6 +1248,16 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
     _unfenced_src = re.sub(r'\*{2,}', '',
                            re.sub(r'```.*?```', '', response, flags=re.S))
 
+    # The lines that head a finding by its name alone (`_with_those_headed_by_name` reads it).
+    # Each ends the one above: a finding that stated no severity had taken that of the next
+    # one (54 of 15,000 made-up replies,
+    # experimental_notes/evidence/the_cells_2026-12-28/made_up_replies_again.txt).
+    named = {_without_bold(response[at:end]).strip()
+             for at, end, *_ in _headed_by_name(response, model_id)}
+
+    def headed_by_name() -> List[int]:
+        return [m.start() for m in re.finditer(r"(?m)^.+", response) if m.group().strip() in named]
+
     response = _without_marks(response)
 
     # Exp 40 fix 1B.3: DeepSeek often emits findings as markdown H3 headers
@@ -1099,6 +1276,7 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
     # (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py).
     numbered = re.compile(r'^###\s+Finding\s+(\d+)\s*:\s*(.+?)$', re.MULTILINE | re.IGNORECASE)
     names = [place for place, _, begins in _names_in(response, model_id) if begins]
+    names += [at for at in headed_by_name() if not numbered.match(response, at)]
     ends = sorted([*names, *(h.start() for h in numbered.finditer(response)), len(response)])
     titles: Dict[str, str] = {}         # of the findings that say more below their heading
 
@@ -1117,8 +1295,8 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
             line = re.search(rf"(?im)^\W*{label}\W*[:=\-]\W*({value})", body)
             return line.group(1) if line else default
         return (f"\nFINDING_ID: {name}\n"
-                f"SEVERITY: {stated('severity', '0.7')}\n"
-                f"FLAW_CLASS: {stated('flaw.?class', '1', '.+')}\n"
+                + (_severity_in_title(title, body) or f"SEVERITY: {stated('severity', '0.7')}\n")
+                + f"FLAW_CLASS: {stated('flaw.?class', '1', '.+')}\n"
                 f"ABSTRACTION_INDEX: {stated('abstraction.?index', '0.6')}\n"
                 + ("" if words else f"DESCRIPTION: {title}\n"))
     response = numbered.sub(_deepseek_header_adapter, response)
@@ -1190,7 +1368,7 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
             heads.append(place)
         elif re.search(r"F\d{2,4}", name):
             _log(f"  no new finding [{model_id}]: {name} is named inside a line")
-    heads.sort()
+    heads = sorted([*heads, *headed_by_name()])
     blocks = [response[a:b] for a, b in zip([0, *heads], [*heads, len(response)])]
 
     # If no FINDING_ID markers, try bare F### format
@@ -1200,9 +1378,9 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
     ]
     use_bare = False
     if len(matched_primary) == 0:
-        bare_blocks = re.split(
-            r'(?m)(?=^\*{0,2}F\d{2,4}\*{0,2}\s*:?\s*$)', response
-        )
+        bare_blocks = [part for b in blocks for part in re.split(
+            r'(?m)(?=^\*{0,2}F\d{2,4}\*{0,2}\s*:?\s*$)', b
+        )]
         matched_bare = [
             b for b in bare_blocks if b.strip()
             and re.match(
@@ -1241,18 +1419,20 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
         # behind its word, `HIGH (0.75)` (CC2): 0.5 is no answer to that (`what_the_reader_lost.py`).
         # Only a word of severity: behind any word `severity = min(1.0, s)` in a repair gave 1.0
         # to a finding that states none (seat `cc2`, 2026-12-27).
+        # And none of what a bracket says of another finding, `(FINDING_ID: F003, SEVERITY: 0.6)`.
+        own = re.sub(rf"\([^()\n]*{_FINDING_ID}[^()\n]*\)", "", block)
         sev_match = re.search(
             r'\*{0,2}[Ss][Ee][Vv][Ee][Rr][Ii][Tt][Yy]\*{0,2}'
             rf'\s*[:=\-][\s*`]*(?:(?:(?i:{"|".join(_WORD_SEVERITY)})[^\w\n]{{0,3}})+(?=\d?\.\d))?'
-            r'(\d*\.?\d+)', block
+            r'(\d*\.?\d+)', own
         )
         fc_match = re.search(
             r'\*{0,2}[Ff][Ll][Aa][Ww][\s_-]*[Cc][Ll][Aa][Ss][Ss]\*{0,2}'
-            r'\s*[:=\-]\s*(.+?)(?:\n|$)', block
+            r'\s*[:=\-]\s*(.+?)(?:\n|$)', own
         )
         ai_match = re.search(
             r'\*{0,2}[Aa][Bb][Ss][Tt][Rr][Aa][Cc][Tt][Ii][Oo][Nn][\s_-]*'
-            r'[Ii][Nn][Dd][Ee][Xx]\*{0,2}\s*[:=\-][\s*`]*(\d*\.?\d+)', block
+            r'[Ii][Nn][Dd][Ee][Xx]\*{0,2}\s*[:=\-][\s*`]*(\d*\.?\d+)', own
         )
         # DESCRIPTION or FIND (CC2 uses FIND: instead of DESCRIPTION:)
         #
@@ -1313,10 +1493,10 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
             r'(?:[Dd][Ee][Ss][Cc][Rr][Ii][Pp][Tt][Ii][Oo][Nn]'
             r'|[Ff][Ii][Nn][Dd])\*{0,2}'
             r'[ \t]*(?:[:=–—.\-][ \t]*|\n)\s*(.+?)'
-            r'(?=\n\s*\*{0,2}(?:[Pp][Rr][Oo][Pp]|[Vv][Ee][Rr][Ii]|'
-            r'[Ff][Oo][Ll][Ll]|[Ff][Ii][Nn][Dd]|'
-            r'[Ff][Aa][Ll][Ss][Ii][Ff][Ii][Ee][Rr]|'
-            r'[Tt][Aa][Rr][Gg][Ee][Tt][_ ][Ff][Ii][Ll][Ee])|\Z)',
+            # Until 2026-12-29 any line that began with `prop`, `veri`, `foll` or `find` ended the words: 134 of the
+            # 12,666 stored findings lost the rest of theirs at `finding = ...`, `verified += 1`, `propagates to`.
+            r'(?=\n\s*\*{0,2}(?:PROP|VERI|FOLL|FIND|(?i:FALSIFIER|TARGET[_ ]FILE'
+            r'|(?:PROPOSED[\s_-]*FIX|VERIFIED|FOLLOW|FIND(?:ING[\s_-]*ID)?)\*{0,2}[ \t]*(?:[:\u2013\u2014-]|\n)))|\Z)',
             block, re.DOTALL
         )
         ver_match = re.search(
@@ -1330,12 +1510,15 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
         own = _SENT_FOR.split(block, maxsplit=1)[0]
         repair, repair_file = _repair_to_store(
             own, fid_match.group(1) if fid_match else "a finding", model_id)
-        # PROPOSED_FIX or FIX (CC2 uses FIX: instead of PROPOSED_FIX:)
+        # PROPOSED_FIX or FIX (CC2 uses FIX: instead of PROPOSED_FIX:). FIX begins a line, or a sentence in capitals: until
+        # 2026-12-29 it counted anywhere, so "the fix-evaluation pipeline", "pre-fix: wrong" and `mktemp(suffix=".json")`
+        # began a repair (evidence/the_cells_2026-12-28/heads_read_again.py).
         fix_match = re.search(
+            r'(?:(?m:^)(?:[^\n]*\|)?[^\w\n"\']*(?:\d+[.)]?[^\w\n"\']*)?|(?<=[.!?)] )(?=\**FIX\b)|(?=[Pp][Rr][Oo][Pp][Oo][Ss][Ee][Dd]))'
             r'\*{0,2}(?:[Pp][Rr][Oo][Pp][Oo][Ss][Ee][Dd][\s_-]*)?'
             r'[Ff][Ii][Xx]\*{0,2}\s*[:=\-]\s*(.+?)'
             r'(?=\n\s*(?:\*{0,2}(?:[Vv][Ee][Rr][Ii]|[Ff][Ii][Nn][Dd]|'
-            r'[Ff][Aa][Ll][Ss][Ii]|[Cc][Oo][Rr][Rr][Oo])|$))',
+            r'[Ff][Aa][Ll][Ss][Ii]|[Cc][Oo][Rr][Rr][Oo])|$)|\Z)',      # \Z: the last words of an answer (2026-12-29)
             own, re.DOTALL
         )
 
@@ -1353,7 +1536,7 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
         if not _structurally_valid_fid(finding_id):
             _say_dropped(finding_id, model_id)
             continue
-        severity = float(sev_match.group(1)) if sev_match else 0.5
+        severity = float(sev_match.group(1)) if sev_match else _severity_unstated(finding_id, model_id, block)
         flaw_class = _parse_flaw_class(fc_match.group(1)) if fc_match else 1
         abstraction = float(ai_match.group(1)) if ai_match else 0.5
         description = (desc_match.group(1).strip() if desc_match
@@ -1439,10 +1622,8 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
                 _fid = _strip_redundant_vendor_prefix(_m.group(1), model_id)
                 _title = (_m.group(2) or "").strip()
                 _end = _hits[_i + 1].start() if _i + 1 < len(_hits) else len(response)
+                _end = min([_end, *(at for at in headed_by_name() if at > _m.start())])
                 _body = response[_m.end():_end]
-                if re.match(r'\s*(?:CONFIRM|CHALLENGE|EXTEND|MERGE|REOPEN)\s+C\d{4}',
-                            _title):
-                    continue
                 # A WITHDRAWAL IS NO FINDING (seat `fable`, 2026-12-24). The stand-in
                 # seats head one with their own full name, `### Codex-SIM_F201 (C0022)
                 # — WITHDRAWN`, and since that name is a heading here it was read as
@@ -1450,9 +1631,10 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
                 # 2nd time beside the finding it withdrew, 1 with the words and the
                 # falsifier of the `CONFIRM C0009` section below it. It still ends the
                 # finding above it; it only mints nothing.
-                if re.match(r'\s*(?:\(?C\d{4}\)?\s*)?[\u2014\u2013\u2192:\-]*\s*WITHDRAWN\b',
-                            _title):
-                    _log(f"  not read as a finding [{model_id}]: {_fid}, headed WITHDRAWN")
+                # Since 2026-12-28 the words that `_headed_by_name` goes by tell it here as well,
+                # `### F003 / C0012 — CONFIRMED` or `### F003 — fixed` for instance.
+                if _NO_NEW_ONE.search(_title):
+                    _log(f"  not read as a finding [{model_id}]: {_fid}, headed {_title[:60]}")
                     continue
                 # PER-HEADING CONTENT TEST (CC2, panel round 2, 2026-09-01).
                 # The reply-level review guard was the wrong instrument at the
@@ -1483,13 +1665,14 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
                     _body, re.I)
                 _parts.append(
                     f"\nFINDING_ID: {_fid}\n"
+                    + _severity_in_title(_title, _body)
                     + ("" if _has_desc else f"DESCRIPTION: {_title}\n")
                     + _body)
             if _parts:
                 _synth = "".join(_parts)
                 if "FINDING_ID:" in _synth:
                     _md = _parse_findings_core(model_id, round_idx, _synth)
-                    # Title carries the claim when the body's own field is thin.
+                    # Title carries the claim when the body's own field is thin; its words stay behind it.
                     # Keyed through the SAME composition the parser used, or
                     # every lookup misses once a vendor token is stripped.
                     _tmap = {_compose_finding_id(m.group(1), model_id): (m.group(2) or "").strip()
@@ -1498,7 +1681,8 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
                     for _f in _md:
                         _t = _tmap.get(_f.finding_id, "")
                         if _t and len(_f.description) < len(_t):
-                            _f = _dc.replace(_f, description=_bounded_description(_t))
+                            _f = _dc.replace(_f, description=_bounded_description(
+                                _t if _f.description in _t else f"{_t}\n{_f.description}"))
                         findings.append(_f)
 
     # ── 4c. JSON that Python cannot read ─────────────────────────────
@@ -1552,8 +1736,13 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
                      r'|Summary\s+of\s+Round\s+\d+|Round\s+\d+\s+Summary)\b',
                      response.strip()[:80], re.IGNORECASE)
     )
-    if (not findings and not _has_verdicts and not _is_registry_prose
-            and len(response.strip()) > 50):
+    # A reply that says it found nothing files nothing, unless a line of it begins with a field,
+    # or it says so of the rest only: `No further findings.` below faults in plain words.
+    _unread = (not findings and not _has_verdicts and not _is_registry_prose
+               and len(response.strip()) > 50)
+    if _unread and found_nothing(response, whole=True) and not re.search(rf"(?m)^{_FIELD}", response):
+        _log(f"  reply [{model_id}]: files nothing, it says it has nothing to file")
+    elif _unread:
         findings.append(Finding(
             finding_id=f"{model_id}_UNSTRUCTURED",
             model_id=model_id,
@@ -1802,7 +1991,14 @@ def _tests_by_place(ids: List[str], seat: str,
         spans = every_fence if m.group(0).startswith("#") else code_at
         return not any(a <= m.start() < b for a, b in spans)
 
-    opens = [m for m in _SECTION_OPENS_RE.finditer(response) if counts(m)]
+    # `finding (FINDING_ID: F003, SEVERITY: 0.6), seen from g.` speaks of another finding.
+    spoken_of = [at for at, name, begins in _names_in(response, seat)
+                 if not begins and not re.match(r"C\d{4}", name)]
+    opens = sorted([
+        *((m.start(), next(filter(None, m.groups())))
+          for m in _SECTION_OPENS_RE.finditer(response)
+          if counts(m) and not (m.group(2) and any(m.start() <= at < m.end() for at in spoken_of))),
+        *((at, name) for at, _, name, *_ in _headed_by_name(response, seat))])
     labels = [m for m in _TEST_LABEL_RE.finditer(response) if counts(m)]
     out: List[Tuple[str, str, bool]] = []
     unnamed: List[Tuple[int, int]] = []     # (place in `out`, start of the opening line above)
@@ -1817,12 +2013,11 @@ def _tests_by_place(ids: List[str], seat: str,
         if tag not in _PYTHON_TAGS and (tag or not _is_python(code)):
             continue
         named = _LABEL_NAMES_RE.match(label.group(1))
-        above = [m for m in opens if m.start() <= label.start()]
-        who = (named.group(1) if named
-               else next(filter(None, above[-1].groups())) if above else "")
+        above = [(at, name) for at, name in opens if at <= label.start()]
+        who = named.group(1) if named else above[-1][1] if above else ""
         if who:
             if not named:
-                unnamed.append((len(out), above[-1].start()))
+                unnamed.append((len(out), above[-1][0]))
             out.append((owner(who), code, not label.group(1).strip(" \t:*_`")))
     # THE TESTS STAND TOGETHER BELOW THE LAST FINDING: 2 or more different ones that name nobody,
     # while another finding of the reply has none at all. Their place then says that they follow
@@ -1831,7 +2026,7 @@ def _tests_by_place(ids: List[str], seat: str,
     # for again. So nobody gets them, and they stay in the list so that the older steps hand them
     # to nobody either. No archived reply is written so: 0 of 1,984 with a label and a finding.
     # A registry entry answered below the tests has the last opening line, but is no finding.
-    last = [m.start() for m in opens if owner(next(filter(None, m.groups()))) in ids][-1:]
+    last = [at for at, name in opens if owner(name) in ids][-1:]
     tail = [i for i, at in unnamed if [at] == last]
     if len({out[i][1] for i in tail}) > 1 and set(ids) - {who for who, _, _ in out}:
         for i in tail:
@@ -1928,8 +2123,69 @@ _WORD_SEVERITY = {
     "trivial": "0.1", "informational": "0.1", "info": "0.1", "none": "0.0",
 }
 _SEV_LINE = r"^(?i:(\s*SEVERITY\s*:\s*)([A-Za-z]+)\s*)$"
+#: Where a line states a severity, at its head, behind a bar, below its heading or beside the name of a finding, and
+#: the words that state it: they end at a comma, a dash, a full stop, or the bracket that is not theirs. What stands
+#: inside field marks is read with them (`_envelope_field_changes`).
+_SEV_STATED = (r"^((?:[^\n]*\|)?[^\w\n\"']*(?i:SEVERITY)\b[^\w\n\"':=]*[:=](?![^\w\n]*CDSFL_FIELD)[^\w\n\"'.]*"
+               r"|[ \t]*#{1,6}[ \t]*(?i:SEVERITY)[ \t:]*\n\s*"
+               r"|[^\w\n]*(?:\w+\W+)?[\w-]*\d[^\w\n]*\([^\w\n]*(?i:SEVERITY)\b[^\w\n\"'.]*)"
+               r"((?:[^\n|;,.()\u2013\u2014-]|\.(?=\d)|(?<=\w)[\u2013-](?=\w)|\((?:[^()\n]|\([^()\n]*\))*\))+)")
+#: How the run reads a severity (`count_severities_by`), and what a finding that states none is filed at.
+_SEVERITY: Dict[str, Any] = {"counts_as": None, "unstated": 0.5}
 
 
+class Unstated(float):
+    """The level that a finding counts at while it states none. A number that carries this along: whatever puts a stated
+    severity in its place takes the mark away with it (seat `cc2`, 2026-12-29)."""
+    stated = False
+
+
+def count_severities_by(counts_as: Any = None, unstated: float = 0.5) -> None:
+    """Set how severities are read from now on: `counts_as(words)` gives the number that the words count as on the
+    run's scale, or None where they mean no level of it. Without it every one is read as before 2026-12-28, when
+    "8 (AIAG-VDA FMEA)" counted as 1.0 and "Grade 3 (CTCAE v6.0)" as 0.5, the value of a finding that states none.
+    """
+    _SEVERITY.update(counts_as=counts_as, unstated=Unstated(unstated) if counts_as else unstated)
+    _normalise_field_labels.cache_clear()
+
+
+def _counted(words: str) -> str:
+    """The words that state a severity, with the number they count as in front, unless it stands there already."""
+    counts = _SEVERITY["counts_as"](words) if _SEVERITY["counts_as"] else None
+    first = re.match(r"\s*(\d*\.?\d+)", words)
+    return words if counts is None or first and float(first.group(1)) == counts else f"{counts:g} {words}"
+
+
+def _on_the_scale(m: re.Match) -> str:
+    """A place that `_SEV_STATED` found, in the numbers of the run's scale; as it stands where these are its own."""
+    said = _counted(m.group(3))
+    return m.group() if said == m.group(3) else ("SEVERITY: " if "\n" in m.group(2) else m.group(2)) + said
+
+
+def _severity_unstated(name: str, model_id: str, block: str = "") -> float:
+    if _SEVERITY["counts_as"] and "field=SEVERITY" not in block:
+        _log(f"  finding [{model_id}]: {name} states no severity that the run's scale knows, and counts as "
+             f"{_SEVERITY['unstated']:g} until it is worked out")
+    return _SEVERITY["unstated"]
+_LABELS = "(FINDING_ID|SEVERITY|FLAW_CLASS|ABSTRACTION_INDEX)"
+#: 4 other ways to write the fields of a finding, each with the lines it stands for (`\2` is its
+#: 1st group, see `_outside`): the row of a table, a heading over its value, FIND_ID, and a
+#: whole finding in 1 pair of brackets, `(F001, 0.95, 5, 0.38, DESCRIPTION: ..., VERIFIED: TRUE)`.
+#: 38 archived findings are written so: 20 were never read, and 18 were filed at 0.5 whatever
+#: they said (experimental_notes/evidence/the_cells_2026-12-28/heads_read_again.py).
+_OTHER_FORMS = (
+    (rf"^[ \t]*\|[ \t*`]*{_LABELS}[ \t*`]*\|[ \t*`]*(?![ \t*`])([^|\n]*)\|[ \t]*$", r"\2: \3"),
+    (rf"^[ \t]*#{{1,6}}[ \t]*{_LABELS}[ \t:]*\n\s*([^\s#|]*\d[^\n]*)$", r"\2: \3"),
+    (r"^([^\w\n]*)FIND_ID(?=[^\w\n]*[:=])", r"\2FINDING_ID"),
+    (r"^\((?=.*VERIFIED:[ \t]*\w+\)[ \t]*$)(?:FINDING_ID:[ \t]*)?(\w*\d),[ \t]*"
+     r"(?:SEVERITY:[ \t]*)?(\d?\.\d+|[01]),[ \t]*(?:FLAW_CLASS:[ \t]*)?(\d),[ \t]*"
+     r"(?:ABSTRACTION_INDEX:[ \t]*)?(\d?\.\d+),[ \t]*(DESCRIPTION:.*?),?[ \t]*(PROPOSED_FIX:.*?),?[ \t]*"
+     r"(VERIFIED:[ \t]*\w+)\)[ \t]*$",
+     r"FINDING_ID: \2\nSEVERITY: \3\nFLAW_CLASS: \4\nABSTRACTION_INDEX: \5\n\6\n\7\n\8"),
+)
+
+
+@lru_cache(maxsize=4)
 def _normalise_field_labels(response: str) -> str:
     """Strip markdown emphasis from field labels and map word severities.
 
@@ -1942,6 +2198,14 @@ def _normalise_field_labels(response: str) -> str:
     # the file any more (seat `cc2`, 2026-12-27). So does what a test in Python holds.
     python = r"|^[ \t]*```py(?:thon)?\b[\s\S]*?^[ \t]*```"
     out = _outside(python, _MD_LABEL, lambda m: f"{m.group(2)}: ", response)
+    for form, lines in _OTHER_FORMS:
+        if re.search(form, out, re.MULTILINE):
+            # The head of a table, `| FINDING_ID | STATUS |`, names no finding, nor does the card of 1 declared before.
+            named = {name for _, name, begins in _names_in(out, "") if begins}
+            out = _outside(python, form, lambda m: m.group() if m.group(2) == "FINDING_ID" and (
+                not re.search(r"\d", m.group(3)) or _name_given(m.group(3), "") in named) else m.expand(lines), out)
+    if _SEVERITY["counts_as"]:
+        out = _outside(python, _SEV_STATED, _on_the_scale, out)
     return _outside(python, _SEV_LINE, lambda m: m.group(2) + _WORD_SEVERITY.get(
         m.group(3).lower(), m.group(3)), out)
 
@@ -2117,8 +2381,10 @@ def _envelope_field_changes(
 
     if "SEVERITY" in fields:
         try:
-            changes["severity"] = max(
-                0.0, min(1.0, float(_envelope_scalar(fields["SEVERITY"]))))
+            stated = _envelope_scalar(fields["SEVERITY"])
+            if _SEVERITY["counts_as"]:              # `0.7 (7-8 high)`, as the question shows it
+                stated = _counted(stated).partition(" ")[0]
+            changes["severity"] = max(0.0, min(1.0, float(stated)))
         except (TypeError, ValueError):
             rejected.append("SEVERITY")
     if "FLAW_CLASS" in fields:
@@ -2231,6 +2497,9 @@ def _apply_field_envelopes(
         has_falsif = bool((fields.get("FALSIFICATION") or "").strip())
         has_corrob = bool((fields.get("CORROBORATION") or "").strip())
         key = _norm_fid(owner)
+        if key not in index:        # `id=GEMINI_F004` under a heading `Gemini-SIM_F004`
+            name = owner if "description" in changes else fields.get("FINDING_ID") or owner
+            key = _norm_fid(_compose_finding_id(name, model_id))
         idx = None if key in ambiguous else index.get(key)
 
         if idx is not None:
@@ -2312,7 +2581,7 @@ def _apply_field_envelopes(
             model_id=model_id,
             round_idx=round_idx,
             flaw_class=changes.get("flaw_class", 1),
-            severity=changes.get("severity", 0.5),
+            severity=changes["severity"] if "severity" in changes else _severity_unstated(fid, model_id),
             abstraction_index=changes.get("abstraction_index", 0.5),
             description=changes["description"],
             proposed_fix=changes.get("proposed_fix", ""),
@@ -2337,6 +2606,137 @@ def _apply_field_envelopes(
     return out
 
 
+def _with_those_headed_by_name(model_id: str, round_idx: int, response: str,
+                               findings: List[Finding]) -> List[Finding]:
+    """`findings`, and those of `response` that are headed by their name alone.
+
+    Each gets its label and is read like any other. A line `- F001 (severity 0.9): words` with
+    no field below is a finding only where the whole reply would be filed as 1 unreadable
+    block: beside others it tells of an older one, or sums up. `withdrawn` for words does so too.
+    """
+    heads = _headed_by_name(response, model_id)
+    ends = sorted([*(at for at, _, begins in _names_in(response, model_id) if begins),
+                   *(at for at, *_ in heads), len(response)])
+    read = {f.finding_id for f in findings} - {f"{model_id}_UNSTRUCTURED"}
+    more: List[Finding] = []
+    whole, lines = [], []
+    for at, end, name, behind, begins in heads:
+        if not begins or _compose_finding_id(name, model_id) in read:
+            continue
+        # The fields may be written as a list, `- **FIND**: ...` (DeepSeek, 13 April 2026).
+        body = _outside("", r"^[ \t]*[-*\u2022][ \t]+(?=\**[A-Z_]{3,}\**[ \t]*:)", lambda m: "",
+                        response[end:next(p for p in ends if p > at)])
+        beside = re.match(_NUMBERS, behind)
+        severity = f"SEVERITY: {beside.group(1)}\n" if beside and beside.group(1) else ""
+        behind = behind[beside.end():] if severity else behind
+        in_title = "" if severity else _severity_in_title(behind, body)
+        title = behind.lstrip(" \t*:;,.|)\u2014\u2013-").rstrip(" \t*:|")
+        if re.search(r"FLAW.CLASS|ABSTRACTION.INDEX", behind):      # no title, but more numbers
+            severity, title = f"{severity}{behind}\n", ""
+        words = re.search(
+            r"(?im)^[^\w\n]*(?:DESCRIPTION|FIND)\**[ \t]*(?:[:=.\u2013\u2014-]|$)", body)
+        text = "".join((f"FINDING_ID: {name}\n{severity or in_title}",
+                        "" if words else f"DESCRIPTION: {title}", body))
+        # With the severity beside the name it needs its words and a field right below: the fields further
+        # down belong to something else, and `- F902 (severity 0.5): withdrawn.` is a line of a list.
+        if re.search(rf"(?m)^{_FIELD}", body) and (
+                not severity or words and re.match(rf"\n(?:[ \t]*\n){{0,2}}{_FIELD}", body)):
+            whole.append((name, title if words else "", text))
+        elif re.match(r"[\s)\]*]*[:\u2014\u2013-]", behind) and not _STANDS_NOW.match(title):
+            lines.append((name, "", text))
+    for name, title, text in whole or (lines if findings and not read and FIELD_BEGIN_PREFIX not in response else []):
+        for f in _parse_findings_core(model_id, round_idx, text, json_arms=False):
+            if f.finding_id == _compose_finding_id(name, model_id) and f.finding_id not in read:
+                read.add(f.finding_id)
+                more.append(_replace_preserving_extras(f, description=_bounded_description(
+                    f"{title}\n{f.description}")) if title else f)
+    return [f for f in findings if f.finding_id in read] + more if more else findings
+
+
+def _say_what_began_none(model_id: str, response: str, findings: List[Finding]) -> None:
+    """Name in 1 line of the log what looks like the head of a finding and began none.
+
+    A name behind the label, or 1 at the head of a line with a field beside or below. Many
+    head a verdict, which is read elsewhere; the rest is lost, and until 2026-12-28 nothing
+    said so.
+    """
+    read = {f.finding_id for f in findings}
+    heads = [(at, name) for at, name, begins in _names_in(response, model_id)
+             if begins and re.search(r"\d", name)]
+    heads += [(at, name) for at, _, name, *_ in _headed_by_name(
+        response, model_id, field=f"(?:{_FIELD}|{_NUMBERS})")]
+    lines = dict.fromkeys(
+        re.sub("<<<CDSFL_FIELD[^>]*>>>", "", response[response.rfind("\n", 0, at) + 1:].split(
+            "\n", 1)[0]).strip()[:60]
+        for at, name in sorted(heads) if _compose_finding_id(name, model_id) not in read)
+    if lines:
+        _log(f"  begins no finding [{model_id}], though it looks like the head of one: "
+             + "; ".join(map(repr, lines)))
+
+
+def severities_stated(reply: str) -> int:
+    """How many severities `reply` states: at the head of a line, behind a name there, or in JSON.
+
+    The round holds it against the number of findings it read (`_say_if_fewer_read` in
+    reference_runner_v3.py). What stands in a repair or in a Python listing does not count.
+    """
+    reply = re.sub(rf"(?m){_BLOCK_AS_WRITTEN}", "", _normalise_field_labels(reply))
+    reply = _FENCED_RE.sub(
+        lambda m: "" if m.group(1).strip().lower() in _PYTHON_TAGS else m.group(), reply)
+    reply = re.sub(r"<<<CDSFL_FIELD(?:[^>\n]* field=(\w+)[^>\n]*|_END)>>>", r"\1: ", reply)
+    name = r"(?i:NEW\W+)?(?i:FINDING\W+|DISCOVERY\W+)?(?:\w[\w-]*)?\d"
+    lines = re.findall(rf"(?m)^(?:[^\w\n\"']*{name})?{_NUMBERS}", reply)
+    return max(sum(map(bool, lines)), len(re.findall(r'"(?i:severity)"\s*:\s*"?\d', reply)))
+
+
+#: The name of a claim of a text, with a hyphen that no name of a claim holds. DeepSeek writes U+2011 there in every run on
+#: a text. Such a name named no place, and a finding without a place counts as a new one although it accuses the same claim
+#: again (experimental_notes/evidence/the_cells_2026-12-28/claim_names_with_another_hyphen.py).
+_CLAIM_WITH_ANOTHER_HYPHEN = re.compile("(?<![A-Za-z0-9])([A-Z]{2,3})[\u2010-\u2015\u2212\ufe58\ufe63\uff0d](?=\\d{2}(?!\\d))")
+
+
+#: The words of an entry that takes an older finding back.
+_TAKES_BACK = re.compile(
+    r"(?i)\A[^\w\n]*(?:(?:DESCRIPTION|FIND|STATUS)\W{1,6})?(?:WITHDRAW(?:N|ING)?|RETRACT(?:ED|ING)?)\b(?:[^\w\n]*"
+    r"(?:(?:my|this|the|own|finding)[ \t]+){0,3}(?:[\w-]+_)?[CF]-?\d|[ \t*]*(?:[.,;:|\u2013\u2014-]|$|by\b|as\b|per\b|since\b))")
+#: What stands behind PROPOSED_FIX where nothing is to be repaired.
+_NO_REPAIR = re.compile(r"(?i)\W*(?:none|n/?a|nil|nothing|not?|withdr[ae]w\w*|retract\w*)\b|\W*\Z"
+                        r"|\W*(?:see|same|merged?|covered|handled|duplicate)\b[^\n]{0,40}\b[CF]-?\d")
+#: What stands behind FINDING_ID where there is none.
+_NO_NAME = re.compile(r"(?i)(?:.*_)?(?:NONE|NIL|NULL|N/?A|NO_?(?:NEW|NOVEL)?_?FINDINGS?)")
+
+
+def _as_filed(model_id: str, findings: List[Finding]) -> List[Finding]:
+    """`findings` without the entries that name no fault, the names of claims in their words written as the text does.
+
+    No fault names 1 that takes an older finding back, 1 whose name is NONE, and at severity 0.1 or less (on no scale
+    more than "no effect") 1 that says there is no fault.
+
+    Each was listed as a new finding: 76 withdrawals in the stored answers, up to 7 in 1 (Gemini, exp42), and "No
+    critical or high severity flaws found" in July's control run. With more than 2 new entries a round is not quiet, and
+    6 archived rounds had that many only for such entries. The log names them
+    (experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.py).
+
+    An entry with a repair of its own accuses something, whatever its 1st word: "Withdrawing my F001: the sum is right,
+    but the unit is wrong", or "Retracted by 5 mm, the bolt no longer clears the flange" (both free seats). Only what
+    takes a finding back at severity 0 stays out: 7 stored ones carry a block "to satisfy the schema parser".
+    """
+    kept, empty = [], []
+    for f in findings:
+        words = (f.description or "")[:300]
+        back = _TAKES_BACK.search(words) or f.severity <= 0.1 and re.search(r"(?i)\b(?:withdr[ae]w|retract)", words)
+        none = back or _NO_NAME.fullmatch(f.finding_id) or f.severity <= 0.1 and found_nothing(words)
+        if none and not (back and f.severity <= 0.1):
+            none = _NO_REPAIR.match(f.proposed_fix or "")
+        (empty if none else kept).append(f)
+    if empty:
+        _log(f"  files nothing [{model_id}]: {len(empty)} entries take a finding back or name no fault: "
+             + "; ".join(f"{f.finding_id} {' '.join((f.description or '').split())[:60]!r}"
+                         for f in empty[:6]))
+    return [_replace_preserving_extras(f, description=_CLAIM_WITH_ANOTHER_HYPHEN.sub(r"\1-", f.description))
+            if _CLAIM_WITH_ANOTHER_HYPHEN.search(f.description or "") else f for f in kept]
+
+
 def parse_findings(model_id: str, round_idx: int, response: str) -> List[Finding]:
     """Public finding parser: structured extraction plus falsifier attachment.
 
@@ -2349,11 +2749,18 @@ def parse_findings(model_id: str, round_idx: int, response: str) -> List[Finding
     `_apply_field_envelopes` then overlays any `<<<CDSFL_FIELD ...>>>` envelope
     the reply carried. It returns the list unchanged when there is none, so a
     seat that never adopts the envelope is parsed exactly as it was before.
+
+    Before it `_with_those_headed_by_name` adds the findings that are headed by their name
+    without the label, and after it the log names what looks like the head of a finding and
+    began none (2026-12-28). Then `_as_filed` leaves out the entries that name no fault, and
+    names a claim as the text does (2026-12-29).
     """
     response = _normalise_field_labels(response)
     findings = _parse_findings_core(model_id, round_idx, response)
+    findings = _with_those_headed_by_name(model_id, round_idx, response, findings)
     findings = _apply_field_envelopes(model_id, round_idx, response, findings)
-    return _attach_falsifiers(findings, response)
+    _say_what_began_none(model_id, response, findings)
+    return _attach_falsifiers(_as_filed(model_id, findings), response)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2361,7 +2768,7 @@ def parse_findings(model_id: str, round_idx: int, response: str) -> List[Finding
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _dispatch_worker(model_config, prompt, cdsfl_text, result_queue,
-                     enable_tools=True, refuse_paid=False, panel_cwd=None):
+                     enable_tools=True, refuse_paid=False, panel_cwd=None, call=""):
     """Worker function for multiprocessing watchdog.
 
     ``enable_tools`` (GATED, default OFF) is forwarded to ``dispatch`` so the
@@ -2377,19 +2784,40 @@ def _dispatch_worker(model_config, prompt, cdsfl_text, result_queue,
     kept per thread, and this process starts with none. Until 2026-12-27 it was not
     handed over, so the Claude seat of every paid run worked in the live repository,
     without the write protection, while the run's report named the staged folder.
+
+    ``call`` is the PARENT's number of this call in the record of calls (`cost_ledger`): what this
+    process sends and runs is written down under it.
     """
     try:
         if refuse_paid:
             install_paid_tripwire()
         if panel_cwd:
             set_panel_cwd(panel_cwd)
+        if call:
+            set_tool_log_sink(take_over(call))
         response = dispatch(model_config, prompt, cdsfl_text,
                             enable_tools=enable_tools)
+        note("said", text=keep(response))       # here, or an answer refused as hollow is kept nowhere
         result_queue.put(("ok", response))
     except Exception as e:
         result_queue.put(("error", e))
 
 
+def under_cdsfl(system: str, question: str) -> Tuple[str, str]:
+    """(system prompt, question), with the full CDSFL text as the system prompt every time.
+
+    The review hands it over itself. The calls beside it, which write a test, sweep, check or arbitrate, have a line of
+    their own, or nothing: that line then opens the question.
+    """
+    folder = Path(__file__).parent / "directives" / "universal"
+    core = (folder / "cdsfl_core_formal.md").read_text(encoding="utf-8")
+    if core.split("\n", 1)[0] in (system or ""):
+        return system, question
+    operational = (folder / "cdsfl_operational.md").read_text(encoding="utf-8")
+    return f"{core}\n\n{operational}", f"{system}\n\n{question}" if system else question
+
+
+@recorded
 def dispatch_to_model(
     model_config: ModelConfig,
     prompt: str,
@@ -2460,7 +2888,7 @@ def dispatch_to_model(
     proc = mp.Process(
         target=_dispatch_worker,
         args=(model_config, prompt, cdsfl_text, result_queue, enable_tools,
-              paid_tripwire_installed(), get_panel_cwd()),
+              paid_tripwire_installed(), get_panel_cwd(), current_call()),
         daemon=True,
     )
     proc.start()
@@ -2476,6 +2904,9 @@ def dispatch_to_model(
     answer, ended = None, False
     while answer is None and not ended:
         left = wall_clock_limit - (time.monotonic() - t0)
+        if (left <= 0 and proc.is_alive() and quiet_for(current_call()) < model_config.timeout
+                and time.monotonic() - t0 < 2 * wall_clock_limit):
+            left = 1.0      # its last request is still within its own time; at most twice the limit in all
         ended = left <= 0 or not proc.is_alive()      # asked first: then 1 last look below
         if not result_queue.empty():
             try:

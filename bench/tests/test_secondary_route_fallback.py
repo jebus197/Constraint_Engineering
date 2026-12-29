@@ -14,6 +14,8 @@ These tests pin:
   - dispatch(use_secondary=True) swaps in secondary fields and routes
     via the secondary api; raises if no secondary configured.
   - All 5 models in load_default_config() have secondaries configured.
+  - Every reviewer works at its highest level and has tools (2026-12-28).
+  - A question that a safety filter has stopped goes over no 2nd route.
   - FailureHandler EMPTY policy never returns EXCLUDE (no benching).
   - Source-truth: no EXCLUDE token in the FailureHandler EMPTY branch.
   - Runner exposes _secondary_route_usage and _persistent_empty_flags
@@ -118,13 +120,31 @@ class TestPanelSecondaryRoutes:
         gemini = next(m for m in cfg.models if m.label == "Gemini")
         assert gemini.secondary_api == "google"
 
-    def test_deepseek_secondary_is_openrouter(self):
-        # DeepSeek primary is direct (post 2026-05-20 reroute);
-        # OpenRouter slug is the cheap backup.
+    def test_deepseek_goes_where_its_tools_work(self):
+        # "No model gets a free pass on tool use" (2026-09-20). Over its own address 0 of 8 replies held a tool call,
+        # over OpenRouter 8 of 8; the panel changed over that day, the runs on 2026-12-28.
         cfg = load_default_config()
         ds = next(m for m in cfg.models if m.label == "DeepSeek")
-        assert ds.secondary_api == "openrouter"
-        assert "deepseek" in ds.secondary_model_id
+        assert (ds.api, ds.secondary_api) == ("openrouter", "deepseek")
+        assert ds.model_id.endswith("/" + ds.secondary_model_id)
+
+    def test_every_reviewer_works_at_its_highest_level(self):
+        """The founder, 2026-07-31: "to run with the highest model version on the highest reasoning level we can get".
+        Until 2026-12-28 only Gemini did: the others ran at whatever their service took for the default."""
+        highest = {"Gemini": "high"}                  # its services know no higher one
+        for mc in load_default_config().models:
+            if mc.api == "claude_cli":
+                assert mc.effort == "max", mc.label
+            else:
+                assert mc.extra_body["reasoning"]["effort"] == highest.get(mc.label, "xhigh"), mc.label
+                assert mc.max_tokens >= 65536, f"{mc.label}: its thinking alone can use up a smaller room"
+            assert mc.timeout >= 3600, f"{mc.label}: at this level an answer took up to 8,750 s"
+
+    def test_the_level_of_the_claude_program_reaches_it(self):
+        cc2 = next(m for m in load_default_config().models if m.label == "CC2")
+        with patch("bench.experiment_11_orchestrator.call_claude_cli", return_value="x") as asked:
+            dispatch(cc2, "user prompt", "system prompt")
+        assert asked.call_args.kwargs["effort"] == "max"
 
 
 # ────────────────────────────────────────────────────────────────────────────
@@ -203,6 +223,55 @@ class TestDispatchUseSecondary:
         assert "extra_body" not in kwargs, (
             "primary extra_body must not be forwarded to secondary route"
         )
+
+
+class TestAQuestionThatAFilterHasStopped:
+    """It is not asked in parts, nor of another model: going round a service's filter is nobody's business here. The round
+    counts without that answer (ruling of 2026-10-07) and the run writes it down."""
+
+    @pytest.mark.parametrize("condition, by_other_ways", [("content_filter", 0), ("empty_response", 1)])
+    def test_it_goes_no_other_way(self, monkeypatch, tmp_path, condition, by_other_ways):
+        import reference_runner_v3 as rr
+        asked = []
+
+        def stopped(mc, *a, **k):
+            asked.append(mc.api)
+            raise rr.CircuitBreakerTripped(condition, mc.model_id, "dispatch", "no")
+        monkeypatch.setattr(rr, "dispatch_to_model", stopped)
+        monkeypatch.setattr(rr, "should_decompose_v2", lambda *a, **k: False)
+        monkeypatch.setattr(rr, "_multiturn_fallback", lambda *a, **k: asked.append("parts"))
+        monkeypatch.setattr(rr, "_persistent_empty_flags", [])
+        seat = next(m for m in rr.load_default_config().models if m.label == "DeepSeek")
+        found, text = rr._dispatch_single_model_inner(
+            seat, None, "the question", "directives", "the target", 1, "fff", "software", tmp_path)
+        assert found == [] and asked == ["openrouter", *["parts", "deepseek"] * by_other_ways]
+        [flag] = rr._persistent_empty_flags
+        assert (flag["model"], flag["round"], flag["secondary_attempted"]) == ("DeepSeek", 1, bool(by_other_ways))
+
+    @pytest.mark.parametrize("parts_first", [True, False])
+    def test_nor_does_1_that_is_stopped_in_its_parts(self, monkeypatch, tmp_path, parts_first):
+        """A long question goes out in parts at once, any other after a failed call. In both the stop was swallowed:
+        nothing was explained, and the question went on over the 2nd route."""
+        import reference_runner_v3 as rr
+        asked = []
+
+        def direct(mc, *a, **k):
+            asked.append(mc.api)
+            raise RuntimeError("answered without answering")
+
+        def in_parts(*, chunks, **k):
+            asked.append("explained" if chunks[0].content.startswith(rr.WHAT_CDSFL_IS) else "parts")
+            raise rr.CircuitBreakerTripped("content_filter", "deepseek", "dispatch", "no")
+        monkeypatch.setattr(rr, "dispatch_to_model", direct)
+        monkeypatch.setattr(rr, "decomposed_dispatch", in_parts)
+        monkeypatch.setattr(rr, "should_decompose_v2", lambda *a, **k: parts_first)
+        monkeypatch.setattr(rr, "_persistent_empty_flags", [])
+        seat = next(m for m in rr.load_default_config().models if m.label == "DeepSeek")
+        found, _ = rr._dispatch_single_model_inner(
+            seat, None, "the question", "directives", "the target", 1, "fff", "software", tmp_path)
+        assert found == [] and asked == [*["openrouter"] * (not parts_first), "parts", "explained"]
+        [flag] = rr._persistent_empty_flags
+        assert flag["secondary_attempted"] is False
 
 
 # ────────────────────────────────────────────────────────────────────────────

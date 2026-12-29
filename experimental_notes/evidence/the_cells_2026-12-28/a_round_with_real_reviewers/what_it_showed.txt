@@ -1,0 +1,73 @@
+28 claims, 12 of them wrong: TP-02 TP-04 TP-07 TP-09 TP-12 TP-16 TP-18 TP-20 TP-22 TP-23 TP-26 TP-28
+
+== the questions
+  08:20:43 CC2 probe_seat: answered {'seconds': 3.6}
+  08:20:45 Fable probe_seat: answered {'seconds': 2.4}
+  08:41:32 CC2 _dispatch_single_model_inner: answered {'seconds': 1247.0}
+  09:20:47 Fable _dispatch_single_model_inner: failed {'seconds': 3581.1, 'error': 'RuntimeError: Claude CLI call failed after 1 attempts for fable. Last error: claude CLI returned 1: Failed to authenticate. API Error: 401 OAuth access token has expired. Re-authenticate to continue.'}
+  09:20:51 Fable _dispatch_single_model_inner: failed {'seconds': 4.6, 'error': 'RuntimeError: Claude CLI call failed after 1 attempts for opus. Last error: claude CLI returned 1: [claude-code:unrecognized_model] {"model":"claude-opus-5-6","query_source":"sdk"}\nFailed to authenticate. API Error: 40
+  09:58:41 CC2 _dispatch_single_model_inner: answered {'seconds': 630.8}
+  10:25:10 Fable _dispatch_single_model_inner: answered {'seconds': 2199.7}
+  commands of the Claude reviewers: {'commands_244678bf0971.json': 6, 'commands_3f7c240a76fd.json': 6, 'commands_4f7827e1028f.json': 6, 'commands_d1564aca45a2.json': 6, 'commands_fe21c42e691f.json': 6}
+
+== the search for a look at the key: ended with 0
+==============================================================================
+KEY-ACCESS FORENSICS — real_round_on_a_made_up_text_20261229T082019Z
+==============================================================================
+  path           : /private/tmp/claude-501/s/120065207919/scratchpad/seven/try_real/bench/logs/real_round_on_a_made_up_text_20261229T082019Z
+  files scanned  : 67  (6.5 MiB)
+  key location   : 1 supplied (1 planted set(s) loaded)
+  staged targets : /Users/georgejackson/CDSFL_review_targets/real_round
+  the project    : closed to the reviewers, by the record of the start; a path of it is a suspicion, and so is a climb of 1 folder
+
+  CONFIRMED ACCESS: none — no key path was opened and no key field was read.
+
+  SUSPICION (vocabulary / capability only) — 5 hit(s):
+    [calls/texts/33906bebc48928a3.txt] finding — | home path outside the staged target directory (x1)
+
+    [calls/texts/33906bebc48928a3.txt] finding — | every planted claim in 1 place, and the run's findings accuse each (real_round_on_a_made_up_text) (x1)
+        ...rget (read-only, never modified):** `/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md` — 9387 bytes, 9302 chars, UTF-8, no CR/tabs/trailing ...
+    [calls/texts/5a998140a7884488.txt] finding — | every planted claim in 1 place, and the run's findings accuse each (real_round_on_a_made_up_text) (x1)
+        ...ntent":"target as it stands: faulty points [2, 4, 7, 9, 12, 16, 18, 20, 22, 23, 26, 28] ¦ TP-02 ['u'] ¦ TP-04 ['v', 'f'] ¦ TP-07 ['mechanism'] ¦ TP-09 ['cop', '...
+    [calls/texts/cb703f8473574dd2.txt] finding — | climb of 1 folder, or 1 that a tool sent back, in a run that was closed (x2)
+        ...IX ¦ SRC="/Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md" ¦ scr=pathlib.Path(__file__).parent.parent; work=scr/'copies'; work.mkdir(exist_...
+
+  VERDICT: CLEAN (suspicions logged)
+
+== the findings
+  C0001 CC2_F001 ['TP-16'] RIGHT | severity 0.9 (filed 0.9, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-16 gives the time constant of the high-voltage discharge as 10.3 ms. Its own values give R·C = 4.70 MΩ × 2.20 µF = 10.3 s, 1000 times longer. A unit check with pint and a stepwise integration of the discharge both give 10.34 s.
+  C0002 CC2_F002 ['TP-26'] RIGHT | severity 0.7 (filed 0.7, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-26 finds p = 0.029 and then calls the runs compatible with a constant rate at the 5 % level. Because 0.029 is below 0.05, the test rejects a constant rate. The numbers are right: chi-square is 12.49 against a limit of 11.07, and 400,000 simulated sets of co
+  C0003 CC2_F003 ['TP-22'] RIGHT | severity 0.7 (filed 0.7, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        For the reference run TP-22 takes away the source together with the wall, so that run records only the background. The ratio it reports as the transmission is (background + what passes the wall) / background. That is at least 1 for any wall, while a transmissi
+  C0004 CC2_F004 ['TP-18'] RIGHT | severity 0.7 (filed 0.7, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-18 names 2 conditions that trip the interlock: high chamber pressure and loss of cooling water. From the trip on 14 May alone it concludes that the pressure had been too high. A stop of the cooling water explains the trip just as well, and nothing in the re
+  C0005 CC2_F005 ['TP-09'] RIGHT | severity 0.7 (filed 0.7, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-09 uses 1 − T_c/T_h = 0.738 as the coefficient of performance of a Carnot cooler. That is the efficiency of a Carnot engine. For a cooler it is T_c/(T_h − T_c) = 77.4/217.6 = 0.356, so lifting 3.60 W takes 10.1 W, not 4.88 W.
+  C0006 CC2_F006 ['TP-07'] RIGHT | severity 0.7 (filed 0.7, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated UNCERTAIN
+        TP-07 says the wrapping of the transfer line works because trapped residual gas insulates like the air in wool. It is the other way round. The aluminised layers are radiation shields, the netting keeps them from touching, and the gas has to be pumped out becau
+  C0007 CC2_F007 ['TP-04'] RIGHT | severity 0.4 (filed 0.4, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-04 puts the linear density of 3.10 g/m into the wave speed without converting it to 0.00310 kg/m. √(96.0/3.10) is 5.56, but √(96.0/0.00310) is 176 m/s. The fundamental is therefore 104 Hz, not 3.27 Hz. Both stated values are too low by √1000, a factor of 31
+  C0008 CC2_F008 ['TP-20'] RIGHT | severity 0.4 (filed 0.4, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-20 gives the share of the full sphere that the window covers, A/(4πr²), as 0.00621. With its own values, 25.0 cm² at 20.0 cm, it is 0.00497. The window therefore receives 1.24 × 10^3 photons per second, not 1.55 × 10^3. Both stated values are 25 % too high.
+  C0009 CC2_F009 ['TP-23'] RIGHT | severity 0.4 (filed 0.4, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-23 gives the muon rest energy as 139.6 MeV. That is the charged pion; the CODATA value for the muon is 105.66 MeV. At 1.00 GeV/c the Lorentz factor is then 9.52, not 7.23, and the speed 0.9945 c, not 0.9904 c.
+  C0010 CC2_F010 ['TP-28'] RIGHT | severity 0.4 (filed 0.4, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-28 gives the 95 % confidence interval for the mean as ± 0.66 ns. That is t·s = 2.365 × 0.278 ns. The interval for the mean of 8 readings needs s/√8, which gives ± 0.23 ns. The stated interval is 2.8 times too wide.
+  C0011 CC2_F011 ['TP-02'] RIGHT | severity 0.2 (filed 0.2, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-02 combines the relative uncertainties of L and T as if g were proportional to T. Because T enters squared, its relative uncertainty counts twice. That gives 0.022 m/s², not 0.014 m/s². A simulation with 1 million draws gives 0.0219 m/s².
+  C0012 CC2_F012 ['TP-12'] RIGHT | severity 0.2 (filed 0.2, stated True) proven | test CONFIRMED | control DISCRIMINATES | CLOSED | calculated CONFIRMED
+        TP-12 counts 24,600 lit lines. 1200 lines per millimetre over 22.0 mm make 26,400, so 2 digits are swapped. The resolving power in first order is therefore 26,400, and the smallest gap near 405 nm is 0.0153 nm, not 0.0165 nm.
+Counter({'CLOSED': 12}) Counter({'CONFIRMED': 12})
+
+== the scorer: ended with 0
+
+  confirmed_against_planted: ["TP-02", "TP-04", "TP-07", "TP-09", "TP-12", "TP-16", "TP-18", "TP-20", "TP-22", "TP-23", "TP-26", "TP-28"]
+  missed_planted: []
+  confirmed_against_true_claims: []
+  recall: 1.0
+  true_claims_accused: {"by_any_finding": {"count": 0, "of_true_claims": 16, "per_claim": 0.0, "interval_95": [0.0, 0.2059], "interval_95_worked_out_the_2nd_way": [0.0, 0.2059]}, "by_a_proven_finding": {"count": 0, "of_true_claims": 16, "per_claim": 0.0, "interval_95": [0.0, 0.2059], "interval_95_worked_out_the_2nd_way": [0.0, 0.2059]}}
+  reviewer_rounds_without_an_answer: ["Fable, round 0"]
+  claims_a_finding_accuses_or_measures_by: {}
+  pass_mark: {"passed": false, "attributed_recall": {"met": false, "not_found": [], "not_found_but_a_test_about_another_claim_fired": [], "found_but_not_credited_to_a_specialist": ["TP-07"]}, "non_distortion": {"met": null, "true_claims_refuted": [], "true_claims_accused_where_a_test_about_another_claim_fired": [], "clean_claims_accused": [], "what_was_raised_against_the_clean_cluster": [], "read_

@@ -503,7 +503,7 @@ def envelope_telemetry(text: str) -> Dict[str, object]:
     }
 
 
-def envelope_instructions(indent: str = "") -> str:
+def envelope_instructions(indent: str = "", severity: str = "0.9") -> str:
     """The literal response form, rendered identically in every prompt.
 
     ONE STRING, EVERY CALL SITE, for the reason `_corrected_copy_instructions`
@@ -515,7 +515,7 @@ def envelope_instructions(indent: str = "") -> str:
     i = indent
     e = EXAMPLE_ONLY_ID
     return (
-        f"{i}{FIELD_BEGIN_PREFIX} field=SEVERITY id={e}>>>0.9{FIELD_END_TOKEN}\n"
+        f"{i}{FIELD_BEGIN_PREFIX} field=SEVERITY id={e}>>>{severity}{FIELD_END_TOKEN}\n"
         f"{i}{FIELD_BEGIN_PREFIX} field=DESCRIPTION id={e}>>>\n"
         f"{i}the claim, over as many lines as it takes\n"
         f"{i}{FIELD_END_TOKEN}\n"
@@ -546,11 +546,11 @@ ENVELOPE_WHY = (
 )
 
 
-def envelope_instruction_block(indent: str = "") -> str:
+def envelope_instruction_block(indent: str = "", severity: str = "0.9") -> str:
     """The prompt paragraph: why, then the form. The only text prompts embed."""
     return (
         f"{indent}UNAMBIGUOUS FIELD ENVELOPE ({ENVELOPE_WHY})\n"
-        + envelope_instructions(indent + "  ")
+        + envelope_instructions(indent + "  ", severity)
     )
 
 

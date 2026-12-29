@@ -131,11 +131,12 @@ class TestTheFableSeatIsUsable:
             "seat onto a paid route mid-round")
 
     def test_it_gets_the_CLI_timeout_budget_not_the_api_one(self):
-        """A CLI seat is slower than an HTTP one. CC2 was moved to 900 s and 1
-        retry in WP4a precisely to stop a timeout cascade; Fable inherits both."""
+        """A CLI seat is slower than an HTTP one. CC2 was moved to 1 retry in WP4a
+        precisely to stop a timeout cascade, and to the time its highest level needs
+        on 2026-12-28; Fable inherits both."""
         fable = next(m for m in _roster() if m.label == "Fable")
         cc2 = next(m for m in _roster() if m.label == "CC2")
-        assert fable.timeout == cc2.timeout == 900
+        assert fable.timeout == cc2.timeout == 10800
         assert fable.max_retries == cc2.max_retries == 1
 
 

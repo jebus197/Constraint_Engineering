@@ -21,13 +21,10 @@ a real roster-filtering branch. A measurement that under-reports toward CONDEMNI
 working code is worse than none, because the action it recommends is destructive. The
 detector now follows one local assignment.
 
-WHAT REMAINS SCHEDULED, AND WHY IT IS NOT CLOSED HERE. `hil_review` is live in the
-ACTIVE runner -- a dataclass field, a command-line flag that sets it, and 2 gated
-branches that pause a run for human review -- and no test has ever turned it on. Its ON
-path sits deep inside `run_experiment` and needs a real round to execute. The CLI wiring
-IS executed below; the gate itself is recorded as an outstanding measurement rather than
-asserted on a structure, because a structural claim about a branch is not evidence that
-the branch runs.
+WHAT WAS SCHEDULED IS DONE. `hil_review`, the pause for a person, was the 1 switch no test had turned on. Since
+17 October 2026 it asks for evidence before it pauses (`test_the_review_stop_fires_on_evidence_2026-10-17.py`), played
+runs pause and are carried on (`test_a_simulated_run_can_be_resumed_2026-11-08.py`), and since 28 December 2026 the 3
+files of the paid runs that wait turn it on (`test_the_review_pause_is_a_pause_not_a_review_2026-10-17.py`).
 """
 import pathlib
 import sys
@@ -106,7 +103,7 @@ class TestTheDetectorFollowsALocalAssignment:
 
 
 class TestTheHilReviewFlagIsWiredToItsSwitch:
-    """The one SCHEDULE item: its CLI wiring is executed here; its gate is not."""
+    """Its way onto the command line; the gate itself is executed in the files that the head names."""
 
     def test_the_command_line_flag_sets_the_config_field(self):
         import bench.reference_runner_v3 as R

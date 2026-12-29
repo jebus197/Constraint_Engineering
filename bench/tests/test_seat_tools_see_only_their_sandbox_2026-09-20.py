@@ -114,6 +114,14 @@ def test_grep_and_list_dir_are_rooted_in_the_sandbox(sandbox):
     assert "scripts" not in out.split(), f"list_dir showed the live tree: {out[:300]}"
 
 
+def test_a_program_that_a_reviewer_starts_is_handed_no_key(sandbox, monkeypatch):
+    """What it prints goes to the service that asked for it, and into the record of the run."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "MADE-UP-WORD")
+    monkeypatch.setenv("CDSFL_CALLS", "where the record lies")
+    out = bt.execute("run_python", {"code": "import os; print('SEES', sorted(os.environ.items()))"})
+    assert "SEES" in out and "MADE-UP-WORD" not in out and "where the record lies" not in out, out[:600]
+
+
 def test_run_python_executes_inside_the_sandbox(sandbox):
     """A seat's own snippet must also see its copy, not the repository."""
     out = bt.execute(

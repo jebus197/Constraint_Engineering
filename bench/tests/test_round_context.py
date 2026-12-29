@@ -136,12 +136,34 @@ class TestConsolidationPreamble:
             round_idx=9, max_rounds=10, consolidation_rounds=0,
         ) == ""
 
-    def test_preamble_mentions_convergence(self):
+    def test_the_last_rounds_ask_for_every_new_fault_first(self):
+        # Before the change agreed on 2026-12-28 this case held "CLOSING OPEN CHALLENGES" and a text that
+        # put new findings last. The stop rules see only what is filed: held back faults read as quiet.
         out = build_consolidation_preamble(
             round_idx=8, max_rounds=10, consolidation_rounds=3,
         )
-        assert "CONVERGENCE" in out
-        assert "CLOSING OPEN CHALLENGES" in out
+        assert "file EVERY new fault you find, small ones too" in out
+        assert out.index("file EVERY new fault") < out.index("CONFIRM/CHALLENGE")
+        for held_back in ("Only then file", "not exhaustive search", "Shift emphasis"):
+            assert held_back not in out
+
+    def test_no_system_prompt_tells_a_reviewer_to_hold_a_fault_back(self):
+        """The same order stood in `bench/directives/universal/cdsfl_core_formal.md`, which is whole in
+        every reviewer's system prompt: "report only *material* defects". Of 21 known faults of the
+        orchestrator run 6 were only mentioned in a remark, and the stop rules never saw them."""
+        from bench.cdsfl_registry.composer import COMPOSER_MODEL_MAP, compose
+        for model in sorted(set(COMPOSER_MODEL_MAP.values())):
+            told = " ".join(compose(task_domain="software", model=model).rendered_text.split())
+            assert "Every defect you have seen is filed" in told, model
+            assert "one that is only mentioned in a remark is counted nowhere" in told, model
+            assert "report only" not in told and "to enumerate immaterial" not in told, model
+            # The 2 sentences that keep the older words beside them from reading as leave to hold a
+            # fault back: "do not go on searching" and "value-weighted, not count-weighted".
+            assert "What you have already seen is still filed" in told, model
+            assert "nor whether it is filed" in told, model
+            # And the other half of the same order: a remark that names no defect is no finding. Without
+            # it "file every defect" reads as "file every remark", and the stop rules count what is filed.
+            assert "that name no defect" in told and "MUST NOT be emitted as findings" in told, model
 
 
 # ─────────────────────────────────────────────────────────────────────────────

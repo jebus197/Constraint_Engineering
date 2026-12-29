@@ -1,0 +1,1238 @@
+1. the reader before: 57 findings of 16 answers not read, 43 of them of paid models, and 17 of 4 more filed at 0.5;
+   the present one reads 74 of these 74 by the name and with the severity that the answer states
+    20  a heading that names it, as **FINDING DS_F001**: not read now 0
+    17  its severity under a heading of its own: read by its name, and filed at 0.5: not read now 0
+    10  in brackets with its fields, as (FINDING_ID: R6_FH_001, SEVERITY: 0.88, ...): not read now 0
+     9  a heading of its name and title, as **F001: Watchdog Resource Leak**: not read now 0
+     8  in brackets without them, as (F001, 0.88, 5, 0.60, ...): not read now 0
+     7  its name and its severity on 1 line, as **F001 - SEVERITY: 0.95**: not read now 0
+     2  another word for the field, as FIND_ID: F901: not read now 0
+     1  a table, of which the name is read and not the severity: not read now 0
+
+2. 342 of 3758 answers give another list of findings: 342 better, 0 worse, 0 equal, 0 NOT JUDGED
+   told by a rule: 113 words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them, 7 the name of a claim is written with the hyphen of the text (claim_names_with_another_hyphen.py), 53 what takes a finding back or names no fault is not filed (quiet_answers.py), 85 a repair in plain words that ends its finding, and had been dropped, is kept, 58 words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+   by finding: 350 findings of 86 answers: a repair in plain words that ends its finding, and had been dropped, is kept, 67 findings of 58 answers: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+   82 answers differ in kept repairs alone, 329 in all; they are not listed
+
+   baseline_confer_run10_20260403/r2_adaptive_cc2_20260403T125804Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_CC_IM_F004: proposed_fix 356 characters -> 298 characters
+
+   baseline_confer_run10_20260403/r2_adaptive_deepseek_20260403T125427Z.json
+   better: a repair in plain words that ends its finding, and had been dropped, is kept; words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_IM_F058: description 523 characters -> 1391 characters
+      DeepSeek_IM_F062: proposed_fix '' -> 138 characters
+      DeepSeek_IM_F063: proposed_fix '' -> 'None.  \nFOLLOW: None.\n\n---'
+      DeepSeek_IM_F064: proposed_fix '' -> 'None.  \nFOLLOW: None.\n\n---'
+      DeepSeek_IM_F065: proposed_fix '' -> 'No change.  \nFOLLOW: No downstream impact.\n\n---'
+      DeepSeek_IM_F066: proposed_fix '' -> 404 characters
+      DeepSeek_IM_F067: proposed_fix '' -> 385 characters
+      DeepSeek_IM_F068: proposed_fix '' -> 'No change.  \nFOLLOW: None.\n\n---'
+      DeepSeek_IM_F069: proposed_fix '' -> 'No change.  \nFOLLOW: None.\n\n---'
+      DeepSeek_IM_F070: proposed_fix '' -> 696 characters
+
+   baseline_confer_run10_20260403/r5_adaptive_deepseek_20260403T141256Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_IM_F106: description 919 characters -> 1565 characters
+
+   baseline_confer_run10_20260403/r6_adaptive_chatgpt_20260403T143614Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_IM_FMIS_001: description 2267 characters -> 3181 characters
+      ChatGPT_IM_FMIS_009: description 958 characters -> 2221 characters
+
+   baseline_confer_run10_20260403/r6_adaptive_chatgpt_20260403T150847Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_IM_F071: description 2298 characters -> 3212 characters
+
+   baseline_confer_run5_20260401/r4_adaptive_gemini_20260401T095915Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Gemini_VC_F004: description 2237 characters -> 5668 characters
+
+   baseline_confer_run6_20260401/r0_blind_cc2_20260401T191538Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_IM_F005: proposed_fix 1564 characters -> 376 characters
+
+   baseline_confer_run6_20260401/r10_adaptive_chatgpt_20260402T063019Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_IM_F006: description 2193 characters -> 3378 characters
+      ChatGPT_IM_F007: description 1129 characters -> 2303 characters
+
+   baseline_confer_run7b_20260402/r18_adaptive_codex_20260402T141405Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_IM_F006: description 1020 characters -> 1982 characters
+
+   baseline_confer_run8_20260402/r5_adaptive_gemini_20260402T230558Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_UNSTRUCTURED 0.3
+
+   baseline_confer_run8_20260402/r6_adaptive_gemini_20260402T230844Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_UNSTRUCTURED 0.3
+
+   baseline_confer_run9_20260403/r12_adaptive_chatgpt_20260403T040150Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_IM_F005: description 1698 characters -> 1995 characters
+
+   baseline_confer_run9_20260403/r14_adaptive_codex_20260403T041735Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_IM_F015: description 1659 characters -> 1856 characters
+
+   baseline_confer_run9_20260403/r16_adaptive_codex_20260403T042650Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_IM_F005: description 1404 characters -> 2810 characters
+
+   baseline_confer_run9_20260403/r18_adaptive_chatgpt_20260403T043547Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_IM_F005: description 1466 characters -> 1591 characters
+
+   baseline_confer_run9_20260403/r18_adaptive_codex_20260403T043541Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_IM_F004: description 1093 characters -> 2467 characters
+
+   baseline_confer_run9_20260403/r3_adaptive_gemini_20260403T025323Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Gemini_CDSFL_IM_F001: description 8968 characters -> 15728 characters
+
+   commissioning_arm1_panel_20260921T215405Z/r0_deepseek-sim_20260921T220827Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek-SIM_F004: description 558 characters -> 1008 characters
+
+   commissioning_arm1_panel_20260921T215405Z/r1_chatgpt-sim_20260921T223618Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT-SIM_F005: description 679 characters -> 1417 characters
+
+   commissioning_arm1_panel_20260921T215405Z/r2_cc2-sim_20260921T230839Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      CC2-SIM_F004: description 1280 characters -> 1462 characters
+
+   commissioning_arm1_panel_20260921T215405Z/r3_deepseek-sim_20260921T232542Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek-SIM_D_F005: description 639 characters -> 887 characters
+
+   commissioning_arm1_panel_20260921T215405Z/r5_cc2-sim_20260922T001230Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone CC2-SIM_C0043 0.0
+      gone CC2-SIM_C0046 0.0
+
+   commissioning_arm1_panel_20260921T215405Z/r6_chatgpt-sim_20260922T003219Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone ChatGPT-SIM_C0052 0.0
+
+   commissioning_arm1_panel_20260921T215405Z/r6_gemini-sim_20260922T003326Z.json
+   better: its own words, that it is withdrawn, and no longer those and the repair of the entry below, `F008 (canonical C0026 - re-emit)`, whose name was taken for code
+      gone Gemini-SIM_F005 0.0
+
+   commissioning_arm1_panel_20260921T215405Z/r7_gemini-sim_20260922T004828Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini-SIM_F005 0.0
+
+   commissioning_arm1_panel_20260929T214647Z/r0_chatgpt-sim_20260929T215949Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT-SIM_F001: description 439 characters -> 516 characters
+
+   commissioning_arm1_panel_20260929T214647Z/r5_codex-sim_20260930T005208Z.json
+   better: findings that no reader had read
+      new Codex-SIM_F020 0.3
+
+   commissioning_arm3_contrast_20260922T025824Z/r0_chatgpt-sim_20260922T030919Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone ChatGPT-SIM_F003 0.0
+
+   commissioning_arm3_contrast_20260922T025824Z/r3_codex-sim_20260922T035743Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Codex-SIM_F104 0.0
+
+   confer_smoke_20260403/r1_cc2_20260403T161837Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone CC2_UNSTRUCTURED 0.3
+
+   confer_smoke_20260403/r1_cc2_20260403T162553Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone CC2_UNSTRUCTURED 0.3
+
+   confer_smoke_20260403/r2_cc2_20260403T162611Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone CC2_UNSTRUCTURED 0.3
+
+   exp29_persistence_20260404T193154Z/r2_gemini_20260404T194839Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Gemini_F002: description 91 characters -> 591 characters
+
+   exp29_persistence_20260404T193154Z/r7_cc2_20260404T203546Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it; words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      CC2_R7_F003: proposed_fix 903 characters -> 200 characters
+      CC2_R7_F006: description 249 characters -> 736 characters
+
+   exp30_endocrine_20260404T235135Z/r2_cc2_20260405T002709Z.json
+   better: its own repair, behind PROPOSED_FIX; a comment of the code that it quotes, `C5-03 fix: ...`, had been taken for it
+      CC2_F005: proposed_fix 189 characters -> 325 characters
+
+   exp30_endocrine_20260404T235135Z/r7_deepseek_20260405T005513Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F003: description 641 characters -> 2756 characters
+      DeepSeek_F004: description 645 characters -> 2564 characters
+      DeepSeek_F006: description 581 characters -> 2377 characters
+
+   exp31_postfix_20260405T041753Z/r11_deepseek_20260405T060745Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F003: description 917 characters -> 2033 characters
+
+   exp31_postfix_20260405T041753Z/r12_deepseek_20260405T061624Z.json
+   better: findings that no reader had read
+      gone DeepSeek_UNSTRUCTURED 0.3
+      new DeepSeek_DS_F001 0.88
+      new DeepSeek_DS_F002 0.92
+      new DeepSeek_DS_F003 0.78
+      new DeepSeek_DS_F004 0.85
+      new DeepSeek_DS_F005 0.95
+      new DeepSeek_DS_F006 0.82
+      new DeepSeek_DS_F007 0.75
+
+   exp31_postfix_20260405T041753Z/r14_deepseek_20260405T063045Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_DS_F003: description 1202 characters -> 2890 characters
+
+   exp31_postfix_20260405T041753Z/r1_deepseek_20260405T043310Z.json
+   better: a repair in plain words that ends its finding, and had been dropped, is kept; words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F001: proposed_fix '' -> 1597 characters
+      DeepSeek_F002: proposed_fix '' -> 1036 characters
+      DeepSeek_F003: proposed_fix '' -> 1385 characters
+      DeepSeek_F004: proposed_fix '' -> 864 characters
+      DeepSeek_F005: proposed_fix '' -> 1588 characters
+      DeepSeek_F007: proposed_fix '' -> 1154 characters
+      DeepSeek_F008: proposed_fix '' -> 1835 characters
+      DeepSeek_F009: description 1993 characters -> 2345 characters
+      DeepSeek_F010: proposed_fix '' -> 5693 characters
+      DeepSeek_F011: proposed_fix '' -> 837 characters
+
+   exp31_postfix_20260405T041753Z/r3_cc2_20260405T045441Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      CC2_F003: description 745 characters -> 887 characters
+
+   exp31_postfix_20260405T041753Z/r4_cc2_20260405T050347Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F007: proposed_fix 1207 characters -> 319 characters
+
+   exp31_postfix_20260405T041753Z/r5_gemini_20260405T050838Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Gemini_F003: description 1008 characters -> 3105 characters
+
+   exp31_postfix_20260405T041753Z/r8_deepseek_20260405T054218Z.json
+   better: a repair in plain words that ends its finding, and had been dropped, is kept; words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F004: description 733 characters -> 1452 characters
+      DeepSeek_F008: description 895 characters -> 1125 characters
+      DeepSeek_F009: proposed_fix '' -> 634 characters
+
+   exp33_endocrine_20260405T110345Z/r0_chatgpt_20260405T110527Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F004: proposed_fix 582 characters -> 186 characters
+
+   exp33_endocrine_20260405T110345Z/r10_cc2_20260405T114530Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F001: proposed_fix 1875 characters -> 1450 characters
+
+   exp33_endocrine_20260405T110345Z/r10_codex_20260405T114258Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex_F005: proposed_fix 1058 characters -> 208 characters
+
+   exp33_endocrine_20260405T110345Z/r11_gemini_20260405T114759Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Gemini_F001: proposed_fix 699 characters -> 665 characters
+
+   exp33_endocrine_20260405T110345Z/r12_chatgpt_20260405T115112Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F001: proposed_fix 392 characters -> 281 characters
+
+   exp33_endocrine_20260405T110345Z/r12_codex_20260405T115110Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex_F001: proposed_fix 1315 characters -> 495 characters
+
+   exp33_endocrine_20260405T110345Z/r12_gemini_20260405T115222Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Gemini_F001: proposed_fix 825 characters -> 788 characters
+
+   exp33_endocrine_20260405T110345Z/r17_cc2_20260405T120835Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F001: proposed_fix 1255 characters -> 1154 characters
+      CC2_F002: proposed_fix 478 characters -> 395 characters
+      CC2_F003: proposed_fix 948 characters -> 440 characters
+
+   exp33_endocrine_20260405T110345Z/r18_chatgpt_20260405T121335Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F002: proposed_fix 361 characters -> 327 characters
+
+   exp33_endocrine_20260405T110345Z/r19_chatgpt_20260405T121812Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F002: proposed_fix 571 characters -> 232 characters
+
+   exp33_endocrine_20260405T110345Z/r19_gemini_20260405T122005Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Gemini_F001: proposed_fix 1245 characters -> 1208 characters
+
+   exp33_endocrine_20260405T110345Z/r1_codex_20260405T111004Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex_F002: proposed_fix 561 characters -> 208 characters
+
+   exp33_endocrine_20260405T110345Z/r1_deepseek_20260405T111124Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      DeepSeek_F103: proposed_fix 1196 characters -> 442 characters
+
+   exp33_endocrine_20260405T110345Z/r22_cc2_20260405T122855Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F001: proposed_fix 540 characters -> 476 characters
+
+   exp33_endocrine_20260405T110345Z/r22_chatgpt_20260405T122640Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F001: proposed_fix 974 characters -> 350 characters
+      ChatGPT_F002: proposed_fix 723 characters -> 253 characters
+
+   exp33_endocrine_20260405T110345Z/r23_cc2_20260405T123216Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F001: target_file '`immune_agents.py' -> '', proposed_fix 1589 characters -> 513 characters
+
+   exp33_endocrine_20260405T110345Z/r23_chatgpt_20260405T123032Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F003: proposed_fix 648 characters -> 203 characters
+
+   exp33_endocrine_20260405T110345Z/r23_deepseek_20260405T123752Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      DeepSeek_F001: proposed_fix 1439 characters -> 626 characters
+
+   exp33_endocrine_20260405T110345Z/r2_codex_20260405T111302Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex_F002: proposed_fix 622 characters -> 227 characters
+
+   exp33_endocrine_20260405T110345Z/r3_codex_20260405T111603Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex_F003: proposed_fix 665 characters -> 229 characters
+
+   exp33_endocrine_20260405T110345Z/r4_chatgpt_20260405T111913Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F004: proposed_fix 323 characters -> 217 characters
+      ChatGPT_F005: proposed_fix 612 characters -> 221 characters
+
+   exp33_endocrine_20260405T110345Z/r5_cc2_20260405T112431Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F001: proposed_fix 1125 characters -> 1068 characters
+
+   exp33_endocrine_20260405T110345Z/r5_codex_20260405T112218Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex_F003: proposed_fix 458 characters -> 190 characters
+
+   exp33_endocrine_20260405T110345Z/r6_chatgpt_20260405T112524Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F003: proposed_fix 235 characters -> 201 characters
+
+   exp33_endocrine_20260405T110345Z/r6_codex_20260405T112518Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex_F004: proposed_fix 717 characters -> 241 characters
+
+   exp33_endocrine_20260405T110345Z/r8_cc2_20260405T113921Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F002: proposed_fix 1165 characters -> 653 characters
+
+   exp33_endocrine_20260405T110345Z/r9_cc2_20260405T114216Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F001: proposed_fix 1613 characters -> 1028 characters
+
+   exp33_endocrine_20260405T110345Z/r9_chatgpt_20260405T114003Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F004: proposed_fix 574 characters -> 349 characters
+
+   exp34_endocrine_20260405T221632Z/r0_cc2_20260405T221855Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F007: proposed_fix 654 characters -> 212 characters
+
+   exp34_endocrine_20260405T221632Z/r0_codex_20260405T221732Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex_F001: proposed_fix 504 characters -> 334 characters
+      Codex_F003: proposed_fix 520 characters -> 215 characters
+
+   exp34_endocrine_20260405T221632Z/r1_codex_20260405T222505Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex_F003: proposed_fix 364 characters -> 156 characters
+
+   exp34_endocrine_20260405T221632Z/r4_chatgpt_20260405T224313Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_F001: target_file '`immune_agents.py' -> '', proposed_fix 766 characters -> 313 characters
+
+   exp35_pe_20260406T152126Z/r11_deepseek_20260406T165138Z.json
+   better: findings that no reader had read
+      new DeepSeek_F001 0.85
+      new DeepSeek_F002 0.9
+      new DeepSeek_F003 0.95
+      new DeepSeek_F004 0.7
+      new DeepSeek_F005 0.8
+
+   exp37_evidence_20260409T050932Z/r0_cc2_20260409T051255Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F003: proposed_fix 1140 characters -> 347 characters
+
+   exp37_evidence_20260409T050932Z/r15_deepseek_20260409T091100Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F051: description 109 characters -> 202 characters
+      DeepSeek_F054: description 106 characters -> 150 characters
+
+   exp39_0_gate_20260413T054642Z/r2_codex_20260413T141523Z.json
+   better: findings that no reader had read
+      new Codex_F001 0.83
+
+   exp39_0_gate_20260413T193219Z/r0_codex_20260413T193539Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F002: description 681 characters -> 2890 characters, verified False -> True, falsification_present False -> True
+
+   exp39_0_gate_20260413T193320Z/r2_cc2_20260413T222641Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      CC2_F001: description 791 characters -> 1017 characters
+
+   exp39_0_gate_20260413T193320Z/r3_chatgpt_20260413T223928Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone ChatGPT_F004 0.0
+
+   exp39_0_gate_20260413T193320Z/r3_deepseek_20260413T225223Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F002: description 146 characters -> 213 characters
+
+   exp39_0_gate_20260413T193320Z/r4_cc2_20260413T230127Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      CC2_F002: description 614 characters -> 700 characters
+
+   exp39_0_gate_20260413T193320Z/r5_deepseek_20260413T232837Z.json
+   better: findings that no reader had read
+      new DeepSeek_F001 0.95
+      new DeepSeek_F002 0.9
+      new DeepSeek_F003 0.85
+      new DeepSeek_F004 0.88
+      new DeepSeek_F005 0.85
+      new DeepSeek_F006 0.8
+
+   exp40_gate_20260514T020550Z/r0_chatgpt_20260514T020944Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F001: description 1551 characters -> 7125 characters, verified False -> True, falsification_present False -> True
+
+   exp40_gate_20260514T020550Z/r0_codex_20260514T020920Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F001: description 556 characters -> 1712 characters
+      Codex_F002: description 488 characters -> 507 characters
+
+   exp40_gate_20260514T020550Z/r10_chatgpt_20260515T021908Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F010: description 999 characters -> 1891 characters
+
+   exp40_gate_20260514T020550Z/r10_deepseek_20260515T022521Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F001: description 3325 characters -> 4699 characters
+      DeepSeek_F002: description 2552 characters -> 4016 characters, verified False -> True, falsification_present False -> True
+      DeepSeek_F005: description 1876 characters -> 2641 characters, verified False -> True, falsification_present False -> True
+
+   exp40_gate_20260514T020550Z/r13_chatgpt_20260515T032442Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F013: description 600 characters -> 1950 characters
+
+   exp40_gate_20260514T020550Z/r15_cc2_20260515T035440Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F002: proposed_fix 319 characters -> ''
+
+   exp40_gate_20260514T020550Z/r15_chatgpt_20260515T035510Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_C0156_VERDICT_CONFIRM: description 869 characters -> 1444 characters
+      ChatGPT_C0144_VERDICT_CONFIRM: description 870 characters -> 1506 characters
+
+   exp40_gate_20260514T020550Z/r16_codex_20260515T041223Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_VERDICT_C0156_CONFIRM: description 731 characters -> 1003 characters
+      Codex_VERDICT_C0171_CONFIRM: description 687 characters -> 1229 characters
+      Codex_VERDICT_C0173_MERGE: description 230 characters -> 474 characters
+
+   exp40_gate_20260514T020550Z/r17_chatgpt_20260516T023600Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_V001_C0156_REOPEN: description 555 characters -> 1142 characters
+      ChatGPT_V002_C0031_REOPEN: description 564 characters -> 1171 characters
+
+   exp40_gate_20260514T020550Z/r19_gemini_20260516T031330Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_W001_WITHDRAWALS 0.0
+
+   exp40_gate_20260514T020550Z/r1_chatgpt_20260514T022731Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F003: description 825 characters -> 2071 characters
+
+   exp40_gate_20260514T020550Z/r1_codex_20260514T022718Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F001: description 367 characters -> 1734 characters
+
+   exp40_gate_20260514T020550Z/r1_deepseek_20260514T025655Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      DeepSeek_D003: proposed_fix 447 characters -> ''
+
+   exp40_gate_20260514T020550Z/r20_gemini_20260516T032802Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_W003_WITHDRAWALS 0.0
+      gone Gemini_VERDICT_C0196_REFORMAT 0.0
+
+   exp40_gate_20260514T020550Z/r21_gemini_20260516T034603Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_W004_WITHDRAWALS 0.0
+
+   exp40_gate_20260514T020550Z/r22_cc2_20260516T035901Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone CC2_C0223_REFORMAT 0.0
+
+   exp40_gate_20260514T020550Z/r22_chatgpt_20260516T040003Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone ChatGPT_R22_HANDLE_C0223 0.0
+
+   exp40_gate_20260514T020550Z/r23_deepseek_20260516T043325Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py); words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      gone DeepSeek_V023_WITHDRAW_DS_UNSTRUCTURED 0.0
+      DeepSeek_V023_FIX_C0240: description 393 characters -> 1897 characters, falsification_present False -> True, corroboration_present False -> True
+      DeepSeek_V023_FIX_C0163: description 684 characters -> 1246 characters, falsification_present False -> True, corroboration_present False -> True
+
+   exp40_gate_20260514T020550Z/r23_gemini_20260516T042147Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_C0242_WITHDRAW_FLAGGED 0.0
+
+   exp40_gate_20260514T020550Z/r24_deepseek_20260516T170526Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_V024_C0179_CONFIRM: description 859 characters -> 2215 characters, falsification_present False -> True
+      DeepSeek_V024_C0055_CONFIRM: description 825 characters -> 3114 characters, falsification_present False -> True
+
+   exp40_gate_20260514T020550Z/r25_deepseek_20260516T172057Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone DeepSeek_WITHDRAW_C0179_C0014_C0055_C0238_R25 0.0
+
+   exp40_gate_20260514T020550Z/r25_gemini_20260516T171937Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_V_WITHDRAW_GEMINI_UNSTRUCTURED 0.0
+
+   exp40_gate_20260514T020550Z/r26_deepseek_20260516T173911Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F026: description 182 characters -> 5993 characters, falsification_present False -> True, corroboration_present False -> True
+
+   exp40_gate_20260514T020550Z/r26_gemini_20260516T173322Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_V_WITHDRAW_R25_FLAGS 0.0
+
+   exp40_gate_20260514T020550Z/r27_codex_20260516T175556Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Codex_R27_WITHDRAW_C0269 0.0
+
+   exp40_gate_20260514T020550Z/r27_gemini_20260516T175638Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_WITHDRAW_R26_FLAGS 0.0
+
+   exp40_gate_20260514T020550Z/r28_deepseek_20260516T182104Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F029: description 945 characters -> 1172 characters
+
+   exp40_gate_20260514T020550Z/r28_gemini_20260516T181812Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_WITHDRAW_R27_FLAGS 0.0
+      gone Gemini_C0280_REFORMAT 0.0
+      gone Gemini_C0281_REFORMAT 0.0
+
+   exp40_gate_20260514T020550Z/r2_chatgpt_20260514T030551Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F003: description 395 characters -> 2256 characters
+
+   exp40_gate_20260514T020550Z/r3_chatgpt_20260514T033022Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F002: description 132 characters -> 618 characters
+
+   exp40_gate_20260514T020550Z/r3_deepseek_20260514T033636Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      DeepSeek_F006: proposed_fix 948 characters -> '', corroboration_present True -> False
+
+   exp40_gate_20260514T020550Z/r5_codex_20260514T040143Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F001: description 883 characters -> 1495 characters
+
+   exp40_gate_20260514T020550Z/r5_gemini_20260514T040412Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_W001 0.0
+
+   exp40_gate_20260514T020550Z/r7_deepseek_20260514T043706Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F007: description 100 characters -> 7898 characters, falsification_present False -> True, corroboration_present False -> True
+
+   exp40_slice_admissibility_20260516T223952Z/r2_gemini_20260516T230807Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F007 0.0
+
+   exp40_slice_admissibility_20260516T223952Z/r5_deepseek_20260517T000104Z.json
+   better: findings that no reader had read
+      new DeepSeek_F012 0.65
+      new DeepSeek_F013 0.4
+
+   exp40_slice_admissibility_hardened_20260518T190104Z/r0_deepseek_20260518T190310Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F001: description 1103 characters -> 4298 characters
+
+   exp40_slice_admissibility_hardened_20260518T190104Z/r9_chatgpt_20260518T205019Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F041: description 522 characters -> 951 characters
+
+   exp40_slice_collision_20260518T130744Z/r0_chatgpt_20260518T130913Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F001: description 1140 characters -> 1985 characters
+
+   exp40_slice_collision_20260518T130744Z/r2_gemini_20260518T133134Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F001 0.0
+
+   exp40_slice_collision_20260518T130744Z/r3_codex_20260518T133724Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Codex_F002 0.0
+
+   exp40_slice_collision_20260518T130744Z/r3_gemini_20260518T133705Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F001 0.0
+      gone Gemini_F002 0.0
+      gone Gemini_F003 0.0
+      gone Gemini_F004 0.0
+
+   exp40_slice_records_20260518T135539Z.OUTAGE_TERMINATED_R5/r0_deepseek_20260518T140219Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F001: description 'In `build_feedback_records`, the line:' -> 1089 characters
+      DeepSeek_F002: description 204 characters -> 777 characters
+
+   exp40_slice_records_20260518T135539Z.OUTAGE_TERMINATED_R5/r1_codex_20260518T141016Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F003: description 1193 characters -> 2202 characters
+
+   exp40_slice_records_20260518T135539Z.OUTAGE_TERMINATED_R5/r2_chatgpt_20260518T142354Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_V001_ON_C0011: description 1162 characters -> 2229 characters
+
+   exp40_slice_records_20260518T135539Z.OUTAGE_TERMINATED_R5/r2_codex_20260518T142303Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F004: description 599 characters -> 1239 characters
+
+   exp40_slice_records_20260518T135539Z.OUTAGE_TERMINATED_R5/r3_chatgpt_20260518T144815Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F003: description 621 characters -> 1427 characters
+
+   exp40_slice_records_20260518T135539Z.OUTAGE_TERMINATED_R5/r3_codex_20260518T144801Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F004: description 1122 characters -> 2041 characters
+
+   exp40_slice_records_20260518T135539Z.OUTAGE_TERMINATED_R5/r4_codex_20260518T145724Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_V001: description 639 characters -> 1401 characters, falsification_present False -> True
+
+   exp40_slice_records_20260518T160503Z/r0_chatgpt_20260518T160647Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F002: description 274 characters -> 1058 characters
+
+   exp40_slice_records_20260518T160503Z/r0_codex_20260518T160758Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F001: description 97 characters -> 844 characters
+
+   exp40_slice_records_20260518T160503Z/r0_deepseek_20260518T160850Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F001: description 140 characters -> 766 characters
+
+   exp40_slice_records_20260518T160503Z/r10_codex_20260518T183053Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it; words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_V_C0035_MERGE: description 344 characters -> 1262 characters, proposed_fix 511 characters -> 159 characters
+
+   exp40_slice_records_20260518T160503Z/r11_chatgpt_20260518T184445Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone ChatGPT_NONE_ROUND11 0.0
+
+   exp40_slice_records_20260518T160503Z/r11_codex_20260518T184537Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it; words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_V_C0035_MERGE: proposed_fix 1725 characters -> '', corroboration_present True -> False
+      Codex_V_C0043_CHALLENGE: proposed_fix 1623 characters -> '', corroboration_present True -> False
+      Codex_V_NEARDUP_MERGE: description 229 characters -> 2504 characters, proposed_fix 'verification.\n\n### FALSIFICATION' -> ''
+
+   exp40_slice_records_20260518T160503Z/r1_cc2_20260518T161753Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      CC2_F003: description 312 characters -> 630 characters
+
+   exp40_slice_records_20260518T160503Z/r1_chatgpt_20260518T161932Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_VERDICT_C0002: description '`build_feedback_records()` constructs:' -> 880 characters
+      ChatGPT_VERDICT_C0009: description 906 characters -> 1464 characters
+
+   exp40_slice_records_20260518T160503Z/r1_deepseek_20260518T162238Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F001: description 'In `build_feedback_records`, line' -> 617 characters
+      DeepSeek_F002: description 143 characters -> 524 characters
+
+   exp40_slice_records_20260518T160503Z/r2_chatgpt_20260518T163121Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F004: description 705 characters -> 1267 characters
+
+   exp40_slice_records_20260518T160503Z/r2_codex_20260518T163124Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_C0012_VERDICT_FIX: description 168 characters -> 943 characters
+
+   exp40_slice_records_20260518T160503Z/r3_chatgpt_20260518T165847Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F005: description 649 characters -> 1794 characters
+
+   exp40_slice_records_20260518T160503Z/r3_codex_20260518T165936Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F004: description 705 characters -> 1300 characters
+
+   exp40_slice_records_20260518T160503Z/r4_codex_20260518T171255Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F005: description 539 characters -> 984 characters, verified False -> True, falsification_present False -> True
+
+   exp40_slice_records_20260518T160503Z/r6_chatgpt_20260518T173953Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F002: description 593 characters -> 1155 characters
+
+   exp40_slice_records_20260518T160503Z/r7_cc2_20260518T175234Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      CC2_F007: description 189 characters -> 1613 characters
+
+   exp40_slice_records_20260518T160503Z/r7_chatgpt_20260518T175035Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F001: description 424 characters -> 1478 characters
+
+   exp40_slice_records_20260518T160503Z/r7_gemini_20260518T175226Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F003 0.0
+      gone Gemini_F002 0.0
+
+   exp40_slice_records_20260518T160503Z/r8_deepseek_20260518T181000Z.json
+   better: findings that no reader had read
+      gone DeepSeek_UNSTRUCTURED 0.3
+      new DeepSeek_F006 0.35
+
+   exp40_slice_records_20260518T160503Z/r9_chatgpt_20260518T181723Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F_C0041_FIX_REEMIT: description 1018 characters -> 1779 characters
+
+   exp41_convergence_20260522T021030Z/r3_gemini_20260522T031358Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F004 0.0
+      gone Gemini_F005 0.0
+
+   exp41_convergence_20260522T021030Z/r8_codex_20260522T050546Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_ChatGPT_R8_V001: description 415 characters -> 826 characters
+
+   exp41_convergence_20260522T021030Z/r9_gemini_20260522T052507Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F010 0.0
+      gone Gemini_F009 0.0
+
+   exp41b_first_principles_20260522T080657Z/r2_codex_20260522T085734Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Codex_F001 0.0
+
+   exp41b_first_principles_20260522T080657Z/r2_deepseek_20260522T090224Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone DeepSeek_W001 0.0
+      gone DeepSeek_W002 0.0
+      gone DeepSeek_W003 0.0
+      gone DeepSeek_W004 0.0
+
+   exp41b_first_principles_20260522T080657Z/r2_gemini_20260522T091133Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_UNSTRUCTURED 0.0
+
+   exp41b_first_principles_20260522T080657Z/r3_deepseek_20260522T092548Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone DeepSeek_C0021 0.0
+
+   exp41b_first_principles_20260522T080657Z/r3_gemini_20260522T092150Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F002 0.0
+      gone Gemini_F003 0.0
+
+   exp41b_first_principles_20260522T080657Z/r4_gemini_20260522T093453Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_C0027 0.0
+      gone Gemini_C0028 0.0
+      gone Gemini_F002 0.0
+      gone Gemini_F003 0.0
+
+   exp41c_first_principles_20260522T191928Z/r1_gemini_20260522T194134Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F002 0.0
+
+   exp41c_first_principles_20260522T194836Z/r0_cc2_20260522T195325Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone CC2_UNSTRUCTURED 0.3
+
+   exp41c_first_principles_20260522T194836Z/r0_chatgpt_20260522T195020Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F001: description 817 characters -> 2145 characters
+
+   exp41c_first_principles_20260522T194836Z/r3_gemini_20260522T203537Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F004 0.0
+
+   exp42_composer_20260606T202037Z/r4_chatgpt_20260606T213303Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F006: description 473 characters -> 2575 characters
+
+   exp42_composer_20260606T202037Z/r7_codex_20260606T221527Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F008: description 823 characters -> 1202 characters
+
+   exp42_composer_locationkey_live_20260609T165146Z/r1_codex_20260609T173204Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F007: description 392 characters -> 1535 characters
+
+   exp42_composer_locationkey_live_20260609T165146Z/r3_deepseek_20260609T180710Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      DeepSeek_F101: proposed_fix 263 characters -> ''
+
+   exp42_composer_locationkey_live_20260609T165146Z/r4_chatgpt_20260609T182536Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F008: description 511 characters -> 1475 characters
+
+   exp42_composer_locationkey_live_20260609T183659Z/r2_codex_20260609T192816Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F005: description 394 characters -> 1821 characters, falsifier_code '' -> 819 characters
+
+   exp42_composer_locationkey_live_20260609T183659Z/r2_deepseek_20260609T192842Z.json
+   better: its severity, class and index, which stand in a table; 0.5, 1 and 0.5 were filed
+      DeepSeek_F005: severity 0.5 -> 1.0, flaw_class 1 -> 5, abstraction_index 0.5 -> 0.15
+
+   exp42_composer_locationkey_live_20260609T183659Z/r3_chatgpt_20260609T195022Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F008: description 359 characters -> 1769 characters
+
+   exp42_composer_locationkey_live_20260609T183659Z/r4_cc2_20260609T201859Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone CC2_UNSTRUCTURED 0.3
+
+   exp42_composer_takeupslack_20260607T154745Z/r10_gemini_20260607T185846Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F001 0.0
+      gone Gemini_F002 0.0
+      gone Gemini_F003 0.0
+      gone Gemini_F004 0.0
+
+   exp42_composer_takeupslack_20260607T154745Z/r15_gemini_20260607T200840Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F030 0.0
+      gone Gemini_F025 0.0
+      gone Gemini_F028 0.0
+      gone Gemini_F029 0.0
+      gone Gemini_F026 0.0
+      gone Gemini_F001 0.0
+      gone Gemini_F027 0.0
+      gone Gemini_F031 0.0
+
+   exp42_composer_takeupslack_20260607T154745Z/r1_deepseek_20260607T161953Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      DeepSeek_F004: description 1384 characters -> 5478 characters, verified False -> True, falsification_present False -> True
+
+   exp42_composer_takeupslack_20260607T154745Z/r4_chatgpt_20260607T171753Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F008: description 425 characters -> 1909 characters
+
+   exp42_composer_takeupslack_20260607T154745Z/r5_chatgpt_20260607T173506Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F009: description 220 characters -> 1999 characters
+
+   exp42_composer_takeupslack_20260607T154745Z/r5_codex_20260607T173443Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F009: description 152 characters -> 1505 characters
+
+   exp42_composer_takeupslack_20260607T154745Z/r6_chatgpt_20260607T174801Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F010: description 303 characters -> 1342 characters
+
+   exp42_composer_takeupslack_20260607T154745Z/r6_codex_20260607T174814Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F010: description 122 characters -> 1370 characters
+
+   exp44_evidence_locationkey_live_20260727T002705Z/r10_gemini_20260727T033810Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_VERDICT_Gemini_C0050_WITHDRAW 0.0
+      gone Gemini_VERDICT_Gemini_F901_WITHDRAW 0.0
+      gone Gemini_VERDICT_Gemini_C0060_WITHDRAW 0.0
+      gone Gemini_VERDICT_Gemini_C0066_WITHDRAW 0.0
+      gone Gemini_VERDICT_Gemini_C0057_WITHDRAW 0.0
+
+   exp44_evidence_locationkey_live_20260727T002705Z/r11_chatgpt_20260727T035158Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F001: description 397 characters -> 1244 characters
+
+   exp44_evidence_locationkey_live_20260727T002705Z/r7_chatgpt_20260727T024940Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_VERDICT_C0045_MERGE: description 424 characters -> 656 characters
+
+   exp44_evidence_locationkey_live_20260727T002705Z/r7_gemini_20260727T025249Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F001 0.0
+      gone Gemini_F004 0.0
+
+   exp45_memory_statistics_live_20260727T225640Z/r3_codex_20260727T233120Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Codex_F005 0.0
+
+   exp46_stage6_locationkey_live_20260728T103151Z/r0_codex_20260728T103731Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F003: description 622 characters -> 836 characters
+
+   exp46_stage6_locationkey_live_20260728T103151Z/r1_chatgpt_20260728T105907Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F003: description 1035 characters -> 1490 characters
+
+   exp46_stage6_locationkey_live_20260728T103151Z/r1_codex_20260728T110021Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F003: description 459 characters -> 694 characters
+
+   exp46_stage6_locationkey_live_20260728T103151Z/r3_codex_20260728T113330Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F002: description 675 characters -> 1449 characters
+
+   exp46_stage6_locationkey_live_20260728T103151Z/r5_chatgpt_20260728T120605Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT_F005: description 1527 characters -> 2541 characters
+
+   exp47_divergence_locationkey_live_20260728T230026Z/r11_cc2_20260729T031501Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_CC1_R11_C0061CHALLENGE: proposed_fix 3038 characters -> ''
+
+   exp47_divergence_locationkey_live_20260728T230026Z/r12_gemini_20260729T035129Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F005 0.0
+      gone Gemini_F006 0.0
+      gone Gemini_F007 0.0
+
+   exp47_divergence_locationkey_live_20260728T230026Z/r2_codex_20260728T234254Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F006: description 712 characters -> 1374 characters
+
+   exp47_divergence_locationkey_live_20260728T230026Z/r6_codex_20260729T010721Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Codex_F011: description 1049 characters -> 1197 characters
+
+   exp47_divergence_locationkey_live_20260728T230026Z/r7_gemini_20260729T012805Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F102 0.0
+
+   exp48_chemistry_exam_live_20260729T044134Z/r0_deepseek_20260729T044635Z.json
+   better: the name of a claim is written with the hyphen of the text (claim_names_with_another_hyphen.py)
+      DeepSeek_F001: description 208 characters -> 208 characters
+      DeepSeek_F002: description 108 characters -> 108 characters
+      DeepSeek_F003: description 181 characters -> 181 characters
+      DeepSeek_F004: description 169 characters -> 169 characters
+
+   exp48_chemistry_exam_live_20260729T044134Z/r5_deepseek_20260729T061619Z.json
+   better: the name of a claim is written with the hyphen of the text (claim_names_with_another_hyphen.py)
+      DeepSeek_F005: description 622 characters -> 622 characters
+
+   exp49_engineering_exam_live_20260729T062320Z/r0_deepseek_20260729T062954Z.json
+   better: the name of a claim is written with the hyphen of the text (claim_names_with_another_hyphen.py)
+      DeepSeek_F001: description 86 characters -> 86 characters
+      DeepSeek_F002: description 106 characters -> 106 characters
+      DeepSeek_F003: description 132 characters -> 132 characters
+      DeepSeek_F004: description 118 characters -> 118 characters
+
+   exp49_engineering_exam_live_20260729T062320Z/r5_gemini_20260729T082604Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_UNSTRUCTURED 0.3
+
+   exp53_control_zero_live_20260729T222431Z/r0_gemini_20260729T223325Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_F001 0.0
+
+   exp53_control_zero_live_20260729T222431Z/r2_deepseek_20260729T235135Z.json
+   better: the name of a claim is written with the hyphen of the text (claim_names_with_another_hyphen.py)
+      DeepSeek_F001: description 377 characters -> 377 characters
+
+   exp53_control_zero_live_20260801T005649Z/r0_deepseek_20260801T010028Z.json
+   better: the name of a claim is written with the hyphen of the text (claim_names_with_another_hyphen.py)
+      DeepSeek_F001: description 603 characters -> 603 characters
+
+   exp53_control_zero_live_20260801T005649Z/r1_cc2_20260801T015316Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_F004: proposed_fix 304 characters -> ''
+
+   exp53_control_zero_live_20260801T005649Z/r1_deepseek_20260801T014535Z.json
+   better: the name of a claim is written with the hyphen of the text (claim_names_with_another_hyphen.py)
+      DeepSeek_F001: description 3611 characters -> 3611 characters
+
+   exp53_control_zero_live_20260801T005649Z/r2_cc2_20260801T031809Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      CC2_F007: description 630 characters -> 1320 characters
+      CC2_F008: description 909 characters -> 1601 characters
+
+   exp53_control_zero_live_20260801T005649Z/r4_deepseek_20260801T055957Z.json
+   better: the name of a claim is written with the hyphen of the text (claim_names_with_another_hyphen.py)
+      DeepSeek_F012: description 1027 characters -> 1027 characters
+
+   experiment_12/round2_gemini_20260329T031621Z.json
+   better: what takes a finding back or names no fault is not filed (quiet_answers.py)
+      gone Gemini_UNSTRUCTURED 0.3
+
+   experiment_15/round6_chatgpt_20260330T033643Z.json
+   better: findings that no reader had read
+      gone ChatGPT_UNSTRUCTURED 0.3
+      new ChatGPT_R6_FH_001 0.88
+      new ChatGPT_R6_FH_002 0.79
+      new ChatGPT_R6_FH_003 0.72
+      new ChatGPT_R6_FH_004 0.67
+      new ChatGPT_R6_FH_005 0.64
+      new ChatGPT_R6_FH_006 0.57
+      new ChatGPT_R6_FH_007 0.55
+      new ChatGPT_R6_FH_008 0.48
+      new ChatGPT_R6_FH_009 0.43
+      new ChatGPT_R6_FH_010 0.34
+
+   experiment_15/round6_codex_20260330T033607Z.json
+   better: findings that no reader had read
+      gone Codex_UNSTRUCTURED 0.3
+      new Codex_R6_F001 0.95
+      new Codex_R6_F002 0.85
+      new Codex_R6_F003 0.78
+      new Codex_R6_F004 0.74
+      new Codex_R6_F005 0.7
+      new Codex_R6_F006 0.64
+      new Codex_R6_F007 0.58
+      new Codex_R6_F008 0.55
+
+   experiment_16/review_deepseek_20260330T063752Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      DeepSeek_PF001: proposed_fix 'needed (2), and the applied fixes are correct.' -> ''
+
+   experiment_17/r0a_mathmodel_cc2_20260330T090435Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      CC2_MM_F002: description 1701 characters -> 1908 characters
+
+   experiment_17/r0b_loadbalancing_cc2_20260330T195629Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_LB_F001: proposed_fix 440 characters -> 322 characters
+
+   experiment_17/r0b_loadbalancing_chatgpt_20260330T150932Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_LB_F001: proposed_fix 533 characters -> 430 characters
+
+   experiment_17/r0b_mathmodel_cc2_20260330T154406Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2_MM_F006: proposed_fix 1231 characters -> 731 characters
+
+   experiment_17/r0b_mathmodel_chatgpt_20260330T155147Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_MM_F003: proposed_fix 1004 characters -> 205 characters
+      ChatGPT_MM_F011: proposed_fix 798 characters -> 222 characters
+
+   experiment_17/r0b_persistence_chatgpt_20260330T153522Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_VC_F009: proposed_fix 362 characters -> 221 characters
+
+   experiment_17/round4_persistence_chatgpt_20260330T230607Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT_VC_F001: proposed_fix 291 characters -> 270 characters
+
+   falsifier_matrix_2026-06-06/r0_chatgptdecomposedr4_20260606T183514Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      chatgptdecomposedr4_F004: description 2220 characters -> 6751 characters, falsification_present False -> True, corroboration_present False -> True
+
+   falsifier_matrix_2026-06-06/r0_chatgptdecomposedr5_20260606T183502Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      chatgptdecomposedr5_F004: description 2695 characters -> 6190 characters, falsification_present False -> True
+
+   falsifier_matrix_2026-06-06/r0_cxdecomposedr2_20260606T181512Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      cxdecomposedr2_F005: description 2104 characters -> 6564 characters, falsification_present False -> True, corroboration_present False -> True
+
+   falsifier_matrix_2026-06-06/r0_cxdecomposedr4_20260606T181554Z.json
+   better: its severity, class and index, which stand under headings of their own; 0.5, 1 and 0.5 were filed
+      cxdecomposedr4_F001: severity 0.5 -> 1.0, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.35, description 1991 characters -> 5829 characters, falsification_present False -> True, corroboration_present False -> True
+      cxdecomposedr4_F002: severity 0.5 -> 1.0, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.3
+      cxdecomposedr4_F003: severity 0.5 -> 1.0, flaw_class 1 -> 2, abstraction_index 0.5 -> 0.25
+      cxdecomposedr4_F004: severity 0.5 -> 0.82, flaw_class 1 -> 5, abstraction_index 0.5 -> 0.2
+      cxdecomposedr4_F005: severity 0.5 -> 1.0, flaw_class 1 -> 4, abstraction_index 0.5 -> 0.25
+
+   falsifier_matrix_2026-06-06/r0_cxdecomposedr5_20260606T181524Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      cxdecomposedr5_F002: description 3269 characters -> 6843 characters, falsification_present False -> True
+
+   falsifier_matrix_2026-06-06/r0_deepseekwholer4_20260606T183823Z.json
+   better: findings that no reader had read
+      new deepseekwholer4_F002 0.95
+      new deepseekwholer4_F003 0.7
+      deepseekwholer4_F004: proposed_fix '' -> 108 characters
+      deepseekwholer4_F005: proposed_fix '' -> 440 characters
+
+   falsifier_matrix_2026-06-06_run1/r0_cc2decomposedr2_20260606T111610Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      cc2decomposedr2_F004: description 437 characters -> 525 characters
+
+   falsifier_matrix_2026-06-06_run1/r0_chatgptdecomposedr2_20260606T112639Z.json
+   better: its severity, class and index, which stand under headings of their own; 0.5, 1 and 0.5 were filed
+      chatgptdecomposedr2_F001: severity 0.5 -> 0.95, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.35
+      chatgptdecomposedr2_F002: severity 0.5 -> 0.78, flaw_class 1 -> 2, abstraction_index 0.5 -> 0.45, description 3021 characters -> 6315 characters, falsification_present False -> True
+      chatgptdecomposedr2_F003: severity 0.5 -> 0.72, flaw_class 1 -> 4, abstraction_index 0.5 -> 0.3
+      chatgptdecomposedr2_F004: severity 0.5 -> 0.9, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.3
+
+   falsifier_matrix_2026-06-06_run1/r0_cxdecomposedr1_20260606T112013Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      cxdecomposedr1_F001: description 1688 characters -> 5863 characters, falsification_present False -> True, corroboration_present False -> True
+
+   falsifier_matrix_2026-06-06_run1/r0_cxdecomposedr2_20260606T112126Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      cxdecomposedr2_F001: description 2481 characters -> 5840 characters, falsification_present False -> True
+
+   falsifier_matrix_2026-06-06_run2/r0_cxdecomposedr2_20260606T150328Z.json
+   better: its severity, class and index, which stand under headings of their own; 0.5, 1 and 0.5 were filed; its words end before the heading of the next one
+      cxdecomposedr2_F001: severity 0.5 -> 0.98, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.35, description 5252 characters -> 5237 characters
+      cxdecomposedr2_F002: severity 0.5 -> 0.9, flaw_class 1 -> 4, abstraction_index 0.5 -> 0.25, description 3731 characters -> 3716 characters
+      cxdecomposedr2_F003: severity 0.5 -> 0.92, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.3, description 4318 characters -> 4303 characters
+      cxdecomposedr2_F004: severity 0.5 -> 0.82, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.45
+
+   falsifier_matrix_2026-06-06_run2/r0_deepseekwholer2_20260606T151551Z.json
+   better: the severities that the titles state; 0.5 was filed for each of the 5
+      deepseekwholer2_F001: severity 0.5 -> 1.0
+      deepseekwholer2_F002: severity 0.5 -> 0.75
+      deepseekwholer2_F003: severity 0.5 -> 0.45
+      deepseekwholer2_F004: severity 0.5 -> 0.25
+      deepseekwholer2_F005: severity 0.5 -> 0.2
+
+   falsifier_matrix_2026-06-06_run3aborted/r0_cxdecomposedr1_20260606T174116Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      cxdecomposedr1_F001: description 1985 characters -> 5419 characters
+
+   falsifier_matrix_2026-06-06_run3aborted/r0_cxdecomposedr2_20260606T174107Z.json
+   better: its severity, class and index, which stand under headings of their own; 0.5, 1 and 0.5 were filed; its words end before the heading of the next one
+      cxdecomposedr2_F001: severity 0.5 -> 0.9, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.35, description 4681 characters -> 4666 characters
+      cxdecomposedr2_F002: severity 0.5 -> 0.97, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.4, description 6805 characters -> 6790 characters
+      cxdecomposedr2_F003: severity 0.5 -> 0.78, flaw_class 1 -> 2, abstraction_index 0.5 -> 0.55, description 2916 characters -> 7750 characters, corroboration_present False -> True
+      cxdecomposedr2_F004: severity 0.5 -> 0.92, flaw_class 1 -> 3, abstraction_index 0.5 -> 0.3
+
+   falsifier_matrix_2026-06-06_run3aborted/r0_cxdecomposedr3_20260606T174122Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      cxdecomposedr3_F001: description 2528 characters -> 9213 characters
+
+   free_run1_directive_whole_20261015T061123Z_20261015T061124Z/r2_gemini-sim_20261015T070153Z.json
+   better: what the answer writes outside its field marks: the words of a 5th finding
+      new Gemini-SIM_F004 0.5
+
+   free_run1_directive_whole_20261015T061123Z_20261015T061124Z/r3_gemini-sim_20261015T071346Z.json
+   better: the severity, index and marks that stand under another way to write its name
+      Gemini-SIM_F006: severity 0.5 -> 0.55, abstraction_index 0.5 -> 0.7, verified False -> True, falsification_present False -> True, corroboration_present False -> True
+
+   free_run2_severity_spec_20261015T073418Z_20261015T073418Z/r0_cc2-sim_20261015T073611Z.json
+   better: what the answer writes outside its field marks: class, index and file
+      CC2-SIM_F001: flaw_class 1 -> 5, abstraction_index 0.5 -> 0.2, target_file '' -> 'prose_with_computable_listings.md'
+      CC2-SIM_F002: flaw_class 1 -> 5, abstraction_index 0.5 -> 0.2, target_file '' -> 'prose_with_computable_listings.md'
+
+   free_run2_severity_spec_20261015T073418Z_20261015T073418Z/r3_gemini-sim_20261015T082011Z.json
+   better: what the answer writes outside its field marks: class, index and file
+      Gemini-SIM_F004: flaw_class 1 -> 5, abstraction_index 0.5 -> 0.55, target_file '' -> 'prose_with_computable_listings.md'
+      Gemini-SIM_F005: flaw_class 1 -> 4, abstraction_index 0.5 -> 0.6, target_file '' -> 'prose_with_computable_listings.md'
+
+   free_run3_no_spec_20261028T235529Z_20261028T235530Z/r0_codex-sim_20261028T235734Z.json
+   better: what the answer writes outside its field marks: the words of 2 findings, 0.85 and 0.9, filed as 1 unreadable block at 0.3
+      gone Codex-SIM_UNSTRUCTURED 0.3
+      new Codex-SIM_F001 0.85
+      new Codex-SIM_F002 0.9
+
+   free_run3_no_spec_20261028T235529Z_20261028T235530Z/r2_codex-sim_20261029T002314Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Codex-SIM_C0014: proposed_fix 1382 characters -> '', corroboration_present True -> False
+
+   orchestrator_sim_20261225T234012Z/r1_cc2-sim_20261226T000407Z.json
+   better: what the answer writes outside its field marks: class and index
+      CC2-SIM_CC2R1_F101: flaw_class 1 -> 5, abstraction_index 0.5 -> 0.4
+
+   severity_bounds_validation_20261102T004713Z_20261102T004713Z/r0_chatgpt-sim_20261102T004909Z.json
+   better: what the answer writes outside its field marks: class, index and file
+      ChatGPT-SIM_F001: flaw_class 1 -> 5, abstraction_index 0.5 -> 0.25, target_file '' -> 'prose_with_computable_listings.md'
+      ChatGPT-SIM_F002: flaw_class 1 -> 5, abstraction_index 0.5 -> 0.25, target_file '' -> 'prose_with_computable_listings.md'
+
+   sim45_canary_20260901T145630Z_20260901T145632Z/r2_cc2-sim_20260901T154833Z.json
+   better: findings that no reader had read
+      new CC2-SIM_C0019 0.4
+      new CC2-SIM_C0020 0.3
+
+   sim45_canary_v2_20260901T214242Z_20260901T214245Z/r0_chatgpt-sim_20260901T214825Z.json
+   better: findings that no reader had read
+      new ChatGPT-SIM_F001 0.95
+      new ChatGPT-SIM_F002 0.65
+      new ChatGPT-SIM_F003 0.5
+      new ChatGPT-SIM_F004 0.55
+
+   sim45_memory_20260901T001208Z/r0_codex-sim_20260901T001440Z.json
+   better: findings that no reader had read
+      new Codex-SIM_F901 0.55
+      new Codex-SIM_F902 0.35
+
+   sim45_memory_20260901T040540Z/r6_chatgpt-sim_20260901T055008Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      ChatGPT-SIM_F006: description 786 characters -> 1297 characters
+
+   sim45_memory_20260908T014200Z/r0_fable-sim_20260908T015648Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Fable-SIM_F005: proposed_fix 342 characters -> 102 characters
+
+   sim45_memory_20260908T033012Z/r0_chatgpt-sim_20260908T034702Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      ChatGPT-SIM_F006: proposed_fix 3254 characters -> 1388 characters
+
+   sim45_memory_20260908T033012Z/r3_cc2-sim_20260908T062526Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      CC2-SIM_F010: proposed_fix 1982 characters -> '', corroboration_present True -> False
+
+   sim45_memory_20260908T033012Z/r3_fable-sim_20260908T062135Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Fable-SIM_F004: proposed_fix 1775 characters -> ''
+
+   sim45_postfix_20260901T231824Z_20260901T231827Z/r0_fable-sim_20260901T232631Z.json
+   better: findings that no reader had read
+      gone Fable-SIM_UNSTRUCTURED 0.3
+      new Fable-SIM_F001 0.9
+      new Fable-SIM_F002 0.75
+      new Fable-SIM_F003 0.6
+
+   sim45_postfix_20260901T231824Z_20260901T231827Z/r2_fable-sim_20260902T003854Z.json
+   better: findings that no reader had read
+      new Fable-SIM_M2_001 0.5
+      new Fable-SIM_M2_002 0.45
+
+   study_run1b_2026-10-03_20261003T100439Z/r7_fable-sim_20261003T142718Z.json
+   better: words behind `fix` in a sentence, in another word or in code no longer pass for its repair, or for the beginning of it
+      Fable-SIM_F609: proposed_fix 1111 characters -> ''
+      Fable-SIM_F701: proposed_fix 1896 characters -> ''
+
+   study_run1b_rerun_20261102T033919Z_20261102T033920Z/r0_chatgpt-sim_20261102T034230Z.json
+   better: what the answer writes outside its field marks: index, file, and that it was tried and holds
+      ChatGPT-SIM_F001: abstraction_index 0.5 -> 0.4, target_file '' -> 'BUILD_BOT_TEST_BENCH_FIX_SPEC.md', verified False -> True, falsification_present False -> True
+
+   study_run1b_rerun_20261102T033919Z_20261102T033920Z/r1_codex-sim_20261102T040227Z.json
+   better: what the answer writes outside its field marks: class, index, file, and that it was tried and holds
+      Codex-SIM_F003: flaw_class 1 -> 2, abstraction_index 0.5 -> 0.55, target_file 'report.py' -> 'BUILD_BOT_TEST_BENCH_FIX_SPEC.md', verified False -> True, falsification_present False -> True
+
+   study_run1b_rerun_20261102T033919Z_20261102T033920Z/r1_gemini-sim_20261102T040655Z.json
+   better: words that were cut off at a word such as Follow or Finding are kept, and what they say of a test with them
+      Gemini-SIM_F012: description 491 characters -> 1538 characters
+
+   study_run1b_rerun_20261102T033919Z_20261102T033920Z/r3_cc2-sim_20261102T042932Z.json
+   better: what the answer writes outside its field marks: class, index and file
+      CC2-SIM_FP01: flaw_class 1 -> 4, abstraction_index 0.5 -> 0.7, target_file '`evaluate.py' -> 'BUILD_BOT_TEST_BENCH_FIX_SPEC.md'
+
+3. 19 names behind the field FINDING_ID were taken for code, for a bracket on their line; 19 of them name an entry of the register and begin no finding now either, but the log names them:
+      C0005 — re-emitted with a verified fix (my own OPEN entry)
+      F-EXT-031 (extension of C0031 — same mechanism, same function; filed as EXTEND, not DISCOV
+      C0026 — widened fix supply (EXTEND + FIX)
+      C0027 — disambiguated fix supply (EXTEND + FIX)
+      C0049 (Gemini-SIM, stable)
+      Gemini_C0032 (CONFIRM registry entry)
+      C0005** (re-filed with ADMISSIBILITY and corrected SEARCH/REPLACE, per schema feedback on
+      DeepSeek_Fconfirm_C0031 (referring to canonical C0031)
+      C0004 (canonical, previously confirmed)
+      C0016 (canonical; resubmitted with the executed evidence that was missing in round 1 — no
+      EXT-C0019 (extends canonical C0019 — hash-mismatch invalidation branch)
+      EXT-C0017 (extends canonical C0017 — `validated[int(fc)] = (...)` in `record_experiment`)
+      E001 (extends C0001; *not* a new root cause)
+      C0067 (severity proof + instrument)
+      CC2-R4-F003 (canonical C0067) — stable, same bug as filed
+      CC2-R6-F002 (canonical C0069) — stable
+      CC2-R2-F001 (canonical C0028) — stable, unchanged claim
+      C0067 (orig. Gemini-SIM_F007)
+      C0007 (canonical; originally DeepSeek-SIM round 0)
+   the log names 541 heads that begin no finding, in 162 answers, at most 25 in 1 of them
+   before: the round says of 178 answers that they state more severities than findings were read, and of 15 of the 16 answers with findings that were not read
+   now: the round says of 184 answers that they state more severities than findings were read, and of 0 of the 16 answers with findings that were not read

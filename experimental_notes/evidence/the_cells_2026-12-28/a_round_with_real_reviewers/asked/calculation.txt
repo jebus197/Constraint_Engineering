@@ -1,0 +1,276 @@
+You turn findings of a review into calculations. A harness then does the calculating; you decide nothing.
+
+Below stand a text and findings that accuse sentences of it. For each finding write 2 comparisons:
+  text_says    what the accused sentence states, faithfully, even where you believe it is wrong
+  should_say   what the finding puts in its place, faithfully, even where you believe the finding is wrong
+The harness computes both and looks which of them holds.
+
+RULES
+1. Never write a number that you worked out yourself. Every number in text_says stands in the text; should_say may
+   also use the numbers the finding gives. Let the functions compute. Constants of nature come from const(...).
+2. The value the accused sentence states is what text_says compares with. Use the same formula in both comparisons
+   when the quarrel is about a value. The 2 may not both be true: where each side calculates rightly in its own way,
+   compare what they differ on (the count, the divisor, the degrees of freedom, a condition) with what its
+   definition gives.
+3. The formula is the one the text's own words call for, never one chosen so that a number comes out. What the text
+   names has a definition: compute it with the function made for it, in BOTH comparisons, also when the text or the
+   finding goes about it another way. A quarrel about the method is settled by that.
+4. Quantities with units: Q("4.50 m"). Data lists: plain numbers. == means: equal within the rounding of the numbers
+   as they are written, so write numbers with the digits the text gives them.
+5. A claim about what depends on what, which way something changes or what follows from what can be tested with
+   letters, by the standard formula of the field if the text gives none: same, depends_on, derivative, always.
+   When nothing can settle the matter (a source, a wording, a missing control, a judgement), leave both comparisons
+   empty and say why in why_not. Do not force it.
+6. `accused` is the accused sentence, copied from the text word for word.
+
+THE LANGUAGE: Python expressions with + - * / ** ( ) [ ], comparisons, and/or/not, names defined under "names", and
+only these functions:
+  exp ln log10 log2 sin cos tan asin acos atan sinh cosh tanh erf (x): angles in radians or as Q("30 deg")
+  sqrt(x), abs(x), min(...), max(...), sum(list), factorial(n), comb(n, k), pi, euler, infinity
+  Q("4.50 kN/m**2"): a quantity with its unit; units as in pint, "%" and "degC" too; a difference of temperatures in "K"
+  to(x, "unit"): the same quantity in another unit
+  dimensionless(x), same_kind(x, y): true when x has no unit; when x and y have the same dimensions
+  const(name): a constant of nature with its unit; name is 1 of c h hbar e G k_B N_A R F m_e m_p m_n u epsilon_0 mu_0 sigma g a_0 R_inf alpha atm b_Wien or the full CODATA name
+  about(x, y): for 'about', 'roughly', 'nearly': true within 15 per cent, false beyond 35
+  molar_mass("C6H12O6"): in g/mol; atoms("H2SO4", "O"): how many atoms of 1 element
+  balanced("2 H2 + O2 -> 2 H2O"): are atoms and charges the same on both sides
+  matches("SMILES", "SMARTS"): how often a pattern occurs in a molecule; formula("SMILES"): its formula
+  translate("ATG..."): the protein in 1-letter code, up to the 1st stop; reverse_complement(s), complement(s), transcribe(s)
+  gc_percent(s): 0 to 100; length(s); occurrences(s, "ATG"); melting_wallace(s): 2(A+T) + 4(G+C) in degrees Celsius, a plain number; protein_mass(s): in g/mol
+  mean(d), median(d), sd(d): with n-1, sem(d): standard error of the mean
+  ci_mean(d, level=0.95), ci_mean_from(mean, sd, n, level=0.95): (low, high) by Student's t, as the spread is estimated from the sample
+  ci_normal(estimate, standard_error, level=0.95): (low, high) where the spread is known or the sample large
+  ci_share(k, n, level=0.95, method="wilson"): (low, high) for k of n; methods wilson, exact, wald
+  t_test(a, b, equal_var=True), t_statistic(a, b, equal_var=True): 2 independent groups, 2-sided p; equal_var=False is Welch
+  t_test_from(mean1, sd1, n1, mean2, sd2, n2, equal_var=True): the same from means and spreads
+  paired_t_test(a, b), one_sample_t_test(d, mu), mann_whitney(a, b), wilcoxon(a, b), anova(a, b, c...), kruskal(a, b, c...): 2-sided p
+  chi2_fit(observed, expected, fitted=0): p; chi2_value(observed, expected): the statistic
+  chi2_table([[a, b], [c, d]], correction=False), fisher([[a, b], [c, d]]): p; chi2_table_value(table, correction=False)
+  correlation(x, y), correlation_p(x, y), spearman(x, y); straight line by least squares: slope(x, y), intercept(x, y), r_squared(x, y), slope_p(x, y), slope_error(x, y)
+  normal_below(z), normal_above(z), normal_two_sided(z), normal_quantile(q), t_above(t, df), t_two_sided(t, df), t_quantile(q, df), chi2_above(x, df), chi2_quantile(q, df), f_above(f, df1, df2)
+  binomial(k, n, p), binomial_up_to(k, n, p), poisson(k, mu), poisson_up_to(k, mu): probabilities
+  combined_uncertainty([u1, u2, ...]): independent parts, by root sum of squares
+  propagate("a*b/c", ["a", 5.06, 0.02], ["b", 3.1, 0.1], ...): standard uncertainty of a formula, each name with its value and standard uncertainty as plain numbers in 1 system of units, independent
+  weighted_mean(values, uncertainties), weighted_mean_uncertainty(uncertainties): weights 1/u**2
+  same("formula", "formula"): are 2 formulas with letters equal, the letters being positive
+  depends_on("formula", "x"), derivative("formula", "x"), antiderivative("formula", "x"): the last 2 go into same(...)
+  integral("formula", "x", low, high), limit("formula", "x", place), root("formula", "x", low, high): numbers; root is where the formula is 0
+  always("claim", given=["...", "..."]), possible("claim", given=[...]): does the claim follow from what is given; can it be true together with it. Names stand for numbers or for yes/no facts; and, or, not, implies(a, b), iff(a, b), < <= > >= == !=
+  lp_max("3*x1 + 2*x2", ["x1 + x2 <= 4", ...], whole=False), lp_min(...): the best value; lp_max_at(formula, conditions, "x1"), lp_min_at(...): 1 variable there; all variables are 0 or more
+
+EXAMPLES (from other texts)
+Text: "Twelve modules of 4.5 kg load the rack with 58 kg." Finding: 12 x 4.5 kg is 54 kg.
+  {"finding": "A1", "accused": "Twelve modules of 4.5 kg load the rack with 58 kg.", "names": [],
+   "text_says": "12*Q(\"4.5 kg\") == Q(\"58 kg\")", "should_say": "12*Q(\"4.5 kg\") == Q(\"54 kg\")", "why_not": ""}
+Text: "The stored energy, 2.0 bar times 3.0 L, is 600 W." Finding: bar times litre is an energy, 600 J.
+  "text_says": "Q(\"2.0 bar\")*Q(\"3.0 L\") == Q(\"600 W\")", "should_say": "Q(\"2.0 bar\")*Q(\"3.0 L\") == Q(\"600 J\")"
+Text: "The lamp is lit whenever the pump runs. The lamp is lit, so the pump runs." Finding: does not follow.
+  "text_says": "always(\"pump\", given=[\"implies(pump, lamp)\", \"lamp\"])",
+  "should_say": "possible(\"not pump\", given=[\"implies(pump, lamp)\", \"lamp\"])"
+Text: "Line A gave 5.1, 4.9, 5.4, line B 5.6, 5.9, 5.5 (p = 0.20)." Finding: the test gives p = 0.036.
+  "names": [["a", "[5.1, 4.9, 5.4]"], ["b", "[5.6, 5.9, 5.5]"]],
+  "text_says": "t_test(a, b) == 0.20", "should_say": "t_test(a, b) == 0.036"
+Text: "Swings of the pendulum slow down when the bob is made heavier." Finding: the mass does not come into it.
+  "text_says": "depends_on(\"2*pi*sqrt(L/g)\", \"m\")", "should_say": "not depends_on(\"2*pi*sqrt(L/g)\", \"m\")"
+Text: "The 3 weighings, 4.1, 4.4 and 4.9, divided by their number, scatter with a standard deviation of 0.33." Finding:
+  a sample of 3 calls for n-1, which gives 0.40.
+  "names": [["d", "[4.1, 4.4, 4.9]"]], "text_says": "sd(d) == 0.33", "should_say": "sd(d) == 0.40"
+Text: "The dye fades because light breaks the ring." Finding: oxygen does it.
+  "text_says": "", "should_say": "", "why_not": "a mechanism; nothing in the text can be computed"
+
+THE TEXT
+# Technical Review: Photon Counting and Muon Timing Station
+
+This review covers the design and the first weeks of operation of the station. Its 28 points are numbered TP-01 to TP-28 so that comments can refer to them. Physical constants are CODATA values, and uncertainties are standard uncertainties unless a confidence level is given.
+
+## 1. Support frame and vibration isolation
+
+**TP-01.** The detector assembly with its table has a mass of 185 kg and stands on 4 identical mounts, each with a vertical stiffness of 28.0 kN/m. The mounts act in parallel, so their combined stiffness is 112 kN/m. The vertical natural frequency of the loaded table, (1/2π)·√(k/m), is 3.92 Hz.
+
+**TP-02.** The local value of g was checked with a simple pendulum of length L = 0.9940 ± 0.0010 m, for which a period T = 2.0010 ± 0.0020 s was measured. The relation g = 4π²L/T² gives 9.801 m/s². Combining the relative uncertainties of L and T in quadrature gives an uncertainty of 0.014 m/s² for this result.
+
+**TP-03.** The damping of the mounts is negligible, so above resonance the table follows the fraction 1/((f/f0)² − 1) of the floor motion. At the 25.0 Hz line of the chiller pump, with f0 from TP-01, this fraction is 0.0252. A floor amplitude of 4.0 µm is thus reduced to 0.10 µm at the table.
+
+**TP-04.** The cable tray hangs on a steel wire that is clamped at 2 points 0.850 m apart. The wire has a linear density μ of 3.10 g/m and is held at a tension F of 96.0 N. Transverse waves travel along it at √(F/μ) = 5.56 m/s, which puts its fundamental frequency v/(2L) at 3.27 Hz.
+
+## 2. Cryostat and vacuum
+
+**TP-05.** The cold plate has a radiating area of 0.120 m² and an emissivity of 0.0600. It is held at 77.4 K and faces chamber walls at 295 K, which are so much larger than the plate that they act as a black enclosure. With σ = 5.670 × 10^-8 W m^-2 K^-4 the net radiative load εσA(T_w^4 − T_c^4) is 3.08 W.
+
+**TP-06.** The plate hangs on 4 fibreglass rods, each 0.150 m long with a cross-section of 1.20 cm² and a mean thermal conductivity of 0.450 W m^-1 K^-1, which conduct 0.313 W from the walls to the plate. The signal cables add 0.21 W, so that together with the radiation of TP-05 the total load is 3.60 W. With a latent heat of 199 kJ/kg and a density of 807 kg/m³ this load evaporates 1.94 litres of liquid nitrogen per day.
+
+**TP-07.** The liquid nitrogen transfer line runs in its own evacuated jacket and is wrapped in 20 layers of aluminised polyester foil with thin netting between them. The wrapping lowers the heat load because residual gas is trapped between the layers and insulates like the still air in a wool blanket. The layers overlap at the joints, so that no part of the bare pipe faces the warm jacket.
+
+**TP-08.** After bake-out the chamber pressure is 2.00 × 10^-6 mbar, which is 2.00 × 10^-4 Pa. At 295 K the ideal gas law then gives 4.91 × 10^16 molecules per cubic metre. For nitrogen, with a molecular diameter of 0.370 nm, the mean free path 1/(√2·π·d²·n) is 33.5 m, which is 56 times the 0.60 m length of the chamber.
+
+**TP-09.** If the liquid nitrogen were replaced by a closed-cycle cooler, the 3.60 W of TP-06 would have to be lifted from 77.4 K to 295 K. An ideal Carnot cooler has a coefficient of performance of 1 − T_c/T_h = 0.738 between these temperatures and would need 4.88 W of mechanical power.
+
+## 3. Optical bench
+
+**TP-10.** The laser diode emits 2.00 mW at a wavelength of 405 nm. Each photon carries the energy hc/λ = 3.06 eV, so the diode emits 4.08 × 10^15 photons per second.
+
+**TP-11.** The photocathode has a work function of 2.10 eV. With the photon energy of TP-10 the fastest photoelectrons leave it with 0.96 eV, and this maximum does not change when the laser power is raised. Light with a wavelength above 590 nm releases no photoelectrons.
+
+**TP-12.** The spectrometer has a reflection grating with 1200 lines per millimetre, of which a width of 22.0 mm is lit. The 24,600 lit lines give a resolving power λ/Δλ of 24,600 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0165 nm apart.
+
+**TP-13.** The beam evenly fills a round aperture with a diameter D of 2.00 mm and is focused by a lens with a focal length f of 75.0 mm. Diffraction spreads the focus into a central disc whose diameter, measured across the first dark ring, is 2.44·λ·f/D = 37 µm at 405 nm.
+
+**TP-14.** At normal incidence an uncoated glass surface with a refractive index of 1.52 reflects ((n − 1)/(n + 1))² = 4.26 % of the light. The beam passes 3 uncoated windows and therefore 6 such surfaces. If absorption and multiple reflections are neglected, 77.0 % of the light is transmitted.
+
+## 4. Electronics and interlocks
+
+**TP-15.** The photomultiplier has 11 dynodes, each of which multiplies the number of electrons by 3.60 at the working voltage of 1.10 kV. The overall gain is 3.60^11 = 1.32 × 10^6, so a single photoelectron delivers a charge of 0.211 pC to the anode. The tube sits in a mu-metal cylinder, because even a weak magnetic field deflects the slow electrons on their way to the first dynode and lowers the signal.
+
+**TP-16.** The filter capacitor of the high-voltage supply has a capacitance of 2.20 µF and stores 1.33 J at the working voltage of TP-15. After switch-off it discharges through a bleeder resistor of 4.70 MΩ with a time constant of 10.3 ms. After 5 time constants less than 1 % of the voltage is left.
+
+**TP-17.** The slow-control line passes a low-pass filter of 10.0 kΩ and 4.70 nF, whose corner frequency 1/(2πRC) is 3.39 kHz. At 50.0 kHz the filter reduces the amplitude to 6.8 % of its input value. If the capacitor had lost contact, pickup at 50.0 kHz would pass the filter without loss. The pickup measured behind the filter is 7 % of that in front of it, so the capacitor has not lost contact.
+
+**TP-18.** The interlock switches off the high voltage in 2 cases only: when the chamber pressure exceeds 1.0 × 10^-4 mbar, and when the flow of cooling water stops. On 14 May it switched off the high voltage during a run. The chamber pressure had therefore exceeded 1.0 × 10^-4 mbar at that moment.
+
+## 5. Sources, shielding and muon timing
+
+**TP-19.** The 137Cs source was certified at 370 kBq, 10.0 years before this review. With a half-life of 30.1 years its activity has since fallen to 294 kBq, which is 7.9 µCi.
+
+**TP-20.** The source emits its 661.7 keV line in 85.1 % of its decays, which at the activity of TP-19 makes 2.50 × 10^5 photons per second. The detector window has an area of 25.0 cm² and stands 20.0 cm from the source. It covers the fraction A/(4πr²) = 0.00621 of the full sphere, so 1.55 × 10^3 of these photons reach it per second.
+
+**TP-21.** For this line lead has a linear attenuation coefficient of 1.25 cm^-1, which corresponds to a half-value layer of 0.555 cm. A lead wall 5.00 cm thick lets through the fraction e^(−μx) = 0.00193 of a narrow beam, that is 1 photon in 518.
+
+**TP-22.** The transmission of the lead wall was then checked with 2 runs of equal length. In the first run the wall stood between the source and the detector; for the reference run both the wall and the source were taken away. The ratio of the first count rate to the second is reported as the transmission of the wall.
+
+**TP-23.** The timing measurement uses cosmic-ray muons with a momentum of 1.00 GeV/c. With the muon rest energy of 139.6 MeV these particles have a Lorentz factor of 7.23 and a speed of 0.9904 c. They cover the 3.00 m between the 2 counters in 10.1 ns.
+
+**TP-24.** The trigger also accepts slower muons, down to a Lorentz factor of 4.00. At this limit the mean life, 2.197 µs at rest, is stretched by time dilation to 8.79 µs in the laboratory. The mean decay length βγcτ is then 2.55 km, so decays over the 3.00 m of TP-23 can be ignored.
+
+## 6. Counting statistics and stability
+
+**TP-25.** With the check source in place the detector recorded 18,240 counts in 600 s; with the check source removed and all settings unchanged it recorded 5,040 counts in 1200 s. With √N as the uncertainty of a count N, the 2 rates are 30.400 ± 0.225 s^-1 and 4.200 ± 0.059 s^-1. The net rate is therefore 26.200 ± 0.233 s^-1.
+
+**TP-26.** The stability of the gain was tested in 6 consecutive runs of 100 s with the light source at a fixed setting, which gave 438, 369, 409, 386, 433 and 365 counts, or 400.0 on average. For a constant rate the sum of (N − 400)²/400 follows a chi-square distribution with 5 degrees of freedom; it amounts to 12.49, which corresponds to p = 0.029. At the 5 % level the runs are therefore compatible with a constant rate.
+
+**TP-27.** The check-source run of TP-25 was repeated after the cryostat had been moved and gave 18,585 counts in 600 s, against 18,240 before. The difference of 345 counts has a standard deviation of √(18,585 + 18,240) = 192 counts, which gives z = 1.80. No direction of change had been named in advance, so the 2-sided test applies; it gives p = 0.072, and the change is not significant at the 5 % level.
+
+**TP-28.** The transit time of a light pulse through the optical fibre was measured 8 times: 42.1, 42.6, 42.3, 41.9, 42.5, 42.2, 42.7 and 42.1 ns. The mean is 42.30 ns and the sample standard deviation is 0.28 ns. With t = 2.365 for 7 degrees of freedom, the 95 % confidence interval for the mean is 42.30 ± 0.66 ns.
+
+
+THE FINDINGS
+### CC2_F001
+TP-16 gives the time constant of the high-voltage discharge as 10.3 ms. Its own values give R·C = 4.70 MΩ × 2.20 µF = 10.3 s, 1000 times longer. A unit check with pint and a stepwise integration of the discharge both give 10.34 s.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+with a time constant of 10.3 ms. After 5 time constants less than 1 % of the voltage is left.
+==== REPLACE
+with a time constant of 10.3 s. After 5 time constants, that is 52 s, less than 1 % of the voltage is left.
+>>>>
+
+### CC2_F002
+TP-26 finds p = 0.029 and then calls the runs compatible with a constant rate at the 5 % level. Because 0.029 is below 0.05, the test rejects a constant rate. The numbers are right: chi-square is 12.49 against a limit of 11.07, and 400,000 simulated sets of constant-rate runs give p = 0.0286.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+At the 5 % level the runs are therefore compatible with a constant rate.
+==== REPLACE
+At the 5 % level the runs are therefore not compatible with a constant rate.
+>>>>
+
+### CC2_F003
+For the reference run TP-22 takes away the source together with the wall, so that run records only the background. The ratio it reports as the transmission is (background + what passes the wall) / background. That is at least 1 for any wall, while a transmission is at most 1.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+for the reference run both the wall and the source were taken away. The ratio of the first count rate to the second is reported as the transmission of the wall.
+==== REPLACE
+for the reference run both the wall and the source were taken away, so that it recorded the background only. The ratio of these 2 count rates is therefore not the transmission of the wall. The reference run has to be repeated with the source in place and only the wall taken away; once the background rate has been subtracted from both, the ratio of the 2 rates is the transmission.
+>>>>
+
+### CC2_F004
+TP-18 names 2 conditions that trip the interlock: high chamber pressure and loss of cooling water. From the trip on 14 May alone it concludes that the pressure had been too high. A stop of the cooling water explains the trip just as well, and nothing in the review rules it out.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+The chamber pressure had therefore exceeded 1.0 × 10^-4 mbar at that moment.
+==== REPLACE
+Either the chamber pressure had therefore exceeded 1.0 × 10^-4 mbar at that moment or the flow of cooling water had stopped; the records of pressure and flow have to show which.
+>>>>
+
+### CC2_F005
+TP-09 uses 1 − T_c/T_h = 0.738 as the coefficient of performance of a Carnot cooler. That is the efficiency of a Carnot engine. For a cooler it is T_c/(T_h − T_c) = 77.4/217.6 = 0.356, so lifting 3.60 W takes 10.1 W, not 4.88 W.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+An ideal Carnot cooler has a coefficient of performance of 1 − T_c/T_h = 0.738 between these temperatures and would need 4.88 W of mechanical power.
+==== REPLACE
+An ideal Carnot cooler has a coefficient of performance of T_c/(T_h − T_c) = 0.356 between these temperatures and would need 10.1 W of mechanical power.
+>>>>
+
+### CC2_F006
+TP-07 says the wrapping of the transfer line works because trapped residual gas insulates like the air in wool. It is the other way round. The aluminised layers are radiation shields, the netting keeps them from touching, and the gas has to be pumped out because it conducts heat. CERN-2014-005 puts it this way: "the high vacuum reduces convection and residual gas conduction".
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+The wrapping lowers the heat load because residual gas is trapped between the layers and insulates like the still air in a wool blanket. The layers overlap at the joints, so that no part of the bare pipe faces the warm jacket.
+==== REPLACE
+The wrapping lowers the heat load because each reflecting layer acts as a radiation shield, while the netting keeps the layers from touching. Residual gas between the layers would conduct heat and raise the load, so the jacket has to stay evacuated. The layers overlap at the joints, so that no part of the bare pipe faces the warm jacket.
+>>>>
+
+### CC2_F007
+TP-04 puts the linear density of 3.10 g/m into the wave speed without converting it to 0.00310 kg/m. √(96.0/3.10) is 5.56, but √(96.0/0.00310) is 176 m/s. The fundamental is therefore 104 Hz, not 3.27 Hz. Both stated values are too low by √1000, a factor of 31.6.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+= 5.56 m/s, which puts its fundamental frequency v/(2L) at 3.27 Hz.
+==== REPLACE
+= 176 m/s, which puts its fundamental frequency v/(2L) at 104 Hz.
+>>>>
+
+### CC2_F008
+TP-20 gives the share of the full sphere that the window covers, A/(4πr²), as 0.00621. With its own values, 25.0 cm² at 20.0 cm, it is 0.00497. The window therefore receives 1.24 × 10^3 photons per second, not 1.55 × 10^3. Both stated values are 25 % too high.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+= 0.00621 of the full sphere, so 1.55 × 10^3 of these photons reach it per second.
+==== REPLACE
+= 0.00497 of the full sphere, so 1.24 × 10^3 of these photons reach it per second.
+>>>>
+
+### CC2_F009
+TP-23 gives the muon rest energy as 139.6 MeV. That is the charged pion; the CODATA value for the muon is 105.66 MeV. At 1.00 GeV/c the Lorentz factor is then 9.52, not 7.23, and the speed 0.9945 c, not 0.9904 c.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+With the muon rest energy of 139.6 MeV these particles have a Lorentz factor of 7.23 and a speed of 0.9904 c. They cover the 3.00 m between the 2 counters in 10.1 ns.
+==== REPLACE
+With the muon rest energy of 105.66 MeV these particles have a Lorentz factor of 9.52 and a speed of 0.9945 c. They cover the 3.00 m between the 2 counters in 10.1 ns.
+>>>>
+
+### CC2_F010
+TP-28 gives the 95 % confidence interval for the mean as ± 0.66 ns. That is t·s = 2.365 × 0.278 ns. The interval for the mean of 8 readings needs s/√8, which gives ± 0.23 ns. The stated interval is 2.8 times too wide.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+the 95 % confidence interval for the mean is 42.30 ± 0.66 ns.
+==== REPLACE
+the 95 % confidence interval for the mean is 42.30 ± 0.23 ns.
+>>>>
+
+### CC2_F011
+TP-02 combines the relative uncertainties of L and T as if g were proportional to T. Because T enters squared, its relative uncertainty counts twice. That gives 0.022 m/s², not 0.014 m/s². A simulation with 1 million draws gives 0.0219 m/s².
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+Combining the relative uncertainties of L and T in quadrature gives an uncertainty of 0.014 m/s² for this result.
+==== REPLACE
+Combining the relative uncertainty of L and twice the relative uncertainty of T in quadrature, because T enters squared, gives an uncertainty of 0.022 m/s² for this result.
+>>>>
+
+### CC2_F012
+TP-12 counts 24,600 lit lines. 1200 lines per millimetre over 22.0 mm make 26,400, so 2 digits are swapped. The resolving power in first order is therefore 26,400, and the smallest gap near 405 nm is 0.0153 nm, not 0.0165 nm.
+
+PROPOSED FIX:
+<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md
+The 24,600 lit lines give a resolving power λ/Δλ of 24,600 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0165 nm apart.
+==== REPLACE
+The 26,400 lit lines give a resolving power λ/Δλ of 26,400 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0153 nm apart.
+>>>>
+
+Answer with 1 JSON list and nothing else: an object like the 1st example for every finding, in their order.

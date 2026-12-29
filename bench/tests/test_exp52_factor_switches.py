@@ -820,3 +820,49 @@ class TestFactorialCellConfigs:
         heads = _h2_headings(out)
         assert any(h.startswith("## 17") for h in heads) is fb_on
         assert any(h.startswith("## §18") for h in heads) is dv_on
+
+
+class TestEveryCellAsksInTheSameWay:
+    """The founder's yes of 2026-12-28. As the files stood, cell A would have asked all 5 reviewers in
+    parts, cell B only DeepSeek, and C and D nobody: the way of asking changed with the directives."""
+
+    FILES = [EXP52_CONFIGS / f"52_factorial_{name}.json"
+             for name in ("cell_A", "cell_B", "cell_C", "cell_D", "live")]
+
+    @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+    def test_all_5_files_ask_whole_on_both_ways_in(self, path):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert RunnerConfig.from_dict(data).ask_whole is True
+        assert launcher_core.build_runner_config_from_dict(data, _StubArgs()).ask_whole is True
+        assert RunnerConfig().ask_whole is False
+
+    @pytest.mark.parametrize("whole", [True, False])
+    @pytest.mark.parametrize("first_route_answers", [True, False])
+    def test_nobody_is_asked_in_parts_then(self, whole, first_route_answers, monkeypatch, tmp_path):
+        """A question of 200,000 characters. With the switch off it goes in parts, as before."""
+        import types
+
+        from bench import reference_runner_v3 as rr
+        question, asked, parts = "Q" * 200_000, [], []
+
+        def answers(mc, prompt, system, **_):
+            asked.append((mc.model_id, prompt))
+            if mc.model_id == "first" and not first_route_answers:
+                raise RuntimeError("the 1st route is down")
+            return "NO FINDINGS: read from the first line to the last.", 0.1
+
+        monkeypatch.setattr(rr, "dispatch_to_model", answers)
+        monkeypatch.setattr(rr, "_multiturn_fallback",
+                            lambda mc, *a, **k: parts.append(mc.label) or ("in parts", 0.1))
+        monkeypatch.setitem(rr._ASK_WHOLE, "enabled", whole)
+        reviewer = rr.ModelConfig(label="CC2", model_id="first", api="a", role="participant",
+                                  system_prompt_path="", secondary_api="b", secondary_model_id="second")
+        # The switch stands above the list that sends a named reviewer in parts (docs/GLOSSARY.md).
+        run = types.SimpleNamespace(config=types.SimpleNamespace(pre_decompose_models={"CC2"} if whole else set()))
+        rr._dispatch_single_model(reviewer, run, question, "", "", 0, "cdsfl",
+                                  "cs_software", tmp_path)
+        if not whole:
+            assert parts == ["CC2"] and not asked
+        else:
+            routes = ["first"] if first_route_answers else ["first", "second"]
+            assert asked == [(route, question) for route in routes] and not parts

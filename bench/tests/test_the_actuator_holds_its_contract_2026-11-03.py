@@ -606,6 +606,8 @@ if text == "HANGS":
 print(json.dumps({"type": "assistant", "message": {"content": [
     {"type": "tool_use", "name": "Bash", "input": {"command": "true"}}]}}))
 print(json.dumps({"type": "result", "result": text}))
+if os.environ.get("PLAYED_LATE"):               # as the program does when a command left running ends
+    print(json.dumps({"type": "result", "result": "The background command finished."}))
 sys.exit(code)
 '''
 
@@ -741,6 +743,23 @@ class TestATurnOfTheOrchestrator:
         assert row["decision"] is None and row["failure"] == "no answer within 3 s"
         helper = int((turn.run / "orchestrator/keep/helper").read_text())
         assert not sim._living([helper]), "what it had started was left running"
+
+    def test_its_decision_stands_though_the_program_closes_again(self, turn, monkeypatch):
+        monkeypatch.setenv("PLAYED_LATE", "1")
+        row, _ = turn([0, SAID])
+        assert (row["decision"], row["why"], row["failure"]) == ("GO ON", "both reviewers answered about the file.", "")
+
+    @pytest.mark.parametrize("code", [0, 1])
+    def test_a_turn_that_a_filter_stops_is_explained_once(self, sim, turn, code):
+        """The founder, 2026-12-25, of this seat: "this can be remedied by explaining to it that these are purely
+        analogies"; and once is enough, a 2nd stop is written down."""
+        stop = [code, "API Error: Opus 5's safeguards flagged this message for a biology topic. To continue, start a n"
+                      "ew session. (https://www.anthropic.com/legal/aup)"]
+        row, (first, again) = turn(stop, [0, SAID], waits=(0, 0, 0))
+        assert (row["decision"], row["failure"]) == ("GO ON", "")
+        assert again["question"] == sim.WHAT_CDSFL_IS + first["question"]
+        row, calls = turn(stop, stop, [0, SAID], waits=(0, 0, 0))
+        assert len(calls) == 2 and row["decision"] is None and "safeguards flagged" in row["failure"]
 
     def test_a_fault_in_it_never_costs_the_run(self, sim, turn, monkeypatch):
         monkeypatch.setattr(sim.panel_sandbox, "confine", lambda *a: 1 / 0)

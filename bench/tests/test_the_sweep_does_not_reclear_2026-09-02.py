@@ -16,7 +16,7 @@ code, run twice), the cleared count inflated, and `resolved_by_sweep` was
 overwritten by whichever model happened to be dispatched last. Fable: "all 27 by
 DeepSeek-SIM is unreliable -- CC2-SIM was dispatched first and may have cleared
 up to 11 of them and had the credit stolen." Unrecoverable afterwards, because
-sweep replies are persisted nowhere.
+sweep replies were persisted nowhere until 2026-12-28.
 """
 
 import re

@@ -1,0 +1,152 @@
+**Round result (Fable seat): no new findings. 9 CONFIRM and 3 EXTEND verdicts on the 12 registered entries; no challenge and no merge.**
+
+Nothing in the registry is OPEN or UNCONFIRMED, so there is no finding of mine to clear and no fix for an open entry to check. The repair texts of the 12 settled entries are not shown to me. Each verdict below therefore carries the corrected value I recomputed, so the repairs can be checked against it. The 12 entries sit in 12 different points with 12 different root causes, so none is a duplicate.
+
+## Verdicts
+
+EXTEND C0002 | The 6 counts have a sample variance of 999.2 against a Poisson variance of 400.0 (ratio 2.50). Once TP-26 is repaired, the √N uncertainties of TP-25 and TP-27 are lower bounds only; TP-27's conclusion stands.
+EXTEND C0003 | Putting the source back is not enough: TP-22 names no background subtraction. With the document's numbers a ratio of gross rates would be 0.00529, 2.7 times the 0.00193 of TP-21. Three runs are needed.
+EXTEND C0008 | A/(4πr²) is the small-window form. A flat 25.0 cm² window at 20.0 cm covers 0.00490, so the corrected 0.00497 is 1.5 % high unless the text calls the formula approximate.
+
+<<<CDSFL_FIELD field=VERDICT id=C0001>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0001>>>
+Recomputed with pint from TP-16's own values: 4.70 MΩ × 2.20 µF = 10.34 s. The document says 10.3 ms, a factor of 1000 too short. Five time constants are 51.7 s, not 52 ms; 52 ms after switch-off the capacitor still holds about 99.5 % of 1.10 kV. The other two statements of the point hold: ½CV² = 1.331 J, and e^-5 = 0.67 %, which is below 1 %. Corrected value: 10.3 s. The repair text is not shown to me; this verdict covers the fault and the corrected value.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0002>>>EXTEND<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD_EVIDENCE_NOTE>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0002>>>
+Fault agreed. The 6 counts give a mean of 400.0, a sum of 12.49 and p = 0.0287 on 5 degrees of freedom (scipy chi2.sf), all as the document says. The 5 % critical value is 11.07, so a constant rate is rejected and the last sentence of TP-26 has to say the opposite.
+New consequence: the sample variance of the 6 counts is 999.2 against a Poisson variance of 400.0, a ratio of 2.50. TP-25 and TP-27 take √N as the whole uncertainty of a count. Once TP-26 is repaired, the document's own stability test no longer backs that premise. If the excess scatter (24.5 counts, 6.1 % per 100 s run) belongs to the counting chain and is independent from run to run, it adds 2.5 % to a 600 s run. That is 0.76 s^-1 on the 30.4 s^-1 of TP-25, against the 0.225 s^-1 stated. TP-27's z falls from 1.80 to 0.51, so its conclusion (not significant) stands.
+[SPECULATIVE] whether the scatter carries over: TP-26 used the light source, TP-25 and TP-27 the check source. The repair of TP-26 should say that the √N uncertainties of TP-25 and TP-27 are lower bounds until the cause of the scatter is known.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0003>>>EXTEND<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0003>>>
+Fault agreed. In TP-22 the reference run has neither wall nor source, so the second rate is the background. The reported ratio is (transmitted + background)/background, which cannot be below 1 and is not a transmission.
+New consequence for the repair: putting the source back for the reference run is not enough, because TP-22 names no background and no subtraction. With the document's own numbers, the rate of line photons at the window is 2.50 × 10^5 × 0.00497 = 1243 s^-1 without the wall and 1243 × 0.00193 = 2.40 s^-1 behind it. TP-25 gives 4.20 s^-1 with no source. A ratio of gross rates would then be (2.40 + 4.20)/(1243 + 4.20) = 0.00529, which is 2.7 times the 0.00193 of TP-21. With a detection efficiency of 0.5 it is 4.5 times, with 0.2 it is 9.6 times. As written, the ratio would come out near 1.57.
+The complete procedure has 3 runs (source with wall, source without wall, no source) and reports (R_wall − R_bkg)/(R_open − R_bkg). The run TP-22 calls the reference is the background run.
+[SPECULATIVE] that the 4.20 s^-1 of TP-25 is the background of the same detector and settings as in TP-22.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0004>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD_EVIDENCE_NOTE>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0004>>>
+TP-18 itself names 2 trip causes: pressure above 1.0 × 10^-4 mbar, or cooling-water flow stopped. A trip therefore shows only that one of the two occurred. The text gives nothing that excludes the water flow, so the conclusion that the pressure was exceeded does not follow. TP-17 shows the valid form of the same kind of argument (an open capacitor would mean no loss; a loss was seen; so it is not open). Corrected conclusion: either the pressure limit was exceeded or the water flow stopped, and the logs of both for 14 May decide which.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0005>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0005>>>
+1 − 77.4/295 = 0.7376 is the efficiency of a Carnot engine between these temperatures. The coefficient of performance of a Carnot cooler is T_c/(T_h − T_c) = 77.4/217.6 = 0.3557. Lifting 3.60 W then needs 3.60/0.3557 = 10.1 W. The document's 4.88 W is below this thermodynamic minimum by a factor of 2.07. The 3.60 W taken from TP-06 is right (3.08 + 0.313 + 0.21 = 3.603). Corrected values: 0.356 and 10.1 W.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0006>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0006>>>
+The foil layers act as a stack of low-emissivity radiation shields in vacuum. The netting keeps them from touching, which limits conduction between layers. Gas between the layers conducts heat and raises the load, so the wool-blanket explanation is backwards. TP-07 also contradicts itself: the line runs in an evacuated jacket, yet trapped residual gas is said to do the insulating. The sentence about overlapping joints is sound. This is a mechanism fault with no number to recompute.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0007>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0007>>>
+Recomputed with pint: √(96.0 N / 3.10 g/m) = 176.0 m/s, and 176.0/(2 × 0.850 m) = 103.5 Hz. The document's 5.56 m/s is √(96.0/3.10) with the grams left unconverted, and its 3.27 Hz follows from that. The formula v/(2L) is right. Corrected values: 176 m/s and 104 Hz.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0008>>>EXTEND<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0008>>>
+Fault agreed. 25.0 cm² at 20.0 cm gives A/(4πr²) = 0.004974, not 0.00621, and 2.50 × 10^5 × 0.004974 = 1243 photons per second, not 1.55 × 10^3. The 2.50 × 10^5 is right (0.851 × 294 kBq = 250,194 s^-1).
+Edge case for the repair: A/(4πr²) is the small-window form. A flat window of 25.0 cm² facing the source at 20.0 cm covers 0.004901 of the sphere as a disc and 0.004897 as a square. The formula is therefore 1.5 % high, and the rate is about 1225 s^-1. The corrected 0.00497 is right for the formula the text names, but its third figure holds only if the text says the formula is approximate.
+Acting on 0.00497 instead of 0.00490 has no discernible effect, so I do not file this as a finding of its own.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0009>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0009>>>
+scipy.constants gives the muon rest energy as 105.658 MeV. The 139.6 MeV in TP-23 is the charged pion's (139.57 MeV, from memory; scipy has no pion entry). At 1.00 GeV/c the right mass gives a Lorentz factor of 9.517 and a speed of 0.99446 c. The document's 7.23 and 0.9904 reproduce exactly from 139.6 MeV (7.233 and 0.99040), so the mass is the root. The transit over 3.00 m is 10.06 ns, so the 10.1 ns stands and should not be changed by the repair. TP-24 is unaffected: it uses a Lorentz factor of 4.00 and the muon's mean life. Corrected values: 105.66 MeV, 9.52, 0.9945 c.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0010>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0010>>>
+From the 8 readings: mean 42.30 ns, sample standard deviation 0.2777 ns, t(0.975; 7) = 2.3646 (scipy). t·s = 0.657 ns is the document's ± 0.66 ns. The interval for the mean needs s/√8: 2.365 × 0.2777/√8 = 0.232 ns. Corrected value: 42.30 ± 0.23 ns. The mean, the standard deviation and t are right.
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0011>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0011>>>
+g = 4π²L/T² = 9.8006 m/s², so 9.801 is right. Because T enters squared, u(g)/g = √((0.0010/0.9940)² + (2 × 0.0020/2.0010)²) = 0.224 %, which gives 0.0219 m/s². Leaving out the factor 2 gives 0.0139, which is the document's 0.014. Corrected value: 0.022 m/s².
+<<<CDSFL_FIELD_END>>>
+
+<<<CDSFL_FIELD field=VERDICT id=C0012>>>CONFIRM<<<CDSFL_FIELD_END>>>
+<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0012>>>
+1200 lines per millimetre × 22.0 mm = 26,400 lines; the document has 24,600 twice. The first-order resolving power is then 26,400, and 405 nm / 26,400 = 0.01534 nm, against the document's 0.0165 nm. Corrected values: 26,400 and 0.0153 nm.
+<<<CDSFL_FIELD_END>>>
+
+## Why there is no new finding
+
+**What I examined.** The 16 points not in the registry (TP-01, 03, 05, 06, 08, 10, 11, 13, 14, 15, 17, 19, 21, 24, 25, 27), the preamble, the 8 cross-references, and the remaining statements inside the 12 registered points.
+
+**How.**
+- **Scripted recomputation** of every numeric claim with scipy.constants and scipy.stats. Mismatches fall only in TP-02, 04, 09, 12, 16, 20 and 28. The same script flagged the muon mass and the TP-26 decision, so it caught 9 of the 12 registered faults mechanically; the other 3 (TP-07, 18, 22) are prose faults.
+- **Dimensional pass** with pint over each formula, plus a structure check: 28 headings in order, 8 cross-references, all backward, all carrying the right value.
+- **Blind pass** by a fresh agent given only the file and no registry. It returned the same split: the same 12 faulty points and the same 16 sound ones.
+- **Outside reference data.** NIST gives 0.1248 and 0.0887 cm²/g for lead at 0.6 and 0.8 MeV; log-log interpolation to 661.7 keV with a density of 11.35 g/cm³ gives 1.26 cm^-1, against the document's 1.25 (−0.9 %). The 137Cs line at 661.657 keV has an intensity of 85.1 %, and sources give the half-life as 30.05 to 30.17 years. Liquid nitrogen is listed at 199.18 kJ/kg and 806 to 808 kg/m³.
+
+**The 16 sound points, document against recomputed.**
+
+| Point | Document | Recomputed |
+|---|---|---|
+| TP-01 | 112 kN/m; 3.92 Hz | 112; 3.916 |
+| TP-03 | 0.0252; 0.10 µm | 0.02521; 0.101 |
+| TP-05 | 3.08 W | 3.077 |
+| TP-06 | 0.313 W; 3.60 W; 1.94 l/day | 0.3133; 3.603; 1.937 |
+| TP-08 | 2.00 × 10^-4 Pa; 4.91 × 10^16 m^-3; 33.5 m; 56 | 2.00 × 10^-4; 4.910 × 10^16; 33.48; 55.8 |
+| TP-10 | 3.06 eV; 4.08 × 10^15 s^-1 | 3.0613; 4.078 × 10^15 |
+| TP-11 | 0.96 eV; 590 nm | 0.961; 590.4 |
+| TP-13 | 37 µm | 37.06 |
+| TP-14 | 4.26 %; 77.0 % | 4.258; 77.02 |
+| TP-15 | 1.32 × 10^6; 0.211 pC | 1.3162 × 10^6; 0.2109 |
+| TP-17 | 3.39 kHz; 6.8 % | 3.386; 6.76; inference valid |
+| TP-19 | 294 kBq; 7.9 µCi | 293.9; 7.94 |
+| TP-21 | 0.555 cm; 0.00193; 1 in 518 | 0.5545; 0.001930; 518.0 |
+| TP-24 | 8.79 µs; 2.55 km | 8.788; 2.551 (0.12 % decay over 3.00 m) |
+| TP-25 | 30.400 ± 0.225; 4.200 ± 0.059; 26.200 ± 0.233 | ± 0.2251; ± 0.0592; ± 0.2327 |
+| TP-27 | 345; 192; z = 1.80; p = 0.072 | 345; 191.9; 1.798; 0.0722 |
+
+**Candidates I considered and rejected, and why.**
+- **TP-21 and TP-15 quote 3 figures** although the exponential and the 11th power amplify input rounding (± 2.6 % on 0.00193, ± 1.5 % on 1.32 × 10^6). The values are correct evaluations, and 3 figures match the 3-figure inputs. No discernible effect.
+- **TP-05's black-enclosure premise** in a chamber 0.60 m long. The document gives no wall area or wall emissivity, so it cannot be assessed from the text; with a plate emissivity of 0.0600 the correction is a few per cent at most.
+- **TP-14's index of 1.52 at 405 nm** is a given, not a derived claim.
+- **TP-26's 4.0 s^-1 next to TP-25's 4.2 s^-1 with no source.** The document does not say that it is the same detector and settings, so nothing follows.
+- **TP-17 and TP-27**, which look like the faulty TP-18 and TP-26: a valid modus tollens, and a correct 2-sided decision (0.072 is above 0.05).
+
+**Residual risk that a material fault remains unfiled in the 16 points.** Detection-only updates, since nothing in the file is modified:
+- R_old = 0.30 (my judgement after round 0).
+- Scripted pass, q = 9/12 = 0.750: R = 0.30 × 0.25/(1 − 0.225) = 0.0968.
+- Blind pass, 12 of 12 recovered, Wilson lower bound 0.7575 × 0.7 for the shared model family, q = 0.530: R = 0.0479.
+- Dimensional pass and outside data, q = 0.24 (judgement): R = 0.0368.
+- Expected gain of one more cycle at q = 0.5 is 0.018, below θ = 0.05.
+
+The blind pass ran on the same model family as this seat. Its agreement on arithmetic is mechanical and counts; its agreement on which mild items are not faults reflects shared priors and counts for less.
+
+## Convergence declaration
+
+**CONVERGED for discovery from this seat.** No new fault turned up, and I can name no place where a material fault could still hide that has not been examined.
+
+**Hard assumptions tested and found sound in the 16 points:**
+- every formula balances dimensionally (pint);
+- every unit and prefix conversion is right (mbar to Pa, cm² to m², kBq to µCi, µs to km);
+- the constants agree with scipy.constants where scipy carries them, and with outside sources for lead, 137Cs and liquid nitrogen;
+- no point quotes more figures than its inputs carry;
+- TP-24 names the laboratory frame.
+
+**Residual unfiled observations:** the five rejected candidates above and the three extensions. Each is either at level 0.1 (AIAG-VDA FMEA severity 1, no discernible effect) or cannot be assessed from the document.
+
+**The document itself is not sound as it stands.** It still carries the 12 registered faults. The highest registered level is 0.9 (AIAG-VDA FMEA severity 9-10) for C0001, and C0002 to C0006 sit at 0.7; nobody should act on it before these are repaired.
+
+**Not checked against an outside source:** the nitrogen molecular diameter (0.370 nm), the muon mean life (2.197 µs), the pion rest energy and the density of lead are from memory only.
+
+[SPECULATIVE] items, consolidated: the carry-over of TP-26's excess scatter to TP-25 and TP-27 (C0002), and TP-25's background applying to the set-up of TP-22 (C0003).
+
+Sources:
+- [NIST X-ray mass attenuation coefficients, lead (Z = 82)](https://pml.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z82.html)
+- [NNDC, 137Ba beta-decay data](https://www.nndc.bnl.gov/ensnds/137/Ba/beta_decay.pdf)
+- [Drexel, gamma spectroscopy standards](https://alab.physics.drexel.edu/alab/LabInfo/Gamma/GammaSpecStandards.pdf)
+- [Wikipedia, Cs-137](https://www.wikipedia.org/wiki/Cs-137)
+- [Air Liquide gas encyclopedia, nitrogen](https://encyclopedia.airliquide.com/Nitrogen)
+- [Engineering Toolbox, nitrogen properties](https://engineeringtoolbox.com/nitrogen-d_1421.html)

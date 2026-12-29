@@ -731,9 +731,9 @@ class TestFalseLatentExposure:
 
 
 class TestNotEnabledAnywhere:
-    def test_no_shipped_config_enables_either_flag(self):
+    def test_only_the_3_waiting_runs_enable_either_flag(self):
         """LOUD GUARD, and the point of it. Every measurement in this file was
-        taken with both flags off, which is how all 43 shipped configs stand.
+        taken with both flags off, which is how all 43 shipped configs stood.
         Enabling either one is a founder decision; this test exists so it cannot
         be taken by a quiet config edit while the prose source is still scoring
         9 false latents out of 9 (see TestFalseLatentExposure).
@@ -741,6 +741,12 @@ class TestNotEnabledAnywhere:
         If this goes red because the pair was enabled ON PURPOSE, that is the
         alarm working. Re-run bench/validate_latent_tagger.py and this file,
         record the decision, then update this test — do not delete it.
+
+        DONE SO ON 2026-12-29 for the 3 paid runs that wait. The decision: the
+        simulated runs have both on, and "We keep all the useful lessons we have
+        learned from the simulated runs and apply them." (the founder, 2026-10-12,
+        on the restart of the control). The measurement, played again: over the 293
+        findings of July 1 is tagged, 0 are demoted and no run ends otherwise.
 
         THE SCANNED COUNT IS ASSERTED FIRST, and that assertion is not padding.
         Without it this guard passes green on an empty glob: rename or relocate
@@ -770,9 +776,13 @@ class TestNotEnabledAnywhere:
             for flag in ("latent_tagger_enabled", "severity_calibration_enabled"):
                 if cfg.get(flag):
                     offenders.append(f"{os.path.relpath(path, _ROOT)}: {flag}")
-        assert offenders == [], (
-            "a shipped config now enables the latent tagger / severity "
-            "calibration. Read this test's docstring before proceeding: "
+        waiting = ("exp50_configs/50_physics_exam_live_redesigned_2026-09-10.json",
+                   "exp51_configs/51_biology_exam_live_redesigned_2026-09-10.json",
+                   "exp53_configs/53_control_zero_restart_2026-12-27.json")
+        assert offenders == [f"bench/{name}: {flag}" for name in waiting for flag in (
+            "latent_tagger_enabled", "severity_calibration_enabled")], (
+            "another shipped config now enables the latent tagger / severity "
+            "calibration, or 1 of the 3 no longer does. Read this test's docstring before proceeding: "
             + str(offenders))
 
     def test_both_defaults_are_off(self):

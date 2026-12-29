@@ -2,13 +2,13 @@
 
 Date: 2026-12-27, GMT. Written for outside readers.
 
-This is the public copy of the working lessons that the project's assistant keeps as private notes: 273 lessons, 1 line each, with the file that carries it where a file does. On 27 December 2026 3 readers shared the notes, so that each note was read by 1 of them, who looked its carrier up in the code; a 4th reader checked a sample of 51 lines against the code. **R** marks a lesson about running an experiment.
+This is the public copy of the working lessons that the project's assistant keeps as private notes: 281 lessons, 1 line each, with the file that carries it where a file does. On 27 December 2026 3 readers shared the notes, so that each note was read by 1 of them, who looked its carrier up in the code; a 4th reader checked a sample of 51 lines against the code. 8 lines were added on 29 December 2026. **R** marks a lesson about running an experiment.
 
-190 are built into code or a test, 2 are built and wait for the runner's next change, 70 are written into an instruction or a document, and 11 stand only here. Left out: 13 private notes, 3 that are out of date or belong elsewhere, and 1 about a habit of typing.
+198 are built into code or a test, 70 are written into an instruction or a document, and 13 stand only here. Left out: 13 private notes, 3 that are out of date or belong elsewhere, and 1 about a habit of typing.
 
-A lesson built into the start of the simulated runs did not reach the start of a paid run until 27 December 2026. `bench/paid_start.py` carries the steps of the start now. What a paid run still lacks stands in the ticket store, and in `experimental_notes/evidence/the_lessons_2026-12-27/paid_against_simulated.md`.
+A lesson built into the start of the simulated runs did not reach the start of a paid run until 27 December 2026. `bench/paid_start.py` carries the steps of the start now. What a paid run lacked on that day stands in `experimental_notes/evidence/the_lessons_2026-12-27/paid_against_simulated.md`; most of it was built on the 2 days after, and what is left stands in the ticket store.
 
-## Built into code or a test (190)
+## Built into code or a test (198)
 
 The file named does it or refuses the opposite. '1 instance' means: built for the case that taught it, not for every case; 'in part' names what is still missing.
 
@@ -197,18 +197,19 @@ The file named does it or refuses the opposite. '1 instance' means: built for th
 - **R** A start that is accepted is no proof that it works: look at the effect itself, and try it small before spending. (`bench/reference_runner_v3.py`; `bench/seat_aliveness_2026-10-06.py`; `bench/tests/test_the_watch_starts_with_the_run_2026-10-02.py` (in part: a paid start looks neither at the remaining credit nor at the health screen))
 - **R** Do not judge a folder that another program still writes; wait for its completion mark, and a missing mark means 'not ready'. (`bench/insect_brain.py`; `scripts/cy_watchdog_2026-10-02.py`; `bench/launch_exp42.py`)
 - Whether a person was told is answered by the files that the person receives, not by the project's own record. (`bench/tests/test_a_decision_reaches_the_file_he_reads_2026-11-14.py`)
-- **R** What a run hopes to see must stand neither in the model's brief nor in any file it can open. (`bench/paid_start.py`; `bench/key_access_forensics.py`; `bench/tests/test_falsifier_cannot_read_the_key.py` (the published repository and the rest of the disk stay in reach of a reviewer with a shell))
+- **R** What a run hopes to see must stand neither in the model's brief nor in any file it can open. (`bench/paid_start.py`; `bench/key_access_forensics.py`; `bench/tests/test_falsifier_cannot_read_the_key.py` (the published repository stays in reach of a reviewer with a shell, and the rest of the disk too where the text lies in the project))
 - **R** Before a reader takes in more, compare old and new over all stored answers, read what is new, and check who uses it. (tools run by hand, bound to 1 repair: `experimental_notes/evidence/the_10_repairs_2026-12-26/verdicts_not_read.py`, `experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py`)
 - When a rule and its checker exist and it is still broken, put the checker into the sequence; do not repeat the rule. (`hooks/bash_heavy_budget.py`; `hooks/pre-commit`; `scripts/ready_for_a_run_2026-12-23.py`)
 - **R** A lesson built into the simulated start does not reach a paid one by itself; a test asks for each new step. (`bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py`; `bench/paid_start.py`)
 - **R** A ruling on a default must also reach the settings files that wait to run; a test compares each with the constants. (`bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py`)
-
-## Built, and waiting for the runner's next change (2)
-
-Tested and reviewed; applied before the first paid run.
-
-- **R** A new refusal is tried on every kind of run that still waits; a rule of 30 August had shut out 4 experiments unseen. (`experimental_notes/evidence/the_lessons_2026-12-27/runner_waiting.patch`)
-- **R** When a new check becomes the default, follow each older lesson to it; the count by place had stayed with the old one. (`experimental_notes/evidence/the_lessons_2026-12-27/runner_waiting.patch`)
+- **R** A new refusal is tried on every kind of run that still waits; a rule of 30 August had shut out 4 experiments unseen. (1 instance: `bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py`, `bench/reference_runner_v3.py`)
+- **R** When a new check becomes the default, follow each older lesson to it; the count by place had stayed with the old one. (1 instance: `bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py`, `bench/reference_runner_v3.py`)
+- **R** When a safety filter stops a question, say once, openly and truly, what the project is; a 2nd stop ends the question, and nothing is ever disguised. (`bench/experiment_11_orchestrator.py`, `bench/tests/test_panel_isolation.py`)
+- **R** Ask which version answers behind a name; the name of the newest model still stood for the one before it. (`bench/experiment_11_orchestrator.py`, `bench/cost_ledger.py`, `bench/tests/test_panel_isolation.py`)
+- **R** A reviewer that says it found nothing has answered, and has filed nothing; 6 archived rounds were not quiet for that alone. (`bench/runner_core.py`, `bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py`)
+- **R** Try a fence with the real program, with tools that were never offered, and with many honest calls; a stand-in alone passes too easily. (`bench/panel_sandbox.py`, `bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py`)
+- **R** Ask the real program how its output ends; a session can close more than once, and the last closing is not the whole answer. (`bench/experiment_11_orchestrator.py`, `bench/tests/test_the_seat_cap_watches_progress_2026-10-17.py`)
+- **R** What nobody could calculate is not known, which is neither a pass nor a fail, and it is asked for again before the key is opened. (`bench/score_exam.py`, `bench/checked_calculation.py`, `bench/tests/test_the_steering_chat_can_recover_2026-11-12.py`)
 
 ## Written into an instruction or a document (70)
 
@@ -285,7 +286,7 @@ Nothing refuses the opposite; whoever works here has to follow it.
 - **R** 'No sign of it' needs a test that could have shown it: compute how often it would; below 0.8 write 'cannot tell'. (`docs/REPRODUCING.md` (section 6, Judge))
 - **R** Success changes what tests read; after a green test run or a newly stored experiment run again the tests that read them. (`docs/REPRODUCING.md` (section 6, Judge))
 
-## So far only a line in this list (11)
+## So far only a line in this list (13)
 
 Habits of work that no file of the project carries.
 
@@ -300,6 +301,8 @@ Habits of work that no file of the project carries.
 - Write text with backticks through a file or a quoted heredoc and read it back; the shell otherwise runs or drops parts.
 - Read on until the part that does the work is in view; a name or a headline is only beside the answer.
 - Name the kind and the upper limit of a fault in the same sentence, else the reader assumes the worst.
+- A newer rule can take over the case of an older test, which then tests nothing; plant the older fault again after each new rule.
+- **R** Before a sentence is published, ask what it tells a reviewer who may read it during a run.
 
 Made from `experimental_notes/evidence/the_lessons_2026-12-27/lessons.json` by `lessons_table.py` in the same folder.
 

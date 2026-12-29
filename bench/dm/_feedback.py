@@ -131,6 +131,8 @@ class FindingFeedback:
     # [(prior_finding_id, cosine_similarity), ...]
     rk_discrepancy: Optional[Tuple[float, float]] = None
     # (model_claimed_R_k, aggregate_R_k) if meaningful gap
+    rk_read: str = ""
+    # the quantities of that sum, as they were read: its author does not see them again, and can say where 1 was misread
     proven: bool = False
     # its own test ran and confirmed it: nothing here may ask for its withdrawal
     claim: str = ""
@@ -206,6 +208,7 @@ def build_feedback_records(
     findings: List,  # list of Finding (from bench.dm._types)
     immune_result,  # ImmuneResponse (from bench.immune_agents)
     rk_validation: Optional[Dict[str, List[Tuple[str, str, str, str]]]] = None,
+    rk_read: Optional[Dict[str, str]] = None,
     duplicate_pairs: Optional[List[Tuple[str, str, float]]] = None,
     admissibility_failures: Optional[Dict[str, List[str]]] = None,
     proven: Optional[Set[Tuple[str, str]]] = None,
@@ -226,6 +229,9 @@ def build_feedback_records(
     rk_validation : Dict[model_id, List[(finding_id, status, claimed, aggregate)]]
         Output of ``validate_round_rk()`` — per-model R_k validation records.
         status ∈ {PASS, WARN, FAIL, SKIP}. Optional; absent ⇒ no R_k feedback.
+    rk_read : Dict[finding_id, str]
+        The quantities of each sum that did not reproduce, as they were read;
+        the remark on that sum shows them.
     duplicate_pairs : List[(finding_id_a, finding_id_b, similarity)]
         Pairs of findings flagged as near-duplicates by the NK-Cell /
         similarity stage. Optional.
@@ -371,6 +377,7 @@ def build_feedback_records(
                     # its discrepancy. Found by a CC2 audit, 2026-08-19.
                     if rec.rk_discrepancy is None or abs(claimed - aggregate) > abs(rec.rk_discrepancy[0] - rec.rk_discrepancy[1]):
                         rec.rk_discrepancy = (claimed, aggregate)
+                        rec.rk_read = (rk_read or {}).get(fid, "")
 
     return list(records.values())
 
@@ -542,6 +549,8 @@ def _render_single_record(rec: FindingFeedback) -> str:
             f"from YOUR OWN stated eta, d, p, S_k and nu gives {aggregate:.2f} "
             f"(Δ = {abs(claimed - aggregate):.2f}). This is not a peer average - "
             f"it is your own arithmetic. Restate the working or correct the value."
+            + (f"\n    READ FROM YOUR SUM: {rec.rk_read}. If 1 of them is not what "
+               f"you wrote, say so." if rec.rk_read else "")
         )
 
     return "\n".join(body_lines)

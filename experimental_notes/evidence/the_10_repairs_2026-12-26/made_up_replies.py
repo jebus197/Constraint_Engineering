@@ -3,9 +3,10 @@
 The stored answers prove nothing about a form that none of them has: in the night to 27 December 2026 4 slips of a new reader stood behind
 "0 of 3,796 stored answers are read differently". So replies are drawn by chance, labelled ones, ones written as JSON (whole, damaged or cut off)
 and ones between field marks, and each finding is compared with what was written: its name, severity, class, 1st words and repair.
-A reader may be right where the other is not; a point that ONLY THE PUBLISHED ONE has right is a loss. What the present one loses comes from names
-that are not seen: behind words, as in `[NEW] FINDING_ID: F002, SEVERITY: 0.6, since it is rare`, with no known field below; or a name that neither reader
-sees, whose severity then goes to the finding above it when that one states none. How often names stand so is counted last, on the stored answers.
+A reader may be right where the other is not; a point that ONLY THE PUBLISHED ONE has right is a loss. What the reader before 28 December 2026
+loses (../the_cells_2026-12-28/made_up_replies_again.txt has all 3) comes from names that are not seen: behind words, as in
+`[NEW] FINDING_ID: F002, SEVERITY: 0.6, since it is rare`, with no known field below; or a name that neither reader sees, whose severity then goes to
+the finding above it when that one states none. How often names stand so is counted last, on the stored answers.
   made_up_replies.py [HOW_MANY_OF_EACH_KIND] [ANOTHER_READER.py]     (from the project folder; 4 processes, 1 minute; it writes nothing)
 With ANOTHER_READER.py in the place of the present one the comparison itself is tried: the reader that the last look of the panel saw shows 3 of its
 slips here (a name behind words, a severity out of code, quoted code taken for a finding)."""

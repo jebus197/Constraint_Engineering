@@ -15,6 +15,7 @@ Two controls are pinned here:
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import signal
@@ -111,6 +112,21 @@ echo "WAITING $fence|$(pwd)"
 """
 FENCE = "fenced"
 
+#: Reports as the Claude program does, line by line: it prints the file `says_1` beside it when it is asked for the
+#: 1st time, `says_2` the 2nd time, and ends with the number in `code_1`, `code_2` (0 without one). It keeps what it was
+#: asked and which names of the run's record of calls it could see.
+REPORTS = """#!/bin/sh
+here="$(dirname "$0")"
+n=$(($(ls "$here" | grep -c '^question_') + 1))
+cat > "$here/question_$n"
+env | grep CDSFL_CALL >> "$here/seen"
+echo "$ANTHROPIC_DEFAULT_OPUS_MODEL" > "$here/opus_is"
+cat "$here/says_$n"
+exit "$(cat "$here/code_$n" 2>/dev/null || echo 0)"
+"""
+STOPPED = "API Error: this model's safeguards flagged this message (https://www.anthropic.com/legal/aup)."
+REMARK = "I will first calculate the 3 sums of section 2, and only then write my findings down."
+
 
 @pytest.mark.skipif(shutil.which("sandbox-exec") is None, reason="without sandbox-exec the stand-in is started "
                     "by its bare name, which the tests' own guard against real calls refuses")
@@ -166,6 +182,154 @@ class TestWhereThePaidClaudeSeatReallyWorks:
         assert ["<--setting-sources><>" in t[2] for t in turns] == [True] * 3
         first, second, last = (t[2] for t in turns)
         assert "<--system-prompt><SYS>" in first and "<--resume>" in second and "<Bash>" in last
+
+    @pytest.mark.parametrize("said, code, why", [
+        ("the connection broke", 1, "part 2 of 3 could not be handed over"), (STOPPED, 1, "content_filter"),
+        (STOPPED, 0, "content_filter")])
+    def test_a_part_that_did_not_arrive_ends_the_question(self, seat, monkeypatch, said, code, why):
+        """The rest was asked all the same, and a review of half the text was filed as a review of the text."""
+        import decomposed_dispatch as parts
+        monkeypatch.setattr(parts, "CLAUDE_CLI", str(seat.program))
+        seat.program.write_text(REPORTS, encoding="utf-8")
+        for n, (words, end) in enumerate((("WAITING", 0), (said, code), ("a review", 0)), 1):
+            seat.program.with_name(f"says_{n}").write_text(words)
+            seat.program.with_name(f"code_{n}").write_text(str(end))
+        seat.own.set_panel_cwd(str(seat.folder))
+        with pytest.raises(Exception, match=why):
+            parts.decomposed_dispatch(
+                api="claude_cli", model_id="opus", system_prompt="SYS", cdsfl_directives="SYS",
+                chunks=[parts.DecomposedChunk(content=c, label=c) for c in "ab"],
+                final_instruction="review", max_tokens=1000, timeout=60, enable_tools=True)
+        assert len(list(seat.program.parent.glob("question_*"))) == 2
+
+    @pytest.fixture
+    def reports(self, seat, monkeypatch, tmp_path):
+        """`reports((text, exit code), …)`: what the program prints and ends with, 1 pair for each time it is asked:
+        a remark, a command, and the closing line, which holds the answer (none for None). As JavaScript writes it."""
+        there, calls = seat.program.parent, tmp_path / "calls"
+        seat.program.write_text(REPORTS, encoding="utf-8")
+        monkeypatch.setenv("CDSFL_CALLS", str(calls))
+
+        def say(*pairs):
+            for n, (text, code) in enumerate(pairs, 1):
+                command = {"type": "tool_use", "name": "Bash", "input": {"command": "python3 -c 'print(6 * 7)'"}}
+                closing = [{"type": "result", "result": text}] if text is not None else []
+                (there / f"says_{n}").write_text("\n".join(json.dumps(line, ensure_ascii=False) for line in (
+                    {"type": "system", "subtype": "init", "model": "asked for"},
+                    {"type": "assistant", "message": {"model": "made-up-5-6", "content": [
+                        {"type": "text", "text": REMARK}, command]}},
+                    {"type": "assistant", "message": {"model": "<synthetic>", "content": "a notice"}}, *closing)))
+                (there / f"code_{n}").write_text(str(code))
+        say.lines = lambda: [json.loads(line) for line in (calls / "calls.jsonl").read_text().splitlines()]
+        say.text = lambda name: (calls / "texts" / name).read_text(encoding="utf-8")
+        say.asked = lambda: [p.read_text(encoding="utf-8") for p in
+                             (there / f"question_{n}" for n in range(1, 9)) if p.is_file()]
+        say.seen, say.calls = there / "seen", calls
+        return say
+
+    def test_a_run_keeps_what_was_asked_done_and_said(self, seat, reports):
+        """A run kept the reviews and nothing else: no question, no command, no answer that it had refused."""
+        reports(("the whole review", 0))
+        assert seat.ask()[0] == "the whole review"
+        asked, stream, said, answered = reports.lines()
+        assert [asked["what"], said["what"], answered["what"]] == ["asked", "said", "answered"]
+        assert REMARK in reports.text(stream["said"]) and "print(6 * 7)" in reports.text(stream["said"])
+        assert (asked["by"], asked["route"], asked["call"]) == ("CC2", "claude_cli", said["call"])
+        # The settings say `opus`. The program takes that for the newest Opus that it knew when it was built: 5.5, when
+        # 5.6 was out (2026-12-29). So the harness names the one it means, and the record the one that answered.
+        assert (asked["model"], stream["answered_by"]) == ("opus", "made-up-5-6")
+        assert (reports.seen.parent / "opus_is").read_text() == "claude-opus-5-6\n"
+        from bench.cost_ledger import meter
+        assert "; answered by made-up-5-6" in meter(reports.calls)
+        with (reports.calls / "calls.jsonl").open("a", encoding="utf-8") as record:     # a 2nd answer, with a helper's words
+            record.write(json.dumps({**stream, "answered_by": "made-up-5-6, made-up-helper"}) + "\n")
+        assert meter(reports.calls).splitlines()[0].endswith("; answered by made-up-5-6, made-up-helper"), "each of them once"
+        assert [reports.text(n) for n in (asked["question"], asked["instructions"], said["text"])] == [
+            "q", "SYS", "the whole review"]
+        commands = json.loads((reports.calls / f"commands_{asked['call']}.json").read_text())
+        assert [c["name"] for c in commands["calls"]] == ["Bash"]
+        assert not reports.seen.read_text(), "the reviewer was told where the run keeps its record"
+
+    def test_an_answer_refused_as_hollow_is_kept_too(self, seat, reports):
+        reports(("I will report when the checks have finished.", 0))
+        with pytest.raises(Exception, match="no verdict marker"):
+            seat.ask(require_substance=True)
+        lines = reports.lines()
+        assert [line["what"] for line in lines] == ["asked", "stream", "said", "failed"]
+        assert reports.text(lines[2]["text"]) == "I will report when the checks have finished."
+        assert "no verdict marker" in lines[3]["error"]
+
+    def test_only_the_closing_line_holds_the_answer(self, seat, reports):
+        """A remark on the way was taken for the review: where the answer held a character that Python takes for the end
+        of a line and JSON does not, and where the program ended without a closing line."""
+        whole = "the whole\u2028review\u2029and\x85its end"
+        reports((whole, 0), (None, 0))
+        assert seat.ask()[0] == whole
+        with pytest.raises(seat.own.CircuitBreakerTripped) as nothing:
+            seat.ask()
+        assert nothing.value.condition == "empty_response"
+
+    def test_a_review_that_quotes_a_filter_is_not_stopped_by_one(self, seat, reports):
+        """An honest review of these very lines was thrown away and asked for again; and behind such a review a used-up
+        subscription was taken for a filter, so that nobody asked over the 2nd route."""
+        review = f"F001: content_filter and\n{STOPPED}\n\nare taken for a notice wherever they stand."
+        reports((review, 0), ("F001: content_filter is taken for a notice.\nYou have reached your usage limit.", 1))
+        assert seat.ask()[0] == review
+        with pytest.raises(RuntimeError, match="usage limit"):
+            seat.ask()
+        assert reports.asked() == ["q", "q"]
+
+    def test_a_request_within_its_own_time_is_not_cut_off_from_outside(self, seat, reports):
+        """The limit from outside counts from the question. A question of 3 requests, each within its time, was ended
+        in the middle of a paid answer. The control stands below: without a sign of work it ends at the limit."""
+        reports(("the whole review", 0))
+        seat.program.write_text(REPORTS.replace('cat "$here/says', 'sleep 5\ncat "$here/says'), encoding="utf-8")
+        assert seat.ask(wall_clock_limit=5)[0] == "the whole review"
+
+    def test_without_the_name_of_a_folder_nothing_is_written(self, seat, reports, monkeypatch):
+        """The control: the free panel and every other caller."""
+        monkeypatch.delenv("CDSFL_CALLS")
+        monkeypatch.chdir(reports.calls.parent)         # where a folder of its own choosing would lie
+        reports(("the whole review", 0))
+        seat.program.write_text("#!/bin/sh\ncat > /dev/null\necho the whole review\n", encoding="utf-8")
+        assert seat.ask()[0] == "the whole review" and not reports.calls.exists()
+
+    def test_the_words_of_a_program_that_gives_up_are_reported(self, seat, reports):
+        """It prints them where its answer would stand. 14 times in the archive a used-up subscription was written
+        down as "claude CLI returned 1: " with nothing behind it."""
+        reports(("You have reached your usage limit until 3am.", 1))
+        with pytest.raises(RuntimeError, match="claude CLI returned 1: You have reached your usage limit until 3am"):
+            seat.ask()
+
+    @pytest.mark.parametrize("code", [0, 1])
+    def test_a_question_the_filter_stops_is_explained_once(self, seat, reports, code):
+        """The founder, 2026-12-25 and 2026-12-28: explain that the names of our parts are analogies. Once, openly."""
+        reports((STOPPED, code), ("the whole review", 0))
+        assert seat.ask()[0] == "the whole review"
+        assert reports.asked() == ["q", seat.own.WHAT_CDSFL_IS + "q"]
+        # What it did before it was stopped is kept too, beside what it did the 2nd time.
+        assert ["print(6 * 7)" in reports.text(line["said"]) for line in reports.lines() if line["what"] == "stream"] == [
+            True, True]
+
+    def test_stopped_twice_it_is_a_failed_call(self, seat, reports):
+        reports((STOPPED, 1), (STOPPED, 1), ("never asked for", 0))
+        with pytest.raises(seat.own.CircuitBreakerTripped) as stopped:
+            seat.ask()
+        assert stopped.value.condition == "content_filter" and len(reports.asked()) == 2
+
+    def test_the_questions_beside_the_review_are_explained_once_too(self, seat, reports, monkeypatch):
+        import bench.immune_agents as parts
+        reports((STOPPED, 1), ("confirmed", 0))
+        named = seat.program.with_name("stand_in")       # this process may start nothing called `claude`
+        shutil.copy(seat.program, named)
+        monkeypatch.setattr(parts, "_get_claude_cli", lambda: str(named))
+        assert "confirmed" in parts._ask_claude("is it right?", 30).stdout
+        assert reports.asked() == ["is it right?", seat.own.WHAT_CDSFL_IS + "is it right?"]
+        assert [(line["what"], line["ended"]) for line in reports.lines()] == [("cell", 1), ("cell", 0)]
+        named.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+        with pytest.raises(subprocess.TimeoutExpired):
+            parts._ask_claude("is it right?", 1)
+        assert "TimeoutExpired" in reports.lines()[-1]["error"], "a question past its time left no line"
 
     def test_a_folder_that_is_gone_is_a_failed_call(self, seat):
         """Never a call from the live repository instead."""

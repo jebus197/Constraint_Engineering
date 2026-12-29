@@ -40,7 +40,8 @@ for _p in (str(ROOT), str(ROOT / "bench")):
 
 from bench import panel_sandbox  # noqa: E402
 from bench.tools.sim_dispatch_shim import R, SEAT_EXTRAS, UNIVERSAL, seat_command  # noqa: E402
-from experiment_11_orchestrator import _parse_stream_json, seat_environment  # noqa: E402
+from experiment_11_orchestrator import (  # noqa: E402
+    WHAT_CDSFL_IS, _closing_text, _parse_stream_json, notice_of_a_filter, seat_environment)
 
 #: The suffix is his ruling of 2026-08-08: a stand-in never carries a real model's bare name.
 LABEL = "Orchestrator-SIM"
@@ -210,13 +211,17 @@ def _turn(folder, turn, settings, model, happened, meaning, keep_off, timeout, w
             (stream, errors), late = p.communicate(), True
             failure = f"no answer within {timeout:.0f} s"
         said, calls = _parse_stream_json(stream)
+        said = _closing_text(stream) or said        # it may close twice, and the decision stand in the 1st
         commands += len(calls)
         with (home / f"turn_{turn:03d}_stream.jsonl").open("a", encoding="utf-8") as fh:
             fh.write(stream)
-        if not late and (p.returncode != 0 or not said):
-            failure = f"exit code {p.returncode}: {(said or errors or 'it said nothing')[:300]}"
-        if late or not failure:
+        stop = notice_of_a_filter(p.returncode, said, errors)
+        if not late and (stop or p.returncode != 0 or not said):
+            failure = f"exit code {p.returncode}: {(stop or said or errors or 'it said nothing')[:300]}"
+        if late or not failure or stop and brief.startswith(WHAT_CDSFL_IS):
             break
+        if stop:                                    # explained once, on the founder's advice of 2026-12-25
+            brief = WHAT_CDSFL_IS + brief
     (home / f"turn_{turn:03d}_reply.md").write_text(
         f"[no answer: {failure}]\n{said}" if failure else said, encoding="utf-8")
     lost = ""

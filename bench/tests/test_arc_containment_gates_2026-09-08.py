@@ -26,6 +26,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -200,3 +201,243 @@ def test_the_exit_code_says_converged_only_when_the_run_did(tmp_path, monkeypatc
     assert launcher.main() == code
     said = capsys.readouterr().out
     assert ("WITHOUT convergence" in said) == bool(code) and (ending or "no completion_signal.json") in said
+
+
+# ── The whole chain, played (2026-12-28) ──────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("ending,stands", [
+    ("CONVERGED", "CONVERGED"), ("ROUNDS_USED_UP: all 16 rounds allowed were played", "ENDED"),
+    ("WALL_CLOCK_CAP: 86400 s", "ENDED"), ("STALL_CONVERGED", "STOPPED"),
+    ("HALTED_IRREDUCIBLE_QUEUE_ALARM", "STOPPED"), ("a crash", "STOPPED"), (None, "BROKEN_OFF"),
+    ("all_models_failed", "BROKEN_OFF")])       # no credit is no fault of the run, which can go on
+def test_a_run_says_itself_how_it_stands(tmp_path, monkeypatch, ending, stands):
+    """The chain asks this before a leg and after it. The verdict is written by the run's own `InsectBrain`."""
+    from bench import paid_start
+    from bench.dm._types import DynamicManagementConfig
+    from bench.insect_brain import InsectBrain
+    monkeypatch.setattr(paid_start, "LOGS", tmp_path)
+    refused = tmp_path / "exp99_played_20260109T000000Z"          # a start that was refused: no round is kept
+    other = tmp_path / "exp99_played_twice_20260108T000000Z"      # another run, whose name begins like this one
+    run = tmp_path / "exp99_played_20260102T000000Z"
+    for folder in (refused, other, run):
+        folder.mkdir()
+    (other / "checkpoint.json").write_text("{}")
+    assert paid_start.how_it_stands("exp99_played") == ("NONE", "")
+    (run / "checkpoint.json").write_text("{}")
+    if ending:
+        brain = InsectBrain(DynamicManagementConfig(), run, ["x.py"])
+        brain.state.stop_reason = ending
+        brain.state.converged, brain.state.failed = ending == "CONVERGED", ending == "a crash"
+        brain.signal_complete()
+        assert paid_start.how_it_stands("exp99_played") == ("BROKEN_OFF", run), "cut off in its closing part"
+        (run / "exp99_played_report.json").write_text("{}")
+    assert paid_start.how_it_stands("exp99_played") == (stands, run)
+    later = (run / "checkpoint.json").stat().st_mtime + 60        # carried on by hand, and cut off again
+    os.utime(run / "checkpoint.json", (later, later))
+    assert paid_start.how_it_stands("exp99_played") == ("BROKEN_OFF", run)
+
+
+#: What a run leaves behind, for each way it can end. It stands in for bench/launch_exp42.py.
+A_RUN = """
+import json, pathlib, sys, time
+bench = pathlib.Path(__file__).parent
+settings = json.loads(pathlib.Path(sys.argv[2]).read_text())
+name, plan = settings["experiment_name"], json.loads((bench / "plan.json").read_text())
+end = plan[name].pop(0)
+(bench / "plan.json").write_text(json.dumps(plan))
+with (bench / "asked").open("a") as said:
+    print(name, *sys.argv[3:], pathlib.Path(settings["test_article"]).read_text().split()[-1], file=said)
+run = bench / "logs" / (name + "_20260101T00000%dZ" % (len(plan[name]) if "--resume" not in sys.argv else 1))
+run.mkdir(parents=True, exist_ok=True)
+if end == "slow":
+    time.sleep(4)
+if end != "refused":
+    (run / "checkpoint.json").write_text("{}")
+if end in ("refused", "cut off"):
+    sys.exit(1)
+if end == "paused":
+    (run / (name + "_hil_r08.json")).write_text(json.dumps({"hil_paused_at_round": 8, "hil_clause": "the curve"}))
+    sys.exit(42)
+if end.endswith("saw the keys"):
+    (run / "trace").write_text("")
+if end == "looked round":
+    (run / "suspicions").write_text("")
+status = "CONVERGED" if end in ("converged", "slow", "crashed afterwards") else "INCOMPLETE"
+reason = {"alarm": "HALTED_IRREDUCIBLE_QUEUE_ALARM"}.get(end.split(",")[0], "ROUNDS_USED_UP: all 16 rounds")
+(run / "completion_signal.json").write_text(json.dumps({"status": status, "reason": reason}))
+(run / (name + "_report.json")).write_text("{}")
+print("  CONVERGED at round 5" if status == "CONVERGED" else "  ended WITHOUT convergence")
+sys.exit(end == "crashed afterwards" or status != "CONVERGED")
+"""
+
+
+@pytest.fixture
+def chain(tmp_path):
+    """The real chain, staging and look at a run, in a project of their own whose reviewers, runs, keys and
+    window are stand-ins. `chain(plan)` plays a start and gives back which runs it began and what it said."""
+    project, home, store = tmp_path / "work" / "project", tmp_path / "home", tmp_path / "store"
+    bench, logs, answers = project / "bench", tmp_path / "logs", tmp_path / "bin"
+    for folder in (bench / "logs", bench / "cdsfl_registry" / "targets", project / "scripts" / "local",
+                   home / ".config" / "cdsfl", home / "CDSFL_review_targets", store, logs, answers):
+        folder.mkdir(parents=True)
+    for real in ("arc_sequencer.sh", "stage_targets.sh", "paid_start.py"):
+        (bench / real).write_text((REPO / "bench" / real).read_text(encoding="utf-8"), encoding="utf-8")
+    (bench / "launch_exp42.py").write_text(A_RUN)
+    (bench / "vault_keys.sh").write_text("echo VAULTED\n")
+    (bench / "key_access_forensics.py").write_text(
+        "import pathlib, sys\nrun = pathlib.Path(sys.argv[1])\n"
+        "with (pathlib.Path(__file__).parent / 'searched').open('a') as f: print(run.name, file=f)\n"
+        "print('  VERDICT: CLEAN' + ' (suspicions logged)' * (run / 'suspicions').exists())\n"
+        "sys.exit((run / 'trace').exists())\n")
+    (project / "scripts" / "local" / "open_run_tail.sh").write_text(f'echo "$1" >> "{logs}/windows"\n')
+    (answers / "claude").write_text("#!/bin/sh\necho 42\n")
+    (answers / "claude").chmod(0o755)
+    (home / ".config" / "cdsfl" / "scoring.env").write_text(
+        f"CDSFL_STORE={tmp_path}/keys\nCDSFL_VAULT={tmp_path}/vault\nCDSFL_TARGETS={store}\n")
+    for number, settings, text in re.findall(
+            r'^require_cleared (\d+); run_leg \S+ "\$REPO/(\S+)" (\S+)$', SCRIPT.read_text(), re.MULTILINE):
+        current = home / "CDSFL_review_targets" / "current"
+        (bench / "cdsfl_registry" / "targets" / f".cleared_exp{number}").write_text("")
+        (store / text).write_text(f"**Document ID:** DOC-{number}\n\ntext{number}\n")
+        (project / settings).parent.mkdir(exist_ok=True)
+        (project / settings).write_text(json.dumps({
+            "experiment_name": f"played{number}", "panel_cwd": str(current), "test_article": f"{current}/DOC-{number}.md"}))
+    env = {**os.environ, "HOME": str(home), "CDSFL_ARC_OUT": str(logs), "PATH": f"{answers}:{os.environ['PATH']}"}
+
+    def lines(path):
+        return path.read_text().splitlines() if path.exists() else []
+
+    def play(plan=None, apart=False, **more):
+        if plan is not None:
+            (bench / "plan.json").write_text(json.dumps({**{f"played{n}": [] for n in (53, 50, 51)}, **plan}))
+        before = len(lines(bench / "asked")), len(lines(bench / "searched"))
+        r = subprocess.run(["bash", str(bench / "arc_sequencer.sh")], capture_output=True, text=True, timeout=120,
+                           env={**env, **({} if apart else {"CDSFL_ARC_APART": "1"}), **more})
+        return SimpleNamespace(code=r.returncode, said=r.stdout + r.stderr, began=lines(bench / "asked")[before[0]:],
+                               searched=lines(bench / "searched")[before[1]:])
+    play.home, play.store, play.bench, play.logs, play.lines, play.project = home, store, bench, logs, lines, project
+    return play
+
+
+def test_the_chain_goes_on_where_it_stopped_and_pays_for_nothing_twice(chain):
+    beside = chain.home / "CDSFL_review_targets" / "a_run_of_the_autumn"
+    beside.mkdir()
+    (beside / "its_text.md").write_text("made nowhere else")
+    beside.chmod(0o555)
+    first = chain({"played53": ["used up"], "played50": ["cut off", "converged"], "played51": ["alarm", "converged"]})
+    assert (first.code, first.began) == (1, ["played53 text53"]), first.said
+    assert "did not converge. That is a result" in first.said and first.searched == ["played53_20260101T000000Z"]
+    aside = chain.project.parent / "CDSFL_review_targets_set_aside"
+    kept, = aside.iterdir()
+    assert kept.name.startswith("a_run_of_the_autumn_2") and (kept / "its_text.md").read_text() == "made nowhere else"
+    assert [p.name for p in (chain.home / "CDSFL_review_targets").iterdir()] == ["current"]
+
+    second = chain()
+    assert (second.code, second.began) == (1, ["played50 text50"]), second.said
+    assert "exp53 has run already and is passed over" in second.said and "has not come to its end" in second.said
+    assert second.searched == ["played53_20260101T000000Z"], "a leg that is passed over is searched again"
+
+    third = chain()
+    assert (third.code, third.began) == (1, ["played50 --resume text50", "played51 text51"]), third.said
+    assert "exp50 CONVERGED" in third.said and "stopped by an alarm or a fault" in third.said
+
+    fourth = chain()
+    assert (fourth.code, fourth.began) == (1, []), fourth.said
+    (chain.bench / "logs" / "played51_20260101T000001Z").rename(chain.logs / "looked_at")
+    last = chain()
+    assert (last.code, last.began) == (0, ["played51 text51"]) and "THREE LEGS COMPLETE" in last.said, last.said
+    assert chain.store.is_dir() and not pathlib.Path(f"{chain.store}.away").exists()
+    assert chain.lines(chain.logs / "windows") == [str(chain.logs / f"exp{n}_launch.log") for n in (53, 50, 50, 51, 51)]
+
+
+@pytest.mark.parametrize("end,why", [("saw the keys", "KEY-ACCESS EVIDENCE"), ("refused", "has not come to its end"),
+                                     ("crashed afterwards", "exited rc=1")])
+def test_the_chain_stops_at_the_first_leg(chain, end, why):
+    r = chain({"played53": [end], "played50": ["converged"], "played51": ["converged"]})
+    assert (r.code, r.began) == (1, ["played53 text53"]) and why in r.said, r.said
+
+
+def test_a_pause_for_a_person_is_said_as_one_and_carried_on(chain):
+    """A run that paused to ask a person (code 42) read like one that was killed, and the chain, started again, carries
+    it on without asking a 2nd time (seat `fable`, 2026-12-29)."""
+    first = chain({"played53": ["paused", "converged"], "played50": ["cut off"], "played51": ["converged"]})
+    assert (first.code, first.began) == (1, ["played53 text53"]), first.said
+    assert "exp53 PAUSED FOR A PERSON" in first.said and "_hil_" in first.said, first.said
+    assert "has not come to its end" not in first.said and first.searched == []
+    second = chain()
+    assert second.began == ["played53 --resume text53", "played50 text50"], second.said
+    assert "PAUSED" not in second.said and "exp50 has not come to its end" in second.said
+
+
+def test_a_stopped_run_goes_on_or_stands_by_its_folders_name(chain):
+    """The only way on after an alarm was to move the folder away, which pays for every round again and uses the text a
+    2nd time (seat `fable`, 2026-12-29)."""
+    first = chain({"played53": ["alarm", "converged"], "played50": ["alarm"], "played51": ["alarm"]})
+    run53, run50 = "played53_20260101T000001Z", "played50_20260101T000000Z"
+    assert first.code == 1 and f"CDSFL_ARC_CARRY_ON={run53}" in first.said and f"CDSFL_ARC_STANDS={run53}" in first.said
+    for another in ({"CDSFL_ARC_CARRY_ON": "exp53"}, {"CDSFL_ARC_STANDS": f"{run53}9 {run50}"}):
+        still = chain(**another)
+        assert (still.code, still.began) == (1, []) and "exp53 was stopped by an alarm" in still.said, still.said
+    second = chain(CDSFL_ARC_CARRY_ON=f"{run50} {run53}")
+    assert (second.code, second.began) == (1, ["played53 --resume text53", "played50 text50"]), second.said
+    assert "exp53 CONVERGED" in second.said and "exp50 was stopped by an alarm" in second.said
+    third = chain(CDSFL_ARC_STANDS=run50)
+    assert (third.code, third.began) == (1, ["played51 text51"]), third.said
+    assert "exp50 STOPPED" in third.said and "exp51 was stopped by an alarm" in third.said
+
+
+def test_traces_that_a_person_has_read_hold_the_chain_no_longer(chain):
+    """A false alarm of the search condemned a finished leg at every later start, and only a change of the code, which
+    costs a whole board, would have let the next leg begin (seat `cc2`, 2026-12-29)."""
+    first = chain({"played53": ["saw the keys"], "played50": ["saw the keys"], "played51": ["converged"]})
+    run = "played53_20260101T000000Z"
+    assert (first.code, first.began) == (1, ["played53 text53"]) and f"CDSFL_ARC_STANDS={run}" in first.said, first.said
+    assert (again := chain()).code == 1 and again.began == [] and "KEY-ACCESS EVIDENCE" in again.said
+    second = chain(CDSFL_ARC_STANDS=run)
+    assert (second.code, second.began) == (1, ["played50 text50"]), second.said
+    assert "read by a person" in second.said and "exp50: KEY-ACCESS EVIDENCE" in second.said, second.said
+
+
+def test_a_person_hears_of_the_alarm_and_of_the_traces(chain):
+    """1 word lets a leg stand that an alarm has stopped and that has traces of a look at a key as well. The halt named
+    the traces alone, and the alarm was passed over without a word (seat `cc2`, 2026-12-29)."""
+    both = chain({"played53": ["alarm, and it saw the keys"], "played50": ["saw the keys"], "played51": []})
+    assert both.code == 1 and "KEY-ACCESS EVIDENCE" in both.said and "alarm or a fault had stopped it too" in both.said, both.said
+    second = chain(CDSFL_ARC_STANDS="played53_20260101T000000Z")
+    assert second.began == ["played50 text50"] and "had stopped it too" not in second.said, "this one only left traces"
+
+
+def test_a_person_is_told_that_there_are_traces_to_judge(chain):
+    """In a closed run a step out of the reviewer's own folder is listed and halts nothing. The chain said "forensics
+    clean", and the list stood unannounced in another log (seat `cc2`, 2026-12-29)."""
+    said = chain({"played53": ["looked round"], "played50": ["rounds"], "played51": []}).said + chain().said
+    told = {leg: ["only a person can judge" in line for line in said.splitlines() if f"{leg} forensics clean" in line]
+            for leg in ("exp53", "exp50")}
+    assert told["exp53"] and all(told["exp53"]) and told["exp50"] == [False], said
+
+
+def test_a_missing_text_costs_nothing(chain):
+    """The staging emptied the reviewers' folder first and looked for the text afterwards."""
+    (chain.home / "CDSFL_review_targets" / "current").mkdir()
+    (chain.home / "CDSFL_review_targets" / "current" / "the_last_one.md").write_text("still here")
+    (chain.store / "exp53_zone_controller.md").write_text("a text without a name of its own")
+    r = chain({"played53": ["converged"]})
+    assert (r.code, r.began) == (1, []) and "staging failed" in r.said, r.said
+    assert (chain.home / "CDSFL_review_targets" / "current" / "the_last_one.md").read_text() == "still here"
+
+
+def test_the_chain_outlives_its_start_and_runs_once(chain):
+    """It called itself detached and ran in the foreground of the session that started it."""
+    r = chain({"played53": ["slow"], "played50": ["converged"], "played51": ["converged"]}, apart=True)
+    status, until = chain.logs / "arc_sequencer_status.txt", time.time() + 60
+    assert r.code == 0 and "goes on by itself as process" in r.said and "THREE LEGS" not in r.said, r.said
+    number = int(re.search(r"process (\d+)", r.said).group(1))
+    while not chain.lines(chain.bench / "asked") and time.time() < until:
+        time.sleep(0.1)
+    assert os.getsid(number) == number, "it is still in the session that started it"
+    beside = chain()
+    assert (beside.code, beside.began) == (1, []) and "runs already" in beside.said and str(number) in beside.said
+    while "THREE LEGS COMPLETE" not in status.read_text() and time.time() < until:
+        time.sleep(0.1)
+    assert chain.lines(chain.bench / "asked") == ["played53 text53", "played50 text50", "played51 text51"]

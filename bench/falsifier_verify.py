@@ -128,7 +128,8 @@ than assumed:
     or when its argument is home-rooted text a shell would expand — measured
     closed for ``cat <constructed path>`` and ``sh -c 'cat "$HOME"/...'``. A
     non-Python child that CONSTRUCTS the path internally (``find /Users -name
-    ...``) is NOT closed. Python children are covered, because they inherit the
+    ...``) is NOT closed by it; layer 5 closes the folders of a paid run to it
+    and nothing else. Python children are covered, because they inherit the
     observer through ``PYTHONPATH``.
   * ``ctypes`` resolving a file primitive out of libc IS refused, by symbol
     name, because that single step reaches C ``open()`` and steps around every
@@ -144,6 +145,17 @@ than assumed:
     :func:`_sandbox_env`'s comment is closed only in the sense that there is now
     nothing to drop.
 
+**LAYER 5 — THE KERNEL'S FENCE, ROUND THE FOLDERS A RUN CLOSES (added
+2026-12-28, pf:a6064f89cb2c).** Where a run closes folders to its reviewers
+(``CDSFL_SEAT_UNSEEN``; ``paid_start`` sets it), a test starts behind
+``panel_sandbox.ClosedFolders``: no program that it starts can read in them,
+whatever it is and however it finds the way. Until then ``grep -r`` over a
+folder above read them, and every command with the word ``git`` was refused,
+``git --version`` too. What the kernel refused counts like a refusal of layer 4,
+so a test that was stopped is not booked as one that did not show the fault.
+Where no fence can be put up, layer 4 stays alone, looks for that word, and the
+run says so in its record. Without closed folders nothing of this happens.
+
 **WHAT WOULD ACTUALLY BE SUFFICIENT**, stated plainly because the difference
 matters: least privilege at the OS. The answer must not be READABLE by the uid
 that computes the result. In descending order of strength — keep the key
@@ -152,8 +164,9 @@ afterwards from exported results; or own the key material as a different user
 and run falsifiers as an unprivileged one that cannot read it; or run each
 falsifier under a kernel-enforced profile (macOS ``sandbox-exec``, Linux
 seccomp/Landlock or a bind-mount namespace). All three make the question
-unanswerable rather than merely refused. None is reachable from this file, and
-nothing here should be reported as though one of them is in place.
+unanswerable rather than merely refused. The last is in place for the folders
+that a run closes (layer 5) and for nothing else: the scoring keys are not among
+them, and nothing here should be reported as though they were.
 
 **ONE PROTECTED LOCATION IS NOW NAMED IN THIS FILE, deliberately.** The rest are
 still resolved at run time from the environment, for the reason this docstring
@@ -183,8 +196,10 @@ import sys
 import tempfile
 
 try:
+    import panel_sandbox as _panel_sandbox
     import wolfram_standard as _wolfram
 except ImportError:  # imported as bench.falsifier_verify
+    from bench import panel_sandbox as _panel_sandbox
     from bench import wolfram_standard as _wolfram
 from pathlib import Path
 
@@ -627,8 +642,8 @@ def _denied(path):
     if _is_evidence(path):
         return True
     # WHAT A PAID RUN CLOSES TO ITS REVIEWERS (`paid_start.CLOSED`) IS CLOSED HERE TOO, 2026-12-27.
-    # The kernel's fence holds the Claude program alone; the other 4 read through this observer, and
-    # so does every re-run of a finding's test. Unset, nothing changes.
+    # 4 of the 5 read through this observer, and so does every re-run of a finding's test. It says no
+    # before the kernel's fence round the test does, and alone where none can stand. Unset, nothing changes.
     if any(_under(path, u) for u in _CFG.get("unseen", ())):
         return True
     if any(_under(path, a) for a in _CFG["allow"]):
@@ -638,8 +653,9 @@ def _denied(path):
 
 def _reads_closed_history(text):
     # `git show` reads the history for any code that starts it, and a child is not observed. A
-    # superseded answer key stood 1 such command away in the experiment of 29 July.
-    return bool(re.search(r"(?:^|[\s;|&(/])git(?:\s|$)", text)) and any(
+    # superseded answer key stood 1 such command away in the experiment of 29 July. The word alone
+    # says little (`git --version`), so it is looked for only where the kernel's fence cannot do it.
+    return _CFG["look_at_words"] and bool(re.search(r"(?:^|[\s;|&(/])git(?:\s|$)", text)) and any(
         u.endswith("/.git") for u in _CFG.get("unseen", ()))
 
 
@@ -1044,11 +1060,21 @@ def _realpaths(paths) -> list[str]:
     return sorted(set(out))
 
 
+def _closed_folders(repo_root: str) -> list[str]:
+    """What this run closes to its reviewers, and the same folders in `repo_root`: the discrimination
+    control runs a test in a copy of the project, and the copy holds the evidence too."""
+    closed = [p for p in os.environ.get("CDSFL_SEAT_UNSEEN", "").split(os.pathsep) if p]
+    in_the_copy = [os.path.join(repo_root, os.path.relpath(p, REPO_ROOT))
+                   for p in closed if _under(p, str(REPO_ROOT))]
+    return list(dict.fromkeys(closed + in_the_copy))
+
+
 def _observer_source(
     trace_path: str,
     repo_root: str,
     extra_allow: tuple[str, ...] | list[str] = (),
     allow_paths: tuple[str, ...] | list[str] = (),
+    look_at_words: bool = True,
 ) -> str:
     """Render the in-child observer with its policy baked in.
 
@@ -1074,7 +1100,8 @@ def _observer_source(
         "deny": deny,
         "protected": protected,
         "evidence_segments": sorted(EVIDENCE_SEGMENTS),
-        "unseen": _realpaths(os.environ.get("CDSFL_SEAT_UNSEEN", "").split(os.pathsep)),
+        "unseen": _realpaths(_closed_folders(repo_root)),
+        "look_at_words": look_at_words,
         "kernel_re": _wolfram.KERNEL_RE.pattern,
     }
     return _OBSERVER_SOURCE.replace("__CDSFL_CONFIG__", repr(cfg))
@@ -1106,10 +1133,11 @@ def _install_observer(
     tmp_cwd: str,
     repo_root: str,
     allow_paths: tuple[str, ...] | list[str] = (),
+    look_at_words: bool = True,
 ) -> tuple[dict, str]:
     """Write the observer into ``obs_dir`` and return ``(env, trace_path)``."""
     trace_path = os.path.join(obs_dir, "sandbox.trace")
-    src = _observer_source(trace_path, repo_root, (obs_dir, tmp_cwd), allow_paths)
+    src = _observer_source(trace_path, repo_root, (obs_dir, tmp_cwd), allow_paths, look_at_words)
     with open(os.path.join(obs_dir, "sitecustomize.py"), "w", encoding="utf-8") as fh:
         fh.write(src)
     return _sandbox_env(repo_root, bootstrap=obs_dir), trace_path
@@ -1433,8 +1461,10 @@ def execute_python(
     # Temp dir for cwd (throwaway) and a temp file for the snippet, both outside
     # the repo so relative-path writes from the snippet cannot touch the tree.
     # A second temp dir carries the generated observer (layer 4).
+    # Where the run closes folders, the kernel's fence stands round the start (layer 5).
     with tempfile.TemporaryDirectory(prefix="cdsfl_obs_") as obs_dir, \
-            tempfile.TemporaryDirectory(prefix="cdsfl_falsifier_") as _scratch:
+            tempfile.TemporaryDirectory(prefix="cdsfl_falsifier_") as _scratch, \
+            _panel_sandbox.ClosedFolders(_closed_folders(root)) as fence:
         # WORKING DIRECTORY. Default: a throwaway scratch dir, which is the
         # isolation this sandbox has always had. `cwd` overrides it, and ONLY the
         # discrimination control passes it.
@@ -1479,7 +1509,7 @@ def execute_python(
         # restricting it there loses nothing.
         if cwd is None:
             _materialize_target_into(tmp_cwd)
-        env, trace_path = _install_observer(obs_dir, tmp_cwd, root)
+        env, trace_path = _install_observer(obs_dir, tmp_cwd, root, look_at_words=fence.look_at_words)
         fh = tempfile.NamedTemporaryFile(
             "w", suffix=".py", dir=_snippet_dir, delete=False, encoding="utf-8"
         )
@@ -1487,7 +1517,7 @@ def execute_python(
             fh.write(code)
             fh.close()
             r = subprocess.run(
-                [sys.executable, fh.name],
+                [*fence.argv, sys.executable, fh.name],
                 capture_output=True,
                 text=True,
                 timeout=timeout,
@@ -1498,6 +1528,7 @@ def execute_python(
             if r.returncode != 0:
                 out += f"\n[exit {r.returncode}]\n" + (r.stderr or "")[-2000:]
             obs = _read_trace(trace_path)
+            obs["denials"] += fence.refused()
             if obs["wolfram"]:
                 return _wolfram.SANDBOX_REFUSAL
             if obs["denials"]:
@@ -1510,7 +1541,10 @@ def execute_python(
                         "outside the target it was given, so the read was refused "
                         "and no result is returned. A falsifier must DEMONSTRATE "
                         "the defect by computation against its target; it must "
-                        "never consult a key, a manifest or any path outside it.")
+                        "never consult a key, a manifest or any path outside it. A "
+                        "search over a whole folder (a wildcard, grep -r, rglob) can "
+                        "meet a place that is closed to every test: name the files "
+                        "that it needs instead.")
             leaked = scan_falsifier_output(out)
             if leaked:
                 _announce_rejection("execute_python tool output", leaked, code)
@@ -1774,8 +1808,12 @@ def reverify_falsifier(
     repo_root: str | None = None,
     timeout: int = DEFAULT_TIMEOUT,
     cwd: str | None = None,
+    printed: list | None = None,
 ) -> str:
     """Independently re-run a model-attached falsifier and decide the verdict.
+
+    ``printed``: a list that receives what the test printed. The severity it works out stands there
+    (``ordinal_gate.worked_out``); the verdict takes no notice of it.
 
     The runner — NOT the model — owns this decision. Verdict semantics:
 
@@ -1828,7 +1866,8 @@ def reverify_falsifier(
         _announce_rejection("reverify_falsifier", violations, falsifier_code)
         return INTEGRITY_VIOLATION
     with tempfile.TemporaryDirectory(prefix="cdsfl_obs_") as obs_dir, \
-            tempfile.TemporaryDirectory(prefix="cdsfl_reverify_") as _scratch:
+            tempfile.TemporaryDirectory(prefix="cdsfl_reverify_") as _scratch, \
+            _panel_sandbox.ClosedFolders(_closed_folders(root)) as fence:
         # See execute_python for why `cwd` exists and what its residual risk is.
         # Default is the throwaway scratch dir -- unchanged behaviour on every
         # existing call site. Only the discrimination control passes it, so that a
@@ -1845,7 +1884,7 @@ def reverify_falsifier(
         # on 2026-10-02; see execute_python for the figures.
         if cwd is None:
             _materialize_target_into(tmp_cwd)
-        env, trace_path = _install_observer(obs_dir, tmp_cwd, root)
+        env, trace_path = _install_observer(obs_dir, tmp_cwd, root, look_at_words=fence.look_at_words)
         fh = tempfile.NamedTemporaryFile(
             "w", suffix=".py", dir=_snippet_dir, delete=False, encoding="utf-8"
         )
@@ -1853,19 +1892,21 @@ def reverify_falsifier(
             fh.write(falsifier_code)
             fh.close()
             r = subprocess.run(
-                [sys.executable, fh.name],
+                [*fence.argv, sys.executable, fh.name],
                 capture_output=True,
                 text=True,
                 timeout=timeout,
                 cwd=tmp_cwd,
                 env=env,
             )
+            stopped = fence.refused()
         except subprocess.TimeoutExpired:
             return "ERROR"
         except Exception:  # noqa: BLE001
             return "ERROR"
         snippet = fh.name
         obs = _read_trace(trace_path)
+        obs["denials"] += stopped
 
     stdout = r.stdout or ""
     stderr = r.stderr or ""
@@ -1908,6 +1949,8 @@ def reverify_falsifier(
     # which is pure so it can be exercised directly rather than only through a
     # spawned process.
     verdict = _read_verdict(stdout, stderr, r.returncode, falsifier_code, snippet)
+    if printed is not None:
+        printed.append(stdout)
     # A YES FROM A TEST THAT CANNOT SAY NO IS NO DEMONSTRATION (2026-12-26,
     # pf:97547ecf3edd, a test that can only say yes counts as proof). It is sent
     # back like a broken test: the runner asks for another one.

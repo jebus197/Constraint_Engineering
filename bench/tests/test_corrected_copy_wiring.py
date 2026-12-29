@@ -814,8 +814,10 @@ class TestWhatLimitsTheInterceptionAnswer:
         """CHARACTERISATION, and the dominant limit on prose.
 
         `_build_discrimination_overlay` mirrors the repo root and refuses an
-        absolute path. Every remaining prose experiment names its target with
-        one, so on those runs the control returns INDETERMINATE_ERROR before any
+        absolute path, unless the text lies in the reviewers' folder: that one is
+        laid out where its stand-in stands (played whole on 2026-12-29: 7 of 7
+        controls answered). Every remaining prose experiment names such a path.
+        For any other the control returns INDETERMINATE_ERROR before any
         probe — with or without a corrected copy. Nothing is concluded and
         nothing is vetoed, which is the safe direction, but `intercepted` is
         unobtainable there for a reason that has nothing to do with falsifiers.

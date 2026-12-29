@@ -32,6 +32,7 @@ The dispatcher is NOT imported here: importing it binds a brief, consults spend 
 and can build sandboxes. The scheduling block is extracted and executed against a
 recording stub, so the assertions run the real control flow with no dispatch.
 """
+import contextlib
 import pathlib
 import re
 import sys
@@ -107,6 +108,7 @@ def _scheduler():
     mod = importlib.util.module_from_spec(spec)
     sys.modules["cmp_panel_live"] = mod
     spec.loader.exec_module(mod)
+    mod.login_kept = contextlib.nullcontext      # the seats here are stand-ins: no login to look after
     return mod
 
 

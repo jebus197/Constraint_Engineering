@@ -1,0 +1,142 @@
+[
+  {
+    "id": "T-01",
+    "description": "TB-06 applies the exponent wrongly. In S = c·A^z the exponent z is the share of the increase in area that reaches the species number, so a 16-fold area brings 16 × 0.25 = 4 times the species. With 40 species on 10 ha, the wood of 160 ha should hold 160 species, which also fits better with so much more ground.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nA wood of 160 ha is therefore expected to hold 80 species.\n==== REPLACE\nA wood of 160 ha is therefore expected to hold 160 species.\n>>>>"
+  },
+  {
+    "id": "T-02",
+    "description": "The report says: \"With 3 genotype classes there are 2 degrees of freedom, so p = 0.094 and the sample is compatible with Hardy–Weinberg equilibrium.\" (TB-14) The allele frequency of 0.64 was not given in advance but estimated from the same 200 snails, and each estimated parameter costs a degree of freedom. That leaves 3 − 1 − 1 = 1. For χ² = 4.72 with 1 degree of freedom p is 0.030, so the deviation is significant at the 5% level and the conclusion has to be turned round.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nWith 3 genotype classes there are 2 degrees of freedom, so p = 0.094 and the sample is compatible with Hardy–Weinberg equilibrium.\n==== REPLACE\nThe allele frequency was estimated from the same counts, which leaves 1 degree of freedom, so p = 0.030 and the sample departs from Hardy–Weinberg equilibrium at the 5% level.\n>>>>"
+  },
+  {
+    "id": "T-03",
+    "description": "The confidence interval in TB-02 is too wide. A 95% interval is the mean plus or minus 1.96 standard errors, and 1.96 × 0.685 is 1.34, not 1.51. The limits should read 6.66 and 9.34 plants per quadrat; the factor 2.201 has no place in an interval for a mean.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nWith Student's t for 11 degrees of freedom (2.201), the 95% confidence interval of the mean is 6.49 to 9.51 plants per quadrat.\n==== REPLACE\nWith the normal quantile 1.96, the 95% confidence interval of the mean is 6.66 to 9.34 plants per quadrat.\n>>>>"
+  },
+  {
+    "id": "T-04",
+    "description": "Unit slip in TB-28: 0.25 W over 24 h is 6.0 watt-hours, not 6.0 kJ. In joules it is 0.25 J/s × 86,400 s = 21,600 J, so 21.6 kJ.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nKept up over 24 hours, this rate amounts to 6.0 kJ.\n==== REPLACE\nKept up over 24 hours, this rate amounts to 21.6 kJ.\n>>>>"
+  },
+  {
+    "id": "T-05",
+    "description": "The mechanism given in TB-20 is the reverse of what happens. In the light, proton pumps in the membrane of the guard cells drive the uptake of potassium ions. The water potential inside the cells falls, water follows by osmosis, the cells swell, and because of the build of their walls they bow apart and open the pore. Loss of potassium ions and water, as the report has it, closes the stoma. The other sentence of the claim is fine.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nStomata open in the light because the guard cells lose potassium ions and water and become flaccid.\n==== REPLACE\nStomata open in the light because the guard cells take up potassium ions and water and become turgid.\n>>>>"
+  },
+  {
+    "id": "T-06",
+    "description": "The conversion to watts in TB-21 is wrong. 560 kcal per day is 560,000 J per day, and divided by the 86,400 seconds of a day this gives 6.5 W. The stated 27.1 W is about 4 times too high.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nWith 4.184 kJ per kcal this corresponds to 27.1 W.\n==== REPLACE\nWith 1,000 J per kcal this corresponds to 6.5 W.\n>>>>"
+  },
+  {
+    "id": "T-07",
+    "description": "TB-12 uses the wrong degrees of freedom. The test compares 2 flower colours, so there are 2 degrees of freedom, and χ² = 0.391 then gives p = 0.82. The conclusion is not affected, but the p-value must be corrected.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nThe goodness-of-fit test gives χ² = 0.391 with 1 degree of freedom and p = 0.53, so the data agree with simple dominance.\n==== REPLACE\nThe goodness-of-fit test gives χ² = 0.391 with 2 degrees of freedom and p = 0.82, so the data agree with simple dominance.\n>>>>"
+  },
+  {
+    "id": "T-08",
+    "description": "TB-03 states: \"The meadow covers 1.8 ha, that is 1,800 m²\". A hectare is 10,000 m², so 1.8 ha is 18,000 m². At 32 plants per m² the meadow then holds about 576,000 cowslips, 10 times the number in the report.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nThe meadow covers 1.8 ha, that is 1,800 m², and at the density of TB-01 it holds about 57,600 cowslips.\n==== REPLACE\nThe meadow covers 1.8 ha, that is 18,000 m², and at the density of TB-01 it holds about 576,000 cowslips.\n>>>>"
+  },
+  {
+    "id": "T-09",
+    "description": "TB-17 averages the 4 breeding numbers arithmetically. Genetic drift adds up through the terms 1/(2N) of the single generations, so the effective size over several generations is the harmonic mean: 4 / (1/100 + 1/20 + 1/150 + 1/120) = 4 / 0.075 = 53.3. The generation with only 20 animals weighs far more than the arithmetic mean suggests, and the difference matters for the management of the herd.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nIts effective size over this period is the arithmetic mean of these numbers, 97.5 animals.\n==== REPLACE\nIts effective size over this period is the harmonic mean of these numbers, 53.3 animals.\n>>>>"
+  },
+  {
+    "id": "T-10",
+    "description": "The value of 25.8% in TB-25 cannot be right. The predictive value is a property of the test and is fixed by its sensitivity and specificity, and the claim itself says that both stay the same. How common deafness is in a breed does not enter into it, so the figure has to remain 65.4%.",
+    "proposed_fix": "State that the positive predictive value is 65.4% in every breed, whatever the prevalence."
+  },
+  {
+    "id": "T-11",
+    "description": "In TB-08 the marked animals are counted on both sides. The second factor of the Lincoln–Petersen estimate must be the number of animals caught for the first time, 75 − 21 = 54, which gives 84 × 54 / 21 = 216 animals. Chapman's version has to be changed in the same way and gives 211.5. As it stands, the report overstates the population by 84 animals.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nThe Lincoln–Petersen estimate is 84 × 75 / 21 = 300 animals, and Chapman's nearly unbiased version, 85 × 76 / 22 − 1, gives 292.6.\n==== REPLACE\nThe Lincoln–Petersen estimate is 84 × 54 / 21 = 216 animals, and Chapman's nearly unbiased version, 85 × 55 / 22 − 1, gives 211.5.\n>>>>"
+  },
+  {
+    "id": "T-12",
+    "description": "TB-22 uses \"22.4 L per mol\" for a gas at 25 °C. That value belongs to 0 °C and 101.3 kPa. With R·T/p = 8.314 J/(mol·K) × 298.15 K / 101,300 Pa the molar volume is 0.02447 m³ per mol, or 24.5 L per mol. The 36.7 mL of oxygen are therefore 1.50 mmol, and the uptake in the report is 9% too high.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nThe molar volume of an ideal gas under these conditions is 22.4 L per mol, so the uptake is 1.64 mmol per hour.\n==== REPLACE\nThe molar volume of an ideal gas under these conditions is 24.5 L per mol, so the uptake is 1.50 mmol per hour.\n>>>>"
+  },
+  {
+    "id": "T-13",
+    "description": "TB-07 reads the implication backwards. All plots above 300 m hold rowan, but the report itself counts 13 plots with rowan and only 9 above 300 m, so 4 plots with rowan lie at or below 300 m. Finding rowan in plot 14 does not tell us how high it lies.",
+    "proposed_fix": "Replace the conclusion with the statement that rowan leaves the altitude of plot 14 open, because 4 of the 13 rowan plots lie at or below 300 m."
+  },
+  {
+    "id": "T-14",
+    "description": "The recombination fraction in TB-15 has the wrong denominator. Recombinants are compared with the parental types, of which there are 412 + 398 = 810, so the fraction is 190/810 = 0.235 and the loci lie 23.5 cM apart.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nThe recombination fraction is 190/1,000 = 0.19, which without correction for double crossovers places the loci 19 cM apart.\n==== REPLACE\nThe recombination fraction is 190/810 = 0.235, which without correction for double crossovers places the loci 23.5 cM apart.\n>>>>"
+  },
+  {
+    "id": "T-15",
+    "description": "TB-26 analyses the nest boxes with the wrong test. There are 8 boxes in oak wood and 8 in pine wood, so the data form 8 pairs, and for pairs the paired t-test is required. The differences are 1, −1, 3, 1, 1, 2, −1 and 2 eggs; their mean is 1.00 and their standard deviation 1.41, hence t = 1.00 / (1.41/√8) = 2.00 with 7 degrees of freedom. The pooled standard deviation of 1.035 has no meaning for such data and should go.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nThe means are 9.25 and 8.25 eggs, the pooled standard deviation is 1.035, and the unpaired t-test gives t = 1.93 with 14 degrees of freedom.\n==== REPLACE\nThe means are 9.25 and 8.25 eggs, the standard deviation of the 8 differences is 1.41, and the paired t-test gives t = 2.00 with 7 degrees of freedom.\n>>>>"
+  },
+  {
+    "id": "T-16",
+    "description": "Arithmetic in TB-05: 1 − 0.3256 is 0.6744, not 0.7744. The sum of the squares itself is correct.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nSimpson's index of diversity, 1 − Σ p², is therefore 0.7744.\n==== REPLACE\nSimpson's index of diversity, 1 − Σ p², is therefore 0.6744.\n>>>>"
+  },
+  {
+    "id": "T-17",
+    "description": "The report says in TB-18 that a leaf of 45.0 cm² has an area of 4.50 × 10⁻³ m². With 100 cm to the metre, 45.0 cm² is 0.450 m². Net photosynthesis is then 0.054 / 0.450 = 0.120 µmol per m² and second, 100 times less than stated.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nThe area is 4.50 × 10⁻³ m², so net photosynthesis is 12.0 µmol per m² and second.\n==== REPLACE\nThe area is 0.450 m², so net photosynthesis is 0.120 µmol per m² and second.\n>>>>"
+  },
+  {
+    "id": "T-18",
+    "description": "The control in TB-23 cannot do its job. Living peas in the second respirometer use up oxygen as well, so subtracting its reading removes the very signal that is to be measured. What is needed is a vessel that reacts to temperature and pressure only: the same volume, filled with something that does not respire, for example glass beads.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nIt held the same number of germinating peas from the same batch, and its reading was subtracted from that of the first.\n==== REPLACE\nIt held glass beads of the same total volume as the peas instead of living seeds, and its reading was subtracted from that of the first.\n>>>>"
+  },
+  {
+    "id": "T-19",
+    "description": "TB-13 overstates the heterozygotes. The chance of an AB snail is the product of the 2 allele frequencies, 0.64 × 0.36 = 0.2304, and 200 times that is 46.08. The report has doubled the number without giving a reason, and every later use of the expected numbers is affected.",
+    "proposed_fix": "Change the expected number of AB snails from 92.16 to 46.08."
+  },
+  {
+    "id": "T-20",
+    "description": "The limits of the interval in TB-27 are correct, but the conclusion is not. A range from −0.11 to 2.11 eggs includes 0, and that is what decides: the difference is not significant at the 5% level (p = 0.074). How much of the range lies above 0 plays no part. The data are compatible with no difference between the woods.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nSince most of this range lies above 0, clutches in oak wood are significantly larger at the 5% level.\n==== REPLACE\nSince this range includes 0, the difference in clutch size is not significant at the 5% level (p = 0.074).\n>>>>"
+  },
+  {
+    "id": "T-21",
+    "description": "TB-14: wrong number of degrees of freedom. The allele frequency was fitted to the data, so 1 remains, the critical value at the 5% level is 3.84, and 4.72 lies above it.",
+    "proposed_fix": "Give 1 degree of freedom and p = 0.030, and say that the sample departs from Hardy–Weinberg equilibrium at the 5% level."
+  },
+  {
+    "id": "T-22",
+    "description": "Pielou's evenness in TB-04 is referred to the wrong maximum. The report writes \"The maximum for 5 species is ln 5 = 1.609\", but diversity is greatest when every stem belongs to a different species, and with 100 stems that maximum is ln 100 = 4.605. The evenness is therefore 1.309 / 4.605 = 0.284, which describes a strongly uneven stand.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nThe maximum for 5 species is ln 5 = 1.609, so the evenness is 0.813.\n==== REPLACE\nThe maximum for 100 stems is ln 100 = 4.605, so the evenness is 0.284.\n>>>>"
+  },
+  {
+    "id": "T-23",
+    "description": "The energy balance in TB-11 does not close. 584 − 362 leaves 222 kJ assimilated, and 222 − 141 leaves 81 kJ, not 101 kJ. With the stated remainder the parts would add up to 604 kJ, 20 kJ more than was eaten.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nThe remainder, 101 kJ per m² and year, goes into growth and reproduction.\n==== REPLACE\nThe remainder, 81 kJ per m² and year, goes into growth and reproduction.\n>>>>"
+  },
+  {
+    "id": "T-24",
+    "description": "The specificity in TB-24 is wrong. It is the share of truly hearing dogs among those that pass the test, 342 of 348, so 98.3%.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nIts sensitivity is 85.0% and its specificity 95.0%.\n==== REPLACE\nIts sensitivity is 85.0% and its specificity 98.3%.\n>>>>"
+  },
+  {
+    "id": "T-25",
+    "description": "TB-19 treats the 2 relative uncertainties as if they cancelled. They would do so only if the errors of mass and area went together, and the claim itself calls them independent. Independent relative uncertainties of a quotient add in quadrature, exactly as for a product: √(5² + 4²) = 6.4%. For 80.0 g per m² that is 5.1 g per m², more than 6 times the stated 0.8 g per m².",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nBecause mass and area enter as a quotient, their relative uncertainties of 5% and 4% subtract, and the result is uncertain by 1%, or 0.8 g per m².\n==== REPLACE\nBecause the uncertainties are independent, the relative uncertainties of 5% and 4% add in quadrature, and the result is uncertain by 6.4%, or 5.1 g per m².\n>>>>"
+  },
+  {
+    "id": "T-26",
+    "description": "The growth rate in TB-09 is too low. The herd grew by 66 animals on 120, which is 55% in 5 years or 11% per year, so r = 0.110 per year. The doubling time shortens accordingly to ln 2 / 0.110 = 6.3 years, and the forecast for the reserve has to be revised.",
+    "proposed_fix": "<<<< SEARCH TB-DOC.md\nIf growth is exponential, then r = ln(186/120)/5 = 0.0877 per year, and the doubling time is ln 2 / r = 7.9 years.\n==== REPLACE\nIf growth is exponential, then r = (186/120 − 1)/5 = 0.110 per year, and the doubling time is ln 2 / r = 6.3 years.\n>>>>"
+  },
+  {
+    "id": "T-27",
+    "description": "TB-16 makes the herd smaller than it is. The effective population size is the number of animals that breed, and 10 males and 40 females are 50. The loss of heterozygosity is then 1/(2 × 50) = 1.00% per generation, and 90.4% remains after 10 generations.",
+    "proposed_fix": ""
+  },
+  {
+    "id": "T-28",
+    "description": "22.4 L per mol is the molar volume at 0 °C. At the 25 °C of TB-22 it is 24.5 L per mol, which brings the oxygen uptake down to 1.50 mmol per hour.",
+    "proposed_fix": ""
+  }
+]

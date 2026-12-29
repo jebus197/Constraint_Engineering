@@ -48,14 +48,21 @@ def _reset():
     R.set_panel_cwd(None)
 
 
-def test_the_seat_dispatcher_confines_itself_on_its_own_thread(tmp_path, monkeypatch):
+@pytest.mark.parametrize("own", [False, True])
+def test_the_seat_dispatcher_confines_itself_on_its_own_thread(tmp_path, monkeypatch, own):
     """THE REGRESSION, executed.
 
     Calls the real `_dispatch_single_model` from a real pool worker with an
     unroutable api, so the confinement prologue runs and the dispatch then fails
     without contacting anything. Asserts the cwd was set ON THE WORKER, with the
     configured value. Before the fix nothing was set at all.
+
+    `own`: a paid start with several instances of 1 model makes a folder for each inside the
+    configured one, and the reviewer then works in its own (2026-12-28).
     """
+    if own:
+        (tmp_path / "PROBE").mkdir()
+    expected = str(tmp_path / "PROBE") if own else str(tmp_path)
     calls = []
     real = R.set_panel_cwd
 
@@ -83,7 +90,7 @@ def test_the_seat_dispatcher_confines_itself_on_its_own_thread(tmp_path, monkeyp
         "the seat dispatcher never set a panel cwd on its own thread, so every seat "
         f"would launch in the repository. calls seen: {calls}"
     )
-    assert any(p == str(tmp_path) for _, p in on_worker), (
+    assert any(p == expected for _, p in on_worker), (
         f"the worker set a cwd, but not the configured one: {on_worker}"
     )
 

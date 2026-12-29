@@ -119,6 +119,9 @@ class RunEvidence:
     wall_clock_cap_s: float = 0.0
     #: Both stop gates agreed in this round and no phase is left, so the run ends by itself.
     converged: bool = False
+    #: The Claude program's own notice in this round that the plan's share is used up
+    #: (`cost_ledger.plan_used_up`), or "".
+    plan_used_up: str = ""
     #: The gamma gate has nothing against the run: its side is met, or nothing critical was ever
     #: found and only quiet rounds are missing. `gamma_critical` is 0.0 then too: while no
     #: critical finding has settled there is no curve, and that 0.0 is not a slope.
@@ -297,6 +300,21 @@ def assess(evidence: RunEvidence, thresholds: Thresholds | None = None) -> Verdi
             reasons=("both stop gates agreed in this round, so the run ends by itself and a "
                      "pause could only interrupt it",),
             measured=measured, caveat=caveat,
+        )
+
+    # ── PLAN_USED_UP ──
+    # The founder's ruling of 2026-12-29: where the plan's share runs out, the work pauses. Until
+    # then a paid run went on with the reviewers that cost money, without the free ones and
+    # without a single calculation. A person is asked about each reason once, and a plan can run
+    # out again after it was refilled: so the round stands in the name of this one.
+    if evidence.plan_used_up:
+        return Verdict(
+            True, f"PLAN_USED_UP_IN_ROUND_{evidence.round_idx}",
+            reasons=(f"the Claude program said in the place of an answer: {evidence.plan_used_up}",
+                     "the free reviewers and every calculation live on that plan, so each further "
+                     "round would be paid for without them. Nothing is lost by waiting: carried on "
+                     "when the share is there again, the run goes on with its next round"),
+            measured=measured,
         )
 
     # ── MECHANICALLY_BROKEN ───────────────────────────────────────────────────

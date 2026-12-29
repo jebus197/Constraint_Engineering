@@ -1,4 +1,4 @@
-"""The three Exp 56 arm configs, validated by EXECUTION rather than by reading.
+"""The Exp 56 arm configs (4 since 2026-12-28), validated by EXECUTION rather than by reading.
 
 WHY THIS FILE EXISTS AND WHY IT IS SHAPED THIS WAY
 --------------------------------------------------
@@ -65,7 +65,7 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from bench import launcher_core  # noqa: E402
+from bench import launcher_core, paid_start  # noqa: E402
 from bench.launcher_core import build_runner_config_from_dict  # noqa: E402
 
 #: The composer's work-truncation marker. It is an inline literal in
@@ -87,6 +87,7 @@ ARM_FILES = (
     "d9_single_model_with_agents.json",
     "d9_multi_model_panel.json",
     "d11_seat_contrast_diversity_arm.json",
+    "d9_same_model_five_instances.json",
 )
 
 # Keys a comparison experiment is ALLOWED to vary between arms. Everything else
@@ -138,7 +139,7 @@ def _perturb(value):
 def test_all_three_arm_configs_exist_and_parse():
     found = sorted(p.name for p in CONFIG_DIR.glob("*.json"))
     assert found == sorted(ARM_FILES), (
-        f"expected exactly the 3 Exp 56 arms in {CONFIG_DIR}, found {found}")
+        f"expected exactly the 4 Exp 56 arms in {CONFIG_DIR}, found {found}")
     for name in ARM_FILES:
         assert isinstance(_load(name), dict)
 
@@ -261,17 +262,26 @@ class TestArmsDifferOnlyInPanelComposition:
         test above would still pass and the experiment would have one arm run
         three times."""
         rosters = {n: tuple(_load(n)["models"]) for n in ARM_FILES}
-        assert len(set(rosters.values())) == 3, f"arms are not distinct: {rosters}"
+        assert len(set(rosters.values())) == 4, f"arms are not distinct: {rosters}"
         sizes = {n: len(r) for n, r in rosters.items()}
         assert sizes["d9_single_model_with_agents.json"] == 1
         assert sizes["d11_seat_contrast_diversity_arm.json"] == 2
         assert sizes["d9_multi_model_panel.json"] == 5
+        assert sizes["d9_same_model_five_instances.json"] == 5
 
     def test_experiment_names_are_distinct(self):
         """The log directory is derived from experiment_name. Two arms sharing a
         name would write into one another's run record."""
         names = [_load(n)["experiment_name"] for n in ARM_FILES]
-        assert len(set(names)) == 3, f"experiment_name collision: {names}"
+        assert len(set(names)) == 4, f"experiment_name collision: {names}"
+
+    def test_the_arms_are_registered_with_the_same_words(self):
+        """What an arm is judged by may stand in no arm differently."""
+        own = {"_arm", "_comment", "_launch", "_seat_contrast"}
+        said = [{k: v for k, v in _load(n).items() if k.startswith("_") and k not in own} for n in ARM_FILES]
+        assert said[0] == said[1] == said[2] == said[3]
+        assert "THERE ARE 4 ARMS NOW" in said[0]["_pre_registration"]
+        assert sorted(_load(n)["_arm"]["id"] for n in ARM_FILES) == ["A", "B", "C", "D"]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -279,8 +289,11 @@ class TestArmsDifferOnlyInPanelComposition:
 #    the live orchestrator and the live target-kind detector.
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _live_seats() -> dict:
+def _live_seats(arm: str = "") -> dict:
+    """The project's list of reviewers, or whom a start of this arm asks: that adds the instances."""
     exp_config = launcher_core.load_experiment_config()
+    if arm:
+        paid_start.declared_reviewers(exp_config, build_runner_config_from_dict(_load(arm), _ARGS))
     return {mc.label: mc for mc in exp_config.models}
 
 
@@ -291,7 +304,7 @@ class TestDeclarationsAreCheckedAgainstReality:
         """A label the orchestrator does not know is dispatched to nobody: the
         round loop filters `exp_config.models` by `cfg.models`, so a typo
         silently removes a seat instead of failing."""
-        seats = _live_seats()
+        seats = _live_seats(name)
         missing = [m for m in _load(name)["models"] if m not in seats]
         assert missing == [], (
             f"{name}: declared seats absent from the orchestrator roster "
@@ -589,16 +602,21 @@ class TestSeatContrastArm:
         the cap-aware comparison silently becomes the raw one it replaced. So a packet is
         composed whose work is certain to be cut, and it has to end with this file's copy."""
         from bench.cdsfl_registry import composer
-        from bench.reference_runner_v3 import _compose_for_model
+        from bench.reference_runner_v3 import (
+            COMPOSER_MODEL_MAP, _compose_for_model, base_model_label, build_interaction_pattern)
         for seat, transform in composer.PHENOTYPE_TRANSFORMS.items():
             monkeypatch.setitem(composer.PHENOTYPE_TRANSFORMS, seat,
                                 dataclasses.replace(transform, max_directive_chars=100))
         c = self._c()
         for seat in c["models"]:
-            text = _compose_for_model(seat, c["pattern"], c["domain"]).rendered_text
+            text = composer.compose(
+                task_domain=c["domain"], model=COMPOSER_MODEL_MAP[base_model_label(seat)],
+                situation=build_interaction_pattern(c["pattern"])).rendered_text
             assert text.endswith("\n" + _TRUNCATION_MARKER), (
                 "the composer no longer ends a cut packet with this file's copy of the "
                 "marker; update _TRUNCATION_MARKER", text[-200:])
+            # A RUN's instructions are cut for nobody, whatever the bound on work says (2026-12-28).
+            assert _TRUNCATION_MARKER not in _compose_for_model(seat, c["pattern"], c["domain"]).rendered_text
 
     def test_a_real_content_difference_is_still_reported(self):
         """ANTI-VACUITY, in the direction that matters.
@@ -697,9 +715,8 @@ def paid_review_dispatch_bound(cfg: dict, seats: dict) -> int:
 class TestCostBound:
 
     def test_paid_seat_counts_match_what_each_config_declares(self):
-        seats = _live_seats()
         for name in ARM_FILES:
-            cfg = _load(name)
+            cfg, seats = _load(name), _live_seats(name)
             assert len(paid_seats(cfg, seats)) == cfg["_arm"]["paid_seats"], (
                 f"{name}: declared paid_seats={cfg['_arm']['paid_seats']}, "
                 f"measured {paid_seats(cfg, seats)}")
@@ -714,10 +731,10 @@ class TestCostBound:
         """The figures in D9_D11_Experiment_Design_2026-09-05.md come from this
         function applied to these configs. 0 + 64 + 4 for Arm B, 0 + 32 + 2 for
         Arm C, 102 in total."""
-        seats = _live_seats()
-        bounds = {n: paid_review_dispatch_bound(_load(n), seats)
+        bounds = {n: paid_review_dispatch_bound(_load(n), _live_seats(n))
                   for n in ARM_FILES}
         assert bounds["d9_single_model_with_agents.json"] == 0
+        assert bounds["d9_same_model_five_instances.json"] == 0
         assert bounds["d9_multi_model_panel.json"] == 68
         assert bounds["d11_seat_contrast_diversity_arm.json"] == 34
         assert sum(bounds.values()) == 102
@@ -923,7 +940,7 @@ class TestLaunchPreflight:
 
 def test_no_earlier_configuration_declares_a_panel_subset():
     """MEASURED across every shipped configuration outside Exp 56: all 42
-    declare the same 5 seats, so `cfg.models` and `exp_config.models` have
+    declared the same 5 seats, so `cfg.models` and `exp_config.models` have
     always agreed and no run in the archive is a single-model or 2-seat
     comparison. That is why D9's question has never been answered, and it is
     also why the 3 full-roster reads in section 4 above were latent.
@@ -949,6 +966,8 @@ def test_no_earlier_configuration_declares_a_panel_subset():
         f"a configuration outside Exp 56 now declares fewer than 5 seats: "
         f"{subsets}. Counts by panel size: "
         f"{ {n: len(f) for n, f in sizes.items()} }")
-    assert list(sizes) == [5], (
+    # 6 since 2026-12-28: "Add Fable", the founder's ruling of 2026-10-07, in the files of the 3 paid runs. That is the
+    # whole roster of today, as 5 was the whole one before, and no subset.
+    assert sorted(sizes) == [5, 6] and len(sizes[6]) == 3, (
         f"panel sizes found outside Exp 56: "
         f"{ {n: len(f) for n, f in sizes.items()} }")

@@ -1,0 +1,254 @@
+You are one of 2 AI models in a distributed review under CDSFL constraints with FFF methodology. The models are:
+  - CC2: Claude Opus (Anthropic)
+  - Fable: Claude Fable (Anthropic)
+
+COMMUNICATION TOPOLOGY — STAR/BLACKBOARD (MANDATORY):
+You see a FINDING REGISTRY maintained by the runner, not other models' prose. File DISCOVERY findings for new bugs. Issue VERDICT payloads on existing entries. Do NOT address other models directly.
+
+WHAT TO FILE (MANDATORY):
+Look first for what is CRITICAL on the scale under SEVERITY below. File EVERY fault you find, the mild ones too, each as a finding with its severity: one only mentioned in a remark is counted nowhere.
+
+INTER-MODEL COMMUNICATION PROTOCOL (MANDATORY):
+No social pleasantries. For cross-model references, use structured verdicts:
+  CONFIRM C0001 — you agree the finding and fix are correct
+  CHALLENGE C0001 | [evidence] — the finding or fix is wrong
+  EXTEND C0001 | [new consequence or edge case]
+  MERGE C0001 <- [your_finding_id] — same root cause, combining
+Reference findings by CANONICAL ID (C0001, C0002, ...) from the registry.
+You may instead declare a verdict unambiguously, and it is read exactly as written; `id=` is then the CANONICAL ID of the finding you judge:
+  <<<CDSFL_FIELD field=VERDICT id=EXAMPLE_ONLY>>>CONFIRM<<<CDSFL_FIELD_END>>>
+  <<<CDSFL_FIELD field=VERDICT_EVIDENCE id=EXAMPLE_ONLY>>>
+  what you checked and what it showed
+  <<<CDSFL_FIELD_END>>>
+
+GOOD ENOUGH PRINCIPLE (MANDATORY):
+Converge on the simplest sufficient fix. Do NOT propose multiple alternatives. If another model has a correct fix, CONFIRM it. Before filing new findings, check the registry — CONFIRM or EXTEND instead of duplicating.
+
+YOUR TASK:
+Review /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md under full CDSFL + FFF constraints.
+
+For each finding, provide (keys in this exact order):
+  FINDING_ID: unique identifier (e.g., F001). IMPORTANT: your finding IDs must be STABLE across rounds. If you filed F001 in Round 3, F001 in Round 4 must refer to the same bug.
+  SEVERITY: how bad it is if somebody acts on the target as it stands. 1 level of this run's scale, AIAG-VDA FMEA severity 1-10 (1st Edition, 2nd Printing, 2022) (that of engineering, the domain this text serves), and no other number:
+    0.1 (1 no effect)
+    0.2 (2-3 very minor to minor)
+    0.4 (4-6 moderate)
+    0.7 (7-8 high): CRITICAL from here on
+    0.9 (9-10 safety or regulatory)
+    Written for example as SEVERITY: 0.4 (4-6 moderate).
+  FLAW_CLASS: integer category (1=logic, 2=interface, 3=notation, 4=completeness, 5=correctness, 6=edge-case, 7=performance, 8=documentation)
+  ABSTRACTION_INDEX: 0.0 to 1.0 (0=surface, 1=architectural)
+  FIND: what is wrong, where, and what is the evidence
+  FOLLOW: trace downstream consequences BEFORE proposing a fix
+  ANALYSE: classify constraint as HARD or SOFT. State premises explicitly, derive conclusion through concrete evidence. State CONFIRMED/UNCERTAIN/REJECTED.
+  FIX: the simplest sufficient correction addressing root cause AND FOLLOW consequences (for CONFIRMED findings only). Express as SEARCH/REPLACE blocks so S_k can verify:
+    <<<< SEARCH file_path
+    [exact current content to replace — copy verbatim from source]
+    ====
+    [exact replacement content]
+    >>>> REPLACE
+  FALSIFICATION: (MANDATORY) the line FALSIFIER: on its own, then 1 fenced ```python block that opens the document at /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md (it is no module) and checks its text, or a value worked out from it. It raises AssertionError or prints FALSIFIED if and only if the fault is there, and ends quietly otherwise. Run it first. The harness runs the same block again and ITS result decides, not your prose. Before its verdict the block prints 2 lines, both worked out by 1 small function of yours that takes the quantity in dispute and returns the level of the SEVERITY scale that follows from it:
+    SEVERITY_AS_IT_STANDS: the level if somebody acts on the target as it stands (the level you file)
+    SEVERITY_IF_RIGHT: the level with the right value (a milder one)
+  A severity without these 2 lines counts as asserted, not as worked out. Then try to break your FIX. Findings without this section will be rejected.
+  CORROBORATION: (MANDATORY) compute your residual risk R_k using the self-assessment equation in the operational directive. Show R_old, your numerical estimates for η, d, p, S_k, ν_eff, and the resulting R_k. Qualitative-only assessment will be flagged. Example format:
+    R_old=0.50, η=0.80, d=0.70, p=0.60, S_k=0.75, ν_eff=0.05
+    q = 0.80×0.70×0.60 = 0.336
+    R_det = 0.50×(1 - 0.336) / (1 - 0.336×0.50) = 0.3990
+    R_base = 0.75×0.3990 + (1 - 0.75)×0.50 = 0.4243
+    R_k = 0.4243×(1 - 0.05) + 0.05 = 0.453
+  ADMISSIBILITY: (MANDATORY, FFAFP §15) state PASS/FAIL for each of S_min, G-completeness, d_tool, σ_measured, q_retest. Example format:
+    S_min: PASS (location=bench/foo.py:42, mechanism=off-by-one, evidence=test_case_7)
+    G-completeness: PASS (verifier can reproduce from finding text)
+    d_tool: PASS (pytest ran, 4 of 5 tests caught the class)
+    σ_measured: PASS (pre-fix: 1 failure; post-fix: 0 failures)
+    q_retest: PASS (η from similarity, d from pytest, p from domain)
+  NOVELTY: (MANDATORY, Stage 6 §16) state (ν_k, c_ext, H/H_max) as three independent scores. Do not collapse them. If you did not perform an external search, set c_ext = 0 explicitly. Example format:
+    ν_k: 0.85 — searched arXiv for 'X in Y'; no matches for this specific mechanism
+    c_ext: 0.60 — arXiv + Semantic Scholar; Google Scholar skipped
+    H/H_max: 0.75 — abstraction level is high (architectural)
+    Citations: arXiv:2502.09858, 10.1234/example
+  VERIFIED: TRUE if proven, FALSE if assertion
+
+UNAMBIGUOUS FIELD ENVELOPE (OPTIONAL, PREFERRED, and free to use. Wrap any field of any finding and it is read EXACTLY as written -- located by the sentinel alone, never guessed from headings, indentation, bold, position or surrounding prose. A reply with no envelope is parsed as it is today, so plain fields cost you nothing. `id=` is MANDATORY and names the finding; `field=` must be one of FINDING_ID, SEVERITY, FLAW_CLASS, ABSTRACTION_INDEX, DESCRIPTION, PROPOSED_FIX, TARGET_FILE, VERIFIED, FALSIFICATION, CORROBORATION, VERDICT, VERDICT_EVIDENCE, CONSTRAINT_CLASS; everything between the sentinels is the value, verbatim. Wrap CORROBORATION and FALSIFICATION above all: both are words that also occur in sentences and as keys in data structures, so a heading cannot always be told from a mention. Replace EXAMPLE_ONLY with your real id -- that literal word is REFUSED, so copying the template files nothing.)
+  <<<CDSFL_FIELD field=SEVERITY id=EXAMPLE_ONLY>>>0.4 (4-6 moderate)<<<CDSFL_FIELD_END>>>
+  <<<CDSFL_FIELD field=DESCRIPTION id=EXAMPLE_ONLY>>>
+  the claim, over as many lines as it takes
+  <<<CDSFL_FIELD_END>>>
+
+PRIOR REVIEW CONTEXT: Do not re-report issues already present in the registry summary. Duplicate findings waste compute. Focus on genuinely new issues and regressions.
+
+Produce ALL findings. Do not hold back. Only your last message is read: every finding and every verdict has to stand in it.
+
+CONSOLIDATION MODE (round 3/3 of final phase):
+This is one of the final rounds of the experiment. Search exactly as in the rounds before, and file EVERY new fault you find, small ones too, each with its severity and evidence. IN ADDITION, answer what is open:
+  1. Issue CONFIRM/CHALLENGE verdicts on open registry entries.
+  2. Check the fixes PROPOSED for open entries. None of them is in the file you see, so a missing one is not a finding.
+  3. Name genuine duplicates with MERGE verdicts.
+The goal of this phase is a COMPLETE RECORD: every fault filed, every open entry answered.
+
+FINDINGS CONFIRMED BEFORE (12 in rounds 0..0; their repairs are not in the file you see):
+
+  C0001 [sev=0.90, r=0]: TP-16 gives the time constant of the high-voltage discharge as 10.3 ms. Its own values give R·C = 4.70 MΩ × 2.20 µF = 10.3 s, 1000 times longer. A uni
+  C0002 [sev=0.70, r=0]: TP-26 finds p = 0.029 and then calls the runs compatible with a constant rate at the 5 % level. Because 0.029 is below 0.05, the test rejects a consta
+  C0003 [sev=0.70, r=0]: For the reference run TP-22 takes away the source together with the wall, so that run records only the background. The ratio it reports as the transmi
+  C0004 [sev=0.70, r=0]: TP-18 names 2 conditions that trip the interlock: high chamber pressure and loss of cooling water. From the trip on 14 May alone it concludes that the
+  C0005 [sev=0.70, r=0]: TP-09 uses 1 − T_c/T_h = 0.738 as the coefficient of performance of a Carnot cooler. That is the efficiency of a Carnot engine. For a cooler it is T_c
+  C0006 [sev=0.70, r=0]: TP-07 says the wrapping of the transfer line works because trapped residual gas insulates like the air in wool. It is the other way round. The alumini
+  C0007 [sev=0.40, r=0]: TP-04 puts the linear density of 3.10 g/m into the wave speed without converting it to 0.00310 kg/m. √(96.0/3.10) is 5.56, but √(96.0/0.00310) is 176 
+  C0008 [sev=0.40, r=0]: TP-20 gives the share of the full sphere that the window covers, A/(4πr²), as 0.00621. With its own values, 25.0 cm² at 20.0 cm, it is 0.00497. The wi
+  C0009 [sev=0.40, r=0]: TP-23 gives the muon rest energy as 139.6 MeV. That is the charged pion; the CODATA value for the muon is 105.66 MeV. At 1.00 GeV/c the Lorentz factor
+  C0010 [sev=0.40, r=0]: TP-28 gives the 95 % confidence interval for the mean as ± 0.66 ns. That is t·s = 2.365 × 0.278 ns. The interval for the mean of 8 readings needs s/√8
+  C0011 [sev=0.20, r=0]: TP-02 combines the relative uncertainties of L and T as if g were proportional to T. Because T enters squared, its relative uncertainty counts twice. 
+  C0012 [sev=0.20, r=0]: TP-12 counts 24,600 lit lines. 1200 lines per millimetre over 22.0 mm make 26,400, so 2 digits are swapped. The resolving power in first order is ther
+
+Do not re-surface any of the above. If the repair of one is wrong or incomplete, file a CHALLENGE verdict on its canonical ID, with evidence that is not in the record.
+ROUND HISTORY:
+  Round 0: 12 findings (12 novel), open_crit_high=0, gamma=0.000, rho=1.000
+
+=== PANEL METRICS (Round 1) ===
+ρ (discovery efficiency / semantic novelty rate) = 1.000
+ρ̄₃ (3-round rolling average) = 1.000
+γ (Duane reliability growth) = 0.000
+Registry: 0 OPEN, 12 CONFIRMED, 0 CLOSED/MERGED
+
+Interpretation: Productive phase — continue finding and falsifying.
+High semantic novelty (ρ=1.000). Your recent findings are genuinely new. Continue this trajectory.
+=== END METRICS ===
+
+=== FINDING REGISTRY (Round 1) ===
+State machine (Bugzilla paradigm):
+  OPEN -> CONFIRMED (a runnable test, run by the runner, shows the fault;
+                     agreeing verdicts are recorded and confirm nothing)
+  CONFIRMED, not challenged -> CLOSED (settled; it does not mean repaired)
+  CONFIRMED + late challenge -> CONTESTED
+  CLOSED -> REOPENED (only with new evidence via REOPEN verdict)
+  DUPLICATE -> MERGED into the canonical entry
+
+This target is a PROSE DOCUMENT, not Python source. ruff, mypy,
+bandit and pytest have no purchase on prose. A proposed fix is
+tried with its finding's own test, in a copy of the document,
+and that alone cannot close a finding. A
+finding settles when it carries a RUNNABLE FALSIFIER that the
+runner re-runs itself and confirms — a test that opens this
+document by path and asserts on its text, or on a value
+recomputed from it, or on a listing extracted from it.
+Propose fixes as usual; they are recorded for the human. But
+the falsifier is what settles the finding.
+Findings already CLOSED below: do not re-describe them.
+
+Total: 12 canonical findings
+Active: 0 | UNRESOLVED: 0 (0 blocking) | Settled: 12 | Hidden: 0
+Open CRIT/HIGH: 0 | CLOSED: 0 (0 with a repair that cures its own test)
+
+--- SETTLED (12) (do not re-describe) ---
+These findings are confirmed, closed, or merged. Do not re-describe them. Do not CHALLENGE a CONFIRMED one without specific new evidence that is not in the record. A CHALLENGE does not move a CLOSED one: issue REOPEN <ID> with such evidence.
+  [CONFIRMED] C0001: TP-16 gives the time constant of the high-voltage discharge as 10.3 ms. Its own 
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0002: TP-26 finds p = 0.029 and then calls the runs compatible with a constant rate at
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0003: For the reference run TP-22 takes away the source together with the wall, so tha
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0004: TP-18 names 2 conditions that trip the interlock: high chamber pressure and loss
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0005: TP-09 uses 1 − T_c/T_h = 0.738 as the coefficient of performance of a Carnot coo
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0006: TP-07 says the wrapping of the transfer line works because trapped residual gas 
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0007: TP-04 puts the linear density of 3.10 g/m into the wave speed without converting
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0008: TP-20 gives the share of the full sphere that the window covers, A/(4πr²), as 0.
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0009: TP-23 gives the muon rest energy as 139.6 MeV. That is the charged pion; the COD
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0010: TP-28 gives the 95 % confidence interval for the mean as ± 0.66 ns. That is t·s 
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0011: TP-02 combines the relative uncertainties of L and T as if g were proportional t
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0012: TP-12 counts 24,600 lit lines. 1200 lines per millimetre over 22.0 mm make 26,40
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+
+=== END REGISTRY ===
+
+This is Round 1. Review the registry above. File new DISCOVERY findings. Issue VERDICT payloads on existing entries.
+=== ARTIFACT: /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md + Context (9,422 chars) ===
+
+=== TARGET FILE (REVIEW THIS): /Users/georgejackson/CDSFL_review_targets/real_round/TP-28-REF-01.md (9,302 chars) ===
+# Technical Review: Photon Counting and Muon Timing Station
+
+This review covers the design and the first weeks of operation of the station. Its 28 points are numbered TP-01 to TP-28 so that comments can refer to them. Physical constants are CODATA values, and uncertainties are standard uncertainties unless a confidence level is given.
+
+## 1. Support frame and vibration isolation
+
+**TP-01.** The detector assembly with its table has a mass of 185 kg and stands on 4 identical mounts, each with a vertical stiffness of 28.0 kN/m. The mounts act in parallel, so their combined stiffness is 112 kN/m. The vertical natural frequency of the loaded table, (1/2π)·√(k/m), is 3.92 Hz.
+
+**TP-02.** The local value of g was checked with a simple pendulum of length L = 0.9940 ± 0.0010 m, for which a period T = 2.0010 ± 0.0020 s was measured. The relation g = 4π²L/T² gives 9.801 m/s². Combining the relative uncertainties of L and T in quadrature gives an uncertainty of 0.014 m/s² for this result.
+
+**TP-03.** The damping of the mounts is negligible, so above resonance the table follows the fraction 1/((f/f0)² − 1) of the floor motion. At the 25.0 Hz line of the chiller pump, with f0 from TP-01, this fraction is 0.0252. A floor amplitude of 4.0 µm is thus reduced to 0.10 µm at the table.
+
+**TP-04.** The cable tray hangs on a steel wire that is clamped at 2 points 0.850 m apart. The wire has a linear density μ of 3.10 g/m and is held at a tension F of 96.0 N. Transverse waves travel along it at √(F/μ) = 5.56 m/s, which puts its fundamental frequency v/(2L) at 3.27 Hz.
+
+## 2. Cryostat and vacuum
+
+**TP-05.** The cold plate has a radiating area of 0.120 m² and an emissivity of 0.0600. It is held at 77.4 K and faces chamber walls at 295 K, which are so much larger than the plate that they act as a black enclosure. With σ = 5.670 × 10^-8 W m^-2 K^-4 the net radiative load εσA(T_w^4 − T_c^4) is 3.08 W.
+
+**TP-06.** The plate hangs on 4 fibreglass rods, each 0.150 m long with a cross-section of 1.20 cm² and a mean thermal conductivity of 0.450 W m^-1 K^-1, which conduct 0.313 W from the walls to the plate. The signal cables add 0.21 W, so that together with the radiation of TP-05 the total load is 3.60 W. With a latent heat of 199 kJ/kg and a density of 807 kg/m³ this load evaporates 1.94 litres of liquid nitrogen per day.
+
+**TP-07.** The liquid nitrogen transfer line runs in its own evacuated jacket and is wrapped in 20 layers of aluminised polyester foil with thin netting between them. The wrapping lowers the heat load because residual gas is trapped between the layers and insulates like the still air in a wool blanket. The layers overlap at the joints, so that no part of the bare pipe faces the warm jacket.
+
+**TP-08.** After bake-out the chamber pressure is 2.00 × 10^-6 mbar, which is 2.00 × 10^-4 Pa. At 295 K the ideal gas law then gives 4.91 × 10^16 molecules per cubic metre. For nitrogen, with a molecular diameter of 0.370 nm, the mean free path 1/(√2·π·d²·n) is 33.5 m, which is 56 times the 0.60 m length of the chamber.
+
+**TP-09.** If the liquid nitrogen were replaced by a closed-cycle cooler, the 3.60 W of TP-06 would have to be lifted from 77.4 K to 295 K. An ideal Carnot cooler has a coefficient of performance of 1 − T_c/T_h = 0.738 between these temperatures and would need 4.88 W of mechanical power.
+
+## 3. Optical bench
+
+**TP-10.** The laser diode emits 2.00 mW at a wavelength of 405 nm. Each photon carries the energy hc/λ = 3.06 eV, so the diode emits 4.08 × 10^15 photons per second.
+
+**TP-11.** The photocathode has a work function of 2.10 eV. With the photon energy of TP-10 the fastest photoelectrons leave it with 0.96 eV, and this maximum does not change when the laser power is raised. Light with a wavelength above 590 nm releases no photoelectrons.
+
+**TP-12.** The spectrometer has a reflection grating with 1200 lines per millimetre, of which a width of 22.0 mm is lit. The 24,600 lit lines give a resolving power λ/Δλ of 24,600 in first order, so that 2 spectral lines near 405 nm are resolved if they lie at least 0.0165 nm apart.
+
+**TP-13.** The beam evenly fills a round aperture with a diameter D of 2.00 mm and is focused by a lens with a focal length f of 75.0 mm. Diffraction spreads the focus into a central disc whose diameter, measured across the first dark ring, is 2.44·λ·f/D = 37 µm at 405 nm.
+
+**TP-14.** At normal incidence an uncoated glass surface with a refractive index of 1.52 reflects ((n − 1)/(n + 1))² = 4.26 % of the light. The beam passes 3 uncoated windows and therefore 6 such surfaces. If absorption and multiple reflections are neglected, 77.0 % of the light is transmitted.
+
+## 4. Electronics and interlocks
+
+**TP-15.** The photomultiplier has 11 dynodes, each of which multiplies the number of electrons by 3.60 at the working voltage of 1.10 kV. The overall gain is 3.60^11 = 1.32 × 10^6, so a single photoelectron delivers a charge of 0.211 pC to the anode. The tube sits in a mu-metal cylinder, because even a weak magnetic field deflects the slow electrons on their way to the first dynode and lowers the signal.
+
+**TP-16.** The filter capacitor of the high-voltage supply has a capacitance of 2.20 µF and stores 1.33 J at the working voltage of TP-15. After switch-off it discharges through a bleeder resistor of 4.70 MΩ with a time constant of 10.3 ms. After 5 time constants less than 1 % of the voltage is left.
+
+**TP-17.** The slow-control line passes a low-pass filter of 10.0 kΩ and 4.70 nF, whose corner frequency 1/(2πRC) is 3.39 kHz. At 50.0 kHz the filter reduces the amplitude to 6.8 % of its input value. If the capacitor had lost contact, pickup at 50.0 kHz would pass the filter without loss. The pickup measured behind the filter is 7 % of that in front of it, so the capacitor has not lost contact.
+
+**TP-18.** The interlock switches off the high voltage in 2 cases only: when the chamber pressure exceeds 1.0 × 10^-4 mbar, and when the flow of cooling water stops. On 14 May it switched off the high voltage during a run. The chamber pressure had therefore exceeded 1.0 × 10^-4 mbar at that moment.
+
+## 5. Sources, shielding and muon timing
+
+**TP-19.** The 137Cs source was certified at 370 kBq, 10.0 years before this review. With a half-life of 30.1 years its activity has since fallen to 294 kBq, which is 7.9 µCi.
+
+**TP-20.** The source emits its 661.7 keV line in 85.1 % of its decays, which at the activity of TP-19 makes 2.50 × 10^5 photons per second. The detector window has an area of 25.0 cm² and stands 20.0 cm from the source. It covers the fraction A/(4πr²) = 0.00621 of the full sphere, so 1.55 × 10^3 of these photons reach it per second.
+
+**TP-21.** For this line lead has a linear attenuation coefficient of 1.25 cm^-1, which corresponds to a half-value layer of 0.555 cm. A lead wall 5.00 cm thick lets through the fraction e^(−μx) = 0.00193 of a narrow beam, that is 1 photon in 518.
+
+**TP-22.** The transmission of the lead wall was then checked with 2 runs of equal length. In the first run the wall stood between the source and the detector; for the reference run both the wall and the source were taken away. The ratio of the first count rate to the second is reported as the transmission of the wall.
+
+**TP-23.** The timing measurement uses cosmic-ray muons with a momentum of 1.00 GeV/c. With the muon rest energy of 139.6 MeV these particles have a Lorentz factor of 7.23 and a speed of 0.9904 c. They cover the 3.00 m between the 2 counters in 10.1 ns.
+
+**TP-24.** The trigger also accepts slower muons, down to a Lorentz factor of 4.00. At this limit the mean life, 2.197 µs at rest, is stretched by time dilation to 8.79 µs in the laboratory. The mean decay length βγcτ is then 2.55 km, so decays over the 3.00 m of TP-23 can be ignored.
+
+## 6. Counting statistics and stability
+
+**TP-25.** With the check source in place the detector recorded 18,240 counts in 600 s; with the check source removed and all settings unchanged it recorded 5,040 counts in 1200 s. With √N as the uncertainty of a count N, the 2 rates are 30.400 ± 0.225 s^-1 and 4.200 ± 0.059 s^-1. The net rate is therefore 26.200 ± 0.233 s^-1.
+
+**TP-26.** The stability of the gain was tested in 6 consecutive runs of 100 s with the light source at a fixed setting, which gave 438, 369, 409, 386, 433 and 365 counts, or 400.0 on average. For a constant rate the sum of (N − 400)²/400 follows a chi-square distribution with 5 degrees of freedom; it amounts to 12.49, which corresponds to p = 0.029. At the 5 % level the runs are therefore compatible with a constant rate.
+
+**TP-27.** The check-source run of TP-25 was repeated after the cryostat had been moved and gave 18,585 counts in 600 s, against 18,240 before. The difference of 345 counts has a standard deviation of √(18,585 + 18,240) = 192 counts, which gives z = 1.80. No direction of change had been named in advance, so the 2-sided test applies; it gives p = 0.072, and the change is not significant at the 5 % level.
+
+**TP-28.** The transit time of a light pulse through the optical fibre was measured 8 times: 42.1, 42.6, 42.3, 41.9, 42.5, 42.2, 42.7 and 42.1 ns. The mean is 42.30 ns and the sample standard deviation is 0.28 ns. With t = 2.365 for 7 degrees of freedom, the 95 % confidence interval for the mean is 42.30 ± 0.66 ns.
+
+
+
+
+=== END ARTIFACT ===
+
+Produce your findings now.

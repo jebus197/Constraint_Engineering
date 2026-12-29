@@ -417,7 +417,7 @@
    "id": "changed-or-lost-by-the-reader-of-the-answers",
    "found": "2026-12-27",
    "what": [
-    "Until 2026-12-27 the function that turns a reviewer's answer into findings lost or changed part of",
+    "Until 2026-12-28 the function that turns a reviewer's answer into findings lost or changed part of",
     "what the reviewer had written: in 96 of the 102 run folders that hold stored answers, each named",
     "below with its counts. The answers stand whole in those folders, and nothing in them is changed.",
     "7 folders that hold such a run a 2nd time are named with the one that is counted, and",
@@ -436,19 +436,20 @@
    ],
    "corrected_going_forward": [
     "Since 2026-12-27 the reader keeps what is counted below (_parse_findings_core and its helpers in",
-    "bench/runner_core.py, the reader of verdicts in bench/field_envelope.py), but for the",
-    "57 findings_still_not_read: they were found on the day the reader was finished, and its repair for them",
-    "is due before the next paid experiment. For a form that no stored answer has this proves nothing.",
-    "The counts are printed by",
+    "bench/runner_core.py, the reader of verdicts in bench/field_envelope.py), and since 2026-12-28 also",
+    "the findings that are declared without the field FINDING_ID or in a table: until then 56 were read by",
+    "no reader and 1 without its severity",
+    "(experimental_notes/evidence/the_cells_2026-12-28/heads_read_again.py). For a form that no",
+    "stored answer has this proves nothing. The counts are printed by",
     "experimental_notes/evidence/the_10_repairs_2026-12-26/what_each_run_lacks.py; in the same folder",
-    "forms_not_read.py names each finding that is still not read, and what_the_reader_lost.py counts the",
+    "forms_not_read.py names each finding that is lost again, and what_the_reader_lost.py counts the",
     "refused repairs."
    ],
    "kinds": {
-    "findings_never_read": "written as JSON, or under a name that the reader did not take; the answer gave no entry, or an empty one",
-    "findings_still_not_read": "declared without the field FINDING_ID, in a heading, in brackets or on 1 line with the severity: the present reader loses them too",
+    "findings_never_read": "written as JSON, under a name that the reader did not take, or in a heading, in brackets or on 1 line without the field FINDING_ID; the answer gave no entry, or an empty one",
+    "findings_still_not_read": "declared without the field FINDING_ID, and the present reader loses them too: none since 2026-12-28",
     "entries_that_are_no_finding": "empty ones, 2nd entries of a finding, quotations of older entries, code, declarations of having finished",
-    "words_cut_off_or_changed": "cut off where their own text or code names a finding, or without 2 stars, so that z**2 stands as z2",
+    "words_cut_off_or_changed": "cut off where their own text or code names a finding, run on into the next one, or without 2 stars, so that z**2 stands as z2",
     "repairs_lost_or_changed": "not stored, or only the 1st piece, or its code changed, or in a form that the steps which apply a repair do not read",
     "tests_never_read": "of findings that were read",
     "classes_drawn_by_chance": "the class of fault, by which the remaining risk is kept",
@@ -456,14 +457,14 @@
     "verdicts_never_read": "judgements on the findings of others"
    },
    "in_all": {
-    "findings_never_read": 387,
-    "findings_still_not_read": 57,
+    "findings_never_read": 446,
+    "findings_still_not_read": 0,
     "entries_that_are_no_finding": 512,
-    "words_cut_off_or_changed": 232,
-    "repairs_lost_or_changed": 4009,
+    "words_cut_off_or_changed": 236,
+    "repairs_lost_or_changed": 4008,
     "tests_never_read": 5,
     "classes_drawn_by_chance": 56,
-    "severities_passed_over": 7,
+    "severities_passed_over": 26,
     "verdicts_never_read": 1184
    },
    "runs": {
@@ -510,8 +511,7 @@
     },
     "commissioning_arm1_panel_20260921T215405Z": {
      "findings_never_read": 2,
-     "words_cut_off_or_changed": 1,
-     "repairs_lost_or_changed": 29,
+     "repairs_lost_or_changed": 28,
      "classes_drawn_by_chance": 4,
      "verdicts_never_read": 68
     },
@@ -520,8 +520,7 @@
      "verdicts_never_read": 12
     },
     "commissioning_arm1_panel_20260929T214647Z": {
-     "findings_never_read": 2,
-     "findings_still_not_read": 1,
+     "findings_never_read": 3,
      "words_cut_off_or_changed": 1,
      "repairs_lost_or_changed": 25,
      "verdicts_never_read": 51
@@ -564,8 +563,7 @@
      "repairs_lost_or_changed": 261
     },
     "exp31_postfix_20260405T041753Z": {
-     "findings_never_read": 29,
-     "findings_still_not_read": 7,
+     "findings_never_read": 36,
      "entries_that_are_no_finding": 1,
      "repairs_lost_or_changed": 190
     },
@@ -589,8 +587,7 @@
      "verdicts_never_read": 122
     },
     "exp35_pe_20260406T152126Z": {
-     "findings_never_read": 7,
-     "findings_still_not_read": 5,
+     "findings_never_read": 12,
      "entries_that_are_no_finding": 185,
      "repairs_lost_or_changed": 236,
      "verdicts_never_read": 3
@@ -628,8 +625,7 @@
      "repairs_lost_or_changed": 10
     },
     "exp39_0_gate_20260413T054642Z": {
-     "findings_never_read": 14,
-     "findings_still_not_read": 1,
+     "findings_never_read": 15,
      "words_cut_off_or_changed": 4,
      "repairs_lost_or_changed": 27,
      "classes_drawn_by_chance": 2,
@@ -642,8 +638,7 @@
      "classes_drawn_by_chance": 1
     },
     "exp39_0_gate_20260413T193320Z": {
-     "findings_never_read": 7,
-     "findings_still_not_read": 6,
+     "findings_never_read": 13,
      "entries_that_are_no_finding": 14,
      "words_cut_off_or_changed": 3,
      "repairs_lost_or_changed": 46
@@ -656,8 +651,7 @@
      "verdicts_never_read": 152
     },
     "exp40_slice_admissibility_20260516T223952Z": {
-     "findings_never_read": 2,
-     "findings_still_not_read": 2,
+     "findings_never_read": 4,
      "entries_that_are_no_finding": 3,
      "words_cut_off_or_changed": 10,
      "repairs_lost_or_changed": 7,
@@ -680,7 +674,7 @@
      "verdicts_never_read": 12
     },
     "exp40_slice_records_20260518T160503Z": {
-     "findings_still_not_read": 1,
+     "findings_never_read": 1,
      "words_cut_off_or_changed": 7,
      "repairs_lost_or_changed": 38,
      "verdicts_never_read": 45
@@ -724,9 +718,9 @@
      "verdicts_never_read": 9
     },
     "exp42_composer_locationkey_live_20260609T183659Z": {
-     "findings_still_not_read": 1,
      "entries_that_are_no_finding": 3,
      "repairs_lost_or_changed": 13,
+     "severities_passed_over": 1,
      "verdicts_never_read": 4
     },
     "exp42_composer_takeupslack_20260607T154745Z": {
@@ -804,30 +798,37 @@
      "classes_drawn_by_chance": 6
     },
     "experiment_15": {
-     "findings_still_not_read": 18
+     "findings_never_read": 18
     },
     "experiment_17": {
      "words_cut_off_or_changed": 1,
      "repairs_lost_or_changed": 9
     },
     "falsifier_matrix_2026-06-06": {
-     "findings_still_not_read": 2,
+     "findings_never_read": 2,
      "words_cut_off_or_changed": 1,
-     "repairs_lost_or_changed": 77
+     "repairs_lost_or_changed": 77,
+     "severities_passed_over": 5
     },
     "falsifier_matrix_2026-06-06_run1": {
-     "repairs_lost_or_changed": 29
+     "repairs_lost_or_changed": 29,
+     "severities_passed_over": 4
     },
     "falsifier_matrix_2026-06-06_run2": {
-     "repairs_lost_or_changed": 32
+     "words_cut_off_or_changed": 3,
+     "repairs_lost_or_changed": 32,
+     "severities_passed_over": 4
     },
     "falsifier_matrix_2026-06-06_run3aborted": {
-     "words_cut_off_or_changed": 1,
-     "repairs_lost_or_changed": 67
+     "words_cut_off_or_changed": 3,
+     "repairs_lost_or_changed": 67,
+     "severities_passed_over": 4
     },
     "free_run1_directive_whole_20261015T061123Z_20261015T061124Z": {
+     "findings_never_read": 1,
      "words_cut_off_or_changed": 10,
      "repairs_lost_or_changed": 15,
+     "severities_passed_over": 1,
      "verdicts_never_read": 28
     },
     "free_run2_severity_spec_20261015T073418Z_20261015T073418Z": {
@@ -836,6 +837,7 @@
      "verdicts_never_read": 20
     },
     "free_run3_no_spec_20261028T235529Z_20261028T235530Z": {
+     "findings_never_read": 2,
      "words_cut_off_or_changed": 8,
      "repairs_lost_or_changed": 12,
      "classes_drawn_by_chance": 2,
@@ -866,19 +868,19 @@
      "verdicts_never_read": 9
     },
     "sim45_canary_20260901T145630Z_20260901T145632Z": {
-     "findings_still_not_read": 2,
+     "findings_never_read": 2,
      "repairs_lost_or_changed": 1,
      "verdicts_never_read": 13
     },
     "sim45_canary_v2_20260901T214242Z_20260901T214245Z": {
-     "findings_still_not_read": 4
+     "findings_never_read": 4
     },
     "sim45_memory_20260830T235237Z": {
      "repairs_lost_or_changed": 3,
      "verdicts_never_read": 14
     },
     "sim45_memory_20260901T001208Z": {
-     "findings_still_not_read": 2,
+     "findings_never_read": 2,
      "repairs_lost_or_changed": 1
     },
     "sim45_memory_20260901T002337Z": {
@@ -904,7 +906,7 @@
      "verdicts_never_read": 16
     },
     "sim45_postfix_20260901T231824Z_20260901T231827Z": {
-     "findings_still_not_read": 5,
+     "findings_never_read": 5,
      "repairs_lost_or_changed": 4,
      "classes_drawn_by_chance": 1,
      "verdicts_never_read": 10
@@ -963,7 +965,8 @@
    ],
    "corrected_going_forward": [
     "Since 2026-12-27 the folder reaches the process of each reviewer (bench/runner_core.py), and the start of a",
-    "paid run fences it and closes the records of earlier runs and the history (bench/paid_start.py)."
+    "paid run fences it and closes the records of earlier runs and the history (bench/paid_start.py).",
+    "Since 2026-12-28 it closes the whole project, and most of this disk, where the text lies outside the project."
    ],
    "archived_runs": [
     "exp48_chemistry_exam_live_20260729T044134Z",

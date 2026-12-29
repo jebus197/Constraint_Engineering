@@ -28,6 +28,7 @@ THE 2 BOUNDS THAT CHOSE 20 SECONDS, both from committed measurement:
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import os
 import sys
@@ -74,6 +75,12 @@ def M():
     finally:
         sys.argv = argv
     return m
+
+
+@pytest.fixture(autouse=True)
+def no_real_login(M, monkeypatch):
+    """The seats here are stand-ins, so nobody looks after the login of the real program."""
+    monkeypatch.setattr(M, "login_kept", contextlib.nullcontext)
 
 
 class _Recorder:
@@ -130,6 +137,22 @@ class TestTheStaggeredModeIsGenuinelyConcurrent:
         assert elapsed < 0.50 + 0.40, (
             f"{elapsed:.3f}s for 2 x 0.50s seats is closer to the sum than the "
             "max, so the staggered path is not running them together")
+
+
+class TestTheLoginIsKeptRenewed:
+    def test_a_panel_keeps_the_login_of_its_seats_renewed(self, M, monkeypatch):
+        """No seat behind its fence can renew it, and 1 review may take longer than what is left of the 8 hours."""
+        order = []
+
+        @contextlib.contextmanager
+        def kept():
+            order.append("kept")
+            yield
+            order.append("no longer")
+
+        monkeypatch.setattr(M, "login_kept", kept)
+        M.run_seat_group([("a", "m", "claude_cli")], [], lambda *a: order.append("asked"), 0.0)
+        assert order == ["kept", "asked", "no longer"]
 
 
 class TestStaggerZeroStillSerialises:

@@ -21,10 +21,10 @@ from registers import answers, other_names, registers
 from repairs_read_again import does_it
 
 KINDS = {
-    "findings_never_read": "written as JSON, or under a name that the reader did not take; the answer gave no entry, or an empty one",
-    "findings_still_not_read": "declared without the field FINDING_ID, in a heading, in brackets or on 1 line with the severity: the present reader loses them too",
+    "findings_never_read": "written as JSON, under a name that the reader did not take, or in a heading, in brackets or on 1 line without the field FINDING_ID; the answer gave no entry, or an empty one",
+    "findings_still_not_read": "declared without the field FINDING_ID, and the present reader loses them too: none since 2026-12-28",
     "entries_that_are_no_finding": "empty ones, 2nd entries of a finding, quotations of older entries, code, declarations of having finished",
-    "words_cut_off_or_changed": "cut off where their own text or code names a finding, or without 2 stars, so that z**2 stands as z2",
+    "words_cut_off_or_changed": "cut off where their own text or code names a finding, run on into the next one, or without 2 stars, so that z**2 stands as z2",
     "repairs_lost_or_changed": "not stored, or only the 1st piece, or its code changed, or in a form that the steps which apply a repair do not read",
     "tests_never_read": "of findings that were read",
     "classes_drawn_by_chance": "the class of fault, by which the remaining risk is kept",

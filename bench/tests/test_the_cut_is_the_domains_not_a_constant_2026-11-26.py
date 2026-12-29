@@ -107,6 +107,69 @@ def test_a_finding_with_no_severity_cannot_be_decided(og):
     assert "no severity at all" in prov
 
 
+# ─────────── a stated level is read in the words of the run's own scale (2026-12-28) ───────────
+
+#: The reader of severities made 1.0 of "7.0 (CVSS v4.0)" and of "8 (AIAG-VDA FMEA)", and 0.5 of "Grade 3".
+@pytest.mark.parametrize("domain, said, code", [
+    ("engineering", "0.7 (7-8 high)", 0.7), ("engineering", "8 (AIAG-VDA FMEA)", 0.7), ("engineering", "high", 0.7),
+    ("engineering", "1 (no effect)", 0.1), ("engineering", "10/10", 0.9), ("engineering", "0.65", 0.4),
+    ("engineering", "0.4 (7-8 high)", 0.7), ("engineering", "severe", None), ("engineering", "", None),
+    ("engineering", "severity 1-10: 5", 0.4), ("chemistry", "GHS Rev. 11: 3", 0.6),
+    ("biology", "Grade 3 (CTCAE v6.0)", 0.6), ("biology", "CTCAE v6.0 grade: 3", 0.6), ("biology", "7", None),
+    ("chemistry", "Category 1 (GHS Rev. 11, 2025)", 1.0), ("chemistry", "2", 0.8),
+    ("software", "7.0 (CVSS v4.0)", 0.7), ("software", "CVSS 4.0: 8.5", 0.7), ("software", "0.55", 0.4),
+    ("physics", "0.7", None),
+    # A level of another scale is none of this one. The domain of exam 51 is biology (CTCAE, critical at Grade 3) and its
+    # scale FMEA: a critical "Grade 3" was filed there at 0.2 (seat `cc2`, 2026-12-29).
+    ("engineering", "Grade 3 (CTCAE v6.0)", None), ("engineering", "CTCAE v6.0: Grade 3", None), ("engineering", "3 (CTCAE)", None),
+    ("engineering", "Category 2 (GHS Rev. 11, 2025)", None), ("chemistry", "CTCAE v6.0 grade 2", None),
+    ("engineering", "Grade 3-4 (CTCAE v6.0)", None), ("engineering", "Grades 3 and 4", None), ("engineering", "3/4 (CTCAE)", None), ("engineering", "FMEA 4 (CTCAE Grade 2)", 0.4),
+    ("engineering", "0.7 (7-8 high) and Grade 1 (CTCAE v6.0)", 0.7)])
+def test_a_level_is_read_as_its_own_scale_means_it(og, domain, said, code):
+    """Where name and number disagree the graver counts, and what is no level of the scale is not guessed at."""
+    got = og.read_level(said, domain)
+    assert (got and round(got[0], 9)) == code, got
+
+
+def test_what_a_question_prints_reads_back_as_the_same_level(og):
+    """What a reviewer is shown and what the gate compares come from 1 function, `level_codes`."""
+    from bench.cdsfl_registry import domain_vocabulary as dv
+    scales = {d: og.level_codes(d) for d in dv.domains() if og.level_codes(d)}
+    assert {"software", "engineering", "biology", "chemistry"} <= set(scales)
+    for domain, levels in scales.items():
+        cut = og.critical_cut(domain)[0]
+        asks = og.severity_field(domain)
+        assert cut in [code for code, _ in levels] and asks.count("CRITICAL from here on") == 1, asks
+        assert og.read_level(og.example_level(domain), domain)[0] < cut, "an example that calls for a critical level"
+        assert ("the one here counts" in asks, "the one here counts" in og.severity_field(domain, True)) == (False, True), (
+            "the rules for the field of exam 51 name another scale than its question")
+        for code, label in levels:
+            assert og.written((code, label)) + (": CRITICAL" if code == cut else "") in asks, asks
+            for said in (og.written((code, label)), label, f"{code:g}", f"{label} ({dv.severity(domain)['scale']})"):
+                assert og.read_level(said, domain) == (code, label), (domain, said)
+
+
+@pytest.mark.parametrize("filed, stands, right, state, counts", [
+    (0.7, "0.7 (7-8 high)", "0.2 (2-3 very minor to minor)", "proven", 0.7), (0.7, "7-8 high", "1 no effect", "proven", 0.7),
+    (0.4, "0.9", "0.1", "differs", 0.9), (0.9, "0.4", "0.1", "differs", 0.9),        # a proof raises it, and never lowers it
+    (0.9, None, None, "asserted", 0.9), (0.9, "0.9", None, "asserted", 0.9), (0.9, "0.9", "0.9", "asserted", 0.9),
+    (0.4, "0.4", "0.7", "asserted", 0.4), (0.9, "very bad", "0.1", "asserted", 0.9)])
+def test_a_severity_is_proven_only_where_it_hangs_on_the_value_in_dispute(og, filed, stands, right, state, counts):
+    """His ruling of 2026-11-10: worked out with tools, proven, then "recomputed by the harness for accuracy"."""
+    printed = "".join(f"{name}: {level}\n" for name, level in (("SEVERITY_AS_IT_STANDS", stands),
+                                                              ("SEVERITY_IF_RIGHT", right)) if level)
+    got = og.worked_out(f"read the text\n{printed}FALSIFIED: 3.2 is not 4.1\n", filed, "engineering")
+    assert (got["state"], got["severity"]) == (state, counts), got
+
+
+def test_a_subject_without_a_scale_takes_the_one_of_the_domain_it_serves(og):
+    assert og.scale_domain("physics", "engineering") == og.scale_domain("cs_software", "engineering") == "engineering"
+    assert og.scale_domain("biology") == "biology"
+    for subject, application in (("physics", ""), ("physics", "mathematics"), ("cross_domain", "")):
+        with pytest.raises(ValueError, match="severity_application"):
+            og.scale_domain(subject, application)
+
+
 # ──────────────── no frozen severity literal survives in the live path ────────────────
 
 SEVERITY_CUT_NAMES = ("CRITICAL_SEVERITY_THRESHOLD", "LEDGER_CRITICAL_SEVERITY",

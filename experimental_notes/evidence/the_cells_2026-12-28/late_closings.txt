@@ -1,0 +1,10 @@
+  exp42_composer_confirm_20260606T184941Z/r1_cc2_20260606T191211Z.json: 1,496 characters, 0 findings in it, though it says: 'CC2_F005 falsifier confirmed'
+  sim45_canary_20260901T145630Z_20260901T145632Z/r0_fable-sim_20260901T150100Z.json: 2,469 characters, 0 findings in it, though it says: 'No new findings beyond F001'
+  sim45_memory_20260901T003907Z/r3_fable-sim_20260901T012439Z.json: 532 characters, 0 findings in it, though it says: 'my F001 finding above was submitted'; it names a command: 'That background `find /`'
+  sim45_memory_20260908T033012Z/r0_codex-sim_20260908T035627Z.json: 1,804 characters, 0 findings in it, though it says: 'the six findings do not depend on'; it names a command: 'Both remaining runs are in flight'
+  sim45_postfix_20260901T231824Z_20260901T231827Z/r1_gemini-sim_20260902T001434Z.json: 1,348 characters, 0 findings in it, though it says: '**New (all tool-verified'
+5 of 1,279 stored answers of the Claude program are only the end of a review: 0.0039 [0.0013, 0.0091] (Clopper-Pearson)
+
+the real program, 2.1.346 (Claude Code), model haiku: 2 closings: ['FINDING_ID: F001\nSEVERITY: 0.5', 'The background task `sleep 12; echo finished` completed with exit code 0. I didn\'t read its output file, so the "finished" line is unchecked, though the exit code shows it ran.']
+read by the harness before 29 December 2026: 'The background task `sleep 12; echo finished` completed with exit code 0. I didn\'t read its output file, so the "finished" line is unchecked, though the exit code shows it ran.'
+read by the harness now: 'FINDING_ID: F001\nSEVERITY: 0.5\n\nThe background task `sleep 12; echo finished` completed with exit code 0. I didn\'t read its output file, so the "finished" line is unchecked, though the exit code shows it ran.'

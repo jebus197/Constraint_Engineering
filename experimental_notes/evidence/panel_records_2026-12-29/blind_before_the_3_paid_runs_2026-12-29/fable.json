@@ -1,0 +1,747 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 21609,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%FT%TZ && ls | head -50 && ls experimental_notes/evidence/the_cells_2026-12-28/ | head -80 && wc -c experimental_notes/evidence/the_cells_2026-12-28/the_change.diff\", \"description\": \"List repo top level and evidence folder\"}",
+      "t_offset_s": 7.676
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json\\nfor p in ['bench/exp53_configs/53_control_zero_restart_2026-12-27.json','bench/exp50_configs/50_physics_exam_live_redesigned_2026-09-10.json','bench/exp51_configs/51_biology_exam_live_redesigned_2026-09-10.json']:\\n    d=json.load(open(p))\\n    print('=====',p, len(d))\\n    for k,v in d.items():\\n        s=json.dumps(v)\\n        print(' ',k,'=',s[:300])\\n\\\"",
+      "t_offset_s": 10.181
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json\\nps=['bench/exp53_configs/53_control_zero_restart_2026-12-27.json','bench/exp50_configs/50_physics_exam_live_redesigned_2026-09-10.json','bench/exp51_configs/51_biology_exam_live_redesigned_2026-09-10.json']\\nds=[json.load(open(p)) for p in ps]\\nkeys=set().union(*[set(d) for d in ds])\\nfor k in sorted(keys):\\n    vals=[json.dumps(d.get(k,'<<ABSENT>>'),sort_k",
+      "t_offset_s": 16.201
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,140p experimental_notes/evidence/the_cells_2026-12-28/compose_sizes.py && cat experimental_notes/evidence/the_cells_2026-12-28/compose_sizes.txt | head -60\", \"description\": \"Read the prompt composing evidence script\"}",
+      "t_offset_s": 21.305
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^async def \\\" bench/reference_runner_v3.py | wc -l && grep -n \\\"^def .*prompt\\\\|^def _compose\\\\|^def .*question\\\\|^def under_cdsfl\\\\|^def _beside_the_review\\\\|^def .*severity\\\\|^def findings_for_a_person\\\\|^def _itc_detect\\\\|^def _safety_check\\\\|^def _hil\\\\|^def .*resume\\\\|^def .*checkpoint\\\" bench/reference_runner_v3.py\", \"description\": \"Locate prompt buil",
+      "t_offset_s": 25.64
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"SEVERITY_AS_IT_STANDS\\\\|SEVERITY_IF_RIGHT\\\" bench/*.py bench/dm/*.py | head -40; grep -n \\\"def build_round_prompt\\\\|def _build_prompt\\\\|def build_prompt\\\\|def _round_prompt\\\\|def _user_prompt\\\\|def _build_user\\\\|def _first_round\\\\|def _prompt_for\\\" bench/*.py | head -20\", \"description\": \"Find where the round question is built\"}",
+      "t_offset_s": 29.666
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 1030, \"limit\": 75}",
+      "t_offset_s": 32.888
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 21060, \"limit\": 330}",
+      "t_offset_s": 34.103
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la experimental_notes/evidence/the_cells_2026-12-28/rehearsal/ | head -40 && sed -n 1,80p experimental_notes/evidence/the_cells_2026-12-28/rehearsal/what_it_showed.txt\", \"description\": \"List rehearsal folder and read the start of its printout\"}",
+      "t_offset_s": 40.786
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def load_config\\\\|def _load_config\\\\|def config_from\\\\|def from_json\\\\|def _config_from\\\\|def read_config\\\\|def refuse\\\\|def _refuse\\\\|severity_application\\\" bench/reference_runner_v3.py | head -60\", \"description\": \"Find the config loader and uses of severity_application\"}",
+      "t_offset_s": 55.489
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 2755, \"limit\": 120}",
+      "t_offset_s": 58.731
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 11680, \"limit\": 170}",
+      "t_offset_s": 60.509
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29 /tmp/fable_scratch_shadow && date -u +%T && cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/h_settings.py <<'EOF'\\n\\\"\\\"\\\"H(b): load the 3 settings through RunnerConfig and hold their statements against the tree.\\\"\\\"\\\"\\nimport os, sys, json, dataclasses\\nfrom pathlib import ",
+      "t_offset_s": 73.271
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"take_up_slack\\\" --include=*.py --include=*.sh bench scripts 2>/dev/null | grep -v \\\"/tests/\\\" | head -12; grep -n \\\"found_nothing\\\\|_TAKES_BACK\\\\|def verdict_is_substantive\\\\|def _as_filed\\\\|_NOTHING\\\" bench/experiment_11_orchestrator.py | head -40\", \"description\": \"Check take_up_slack usage and locate found_nothing\"}",
+      "t_offset_s": 80.659
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/experiment_11_orchestrator.py\", \"offset\": 1490, \"limit\": 185}",
+      "t_offset_s": 85.747
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"found_nothing\\\\|_TAKES_BACK\\\\|files nothing\\\\|_as_filed\\\\|verdict_is_substantive\\\" bench/runner_core.py bench/reference_runner_v3.py bench/immune_agents.py bench/decomposed_dispatch.py | head -60\", \"description\": \"Find users of found_nothing and related readers\"}",
+      "t_offset_s": 90.608
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/runner_core.py\", \"offset\": 1690, \"limit\": 75}",
+      "t_offset_s": 93.906
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/runner_core.py\", \"offset\": 2660, \"limit\": 95}",
+      "t_offset_s": 95.508
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/ordinal_gate.py\"}",
+      "t_offset_s": 111.852
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"worked_out(\\\\|counted_severity\\\\|read_level(\\\\|count_severities_by\\\\|severity_worked_out\\\\|\\\\\\\"worked_out\\\\\\\"\\\\|'worked_out'\\\" bench/reference_runner_v3.py bench/runner_core.py bench/experiment_11_orchestrator.py bench/falsifier_verify.py bench/score_exam.py bench/immune_agents.py bench/evidence.py 2>/dev/null | head -50\", \"description\": \"Locate callers of the severity reade",
+      "t_offset_s": 130.738
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 8395, \"limit\": 85}",
+      "t_offset_s": 134.072
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/runner_core.py\", \"offset\": 2090, \"limit\": 130}",
+      "t_offset_s": 135.817
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/g_reader.py <<'EOF'\\n\\\"\\\"\\\"G / B(a): reviewer-style answers through parse_findings with the scale of the 3 runs wired.\\\"\\\"\\\"\\nimport os, sys\\nfrom pathlib import Path\\nROOT = Path(__file__).resolve().parents[3]\\nos.environ.setdefault(\\\"CDSFL_SHADOW_LOG_DIR\\\", \\\"/tmp/fable_scratch_shadow\\\")\\ns",
+      "t_offset_s": 149.105
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat >> experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/g_reader.py <<'EOF'\\n\\nprint(\\\"--- module identity\\\")\\nprint(\\\"  rr.parse_findings from\\\", rr.parse_findings.__module__, \\\"| rr.count_severities_by from\\\", rr.count_severities_by.__module__)\\nprint(\\\"  in sys.modules:\\\", [m for m in sys.modules if m.endswith(\\\"runner_core\\\") or m.endswith(\\\"experiment_11_o",
+      "t_offset_s": 164.962
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"bench\\\\.runner_core\\\\|bench\\\\.reference_runner_v3\\\\|from bench import runner_core\\\" bench/*.py bench/dm/*.py | grep -v \\\"^bench/tests\\\\|^bench/confer_\\\\|#\\\" | head -30\", \"description\": \"Find run-time imports of runner_core under the bench. name\"}",
+      "t_offset_s": 171.947
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/paid_start.py\"}",
+      "t_offset_s": 179.346
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/arc_sequencer.sh\"}",
+      "t_offset_s": 185.115
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"completion_signal\\\\|HIL_EXIT\\\\|exit(42\\\\|== 42\\\\|rc=42\\\\|HIL_PAUSE\\\\|hil_paused\\\\|\\\\\\\"PAUSED\\\\|_hil_asked_before\\\\|_hil_pauses\\\" bench/reference_runner_v3.py bench/launch_exp42.py bench/launcher_core.py bench/hil_review_trigger.py 2>/dev/null | head -60\", \"description\": \"Locate the pause exit and completion signal writers\"}",
+      "t_offset_s": 206.616
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 180, \"limit\": 75}",
+      "t_offset_s": 209.904
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 23440, \"limit\": 170}",
+      "t_offset_s": 211.535
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 20,60p bench/launch_exp42.py && sed -n 95,200p bench/launch_exp42.py\", \"description\": \"Read the launcher's exit handling\"}",
+      "t_offset_s": 224.82
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && head -c 5000 experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.txt && echo ... && grep -n \\\"nothing to file\\\\|says it has nothing\\\" experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.txt | head -20\", \"description\": \"Read the quiet-answers evidence\"}",
+      "t_offset_s": 256.378
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/g_quiet.py <<'EOF'\\n\\\"\\\"\\\"G(c): answers that say 'nothing' somewhere and still name a fault; and answers without a finding.\\\"\\\"\\\"\\nimport os, sys\\nfrom pathlib import Path\\nROOT = Path(__file__).resolve().parents[3]\\nos.environ.setdefault(\\\"CDSFL_SHADOW_LOG_DIR\\\", \\\"/tmp/fable_scratch_shadow\\\")\\nsys.path[:0",
+      "t_offset_s": 284.111
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"roster DEGRADED\\\\|seats answered\\\\|near-empty\\\\|def _roster\\\\|answered_seats\\\\|seats_answered\\\" bench/reference_runner_v3.py | head -30\", \"description\": \"Find how the round counts seats that answered\"}",
+      "t_offset_s": 296.002
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 22985, \"limit\": 90}",
+      "t_offset_s": 299.66
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 15400, \"limit\": 30}",
+      "t_offset_s": 301.649
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 13128, \"limit\": 60}",
+      "t_offset_s": 303.444
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_NOTHING_NEW_RE\\\" bench/reference_runner_v3.py | head && grep -n \\\"^_NOTHING_NEW_RE\\\" -A 14 bench/reference_runner_v3.py | head -40 && grep -n \\\"ITC_TRANSIENT_FAILURE\\\\b\\\" bench/reference_runner_v3.py | head -20\", \"description\": \"Read the runner's own nothing-new pattern and its users\"}",
+      "t_offset_s": 311.813
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_itc_detect(\\\\|_itc_recover\\\\|def _itc_\\\\|_safety_check(\\\" bench/reference_runner_v3.py | head -40\", \"description\": \"Locate the callers of the ITC detection and recovery\"}",
+      "t_offset_s": 323.003
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 22490, \"limit\": 110}",
+      "t_offset_s": 326.738
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 13250, \"limit\": 150}",
+      "t_offset_s": 328.36
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_itc_get_adaptation(\\\\|adaptation == \\\\\\\"\\\\|strip_context\\\\|section_assign\\\\|restart_fresh\\\" bench/reference_runner_v3.py | sed -n 1,60p\", \"description\": \"Find where an ITC adaptation changes the next question\"}",
+      "t_offset_s": 340.288
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 15095, \"limit\": 150}",
+      "t_offset_s": 343.747
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_itc_build_recovery_prompt(\\\\|_itc_hil_flags\\\\|itc_recover\\\" bench/reference_runner_v3.py | head -20 && sed -n 21560,21600p bench/reference_runner_v3.py\", \"description\": \"See what follows a safety check and an ITC flag\"}",
+      "t_offset_s": 351.986
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -c \\\"the whole answer as 1 block\\\" experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.txt; grep \\\"the whole answer as 1 block\\\" experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.txt | cut -c1-330 | head -40; grep -n \\\"^[0-9]\\\\+\\\\. \\\" experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.txt\", \"description\": \"List the whole answers the new rule dr",
+      "t_offset_s": 385.089
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/g_archive_drops.py <<'EOF'\\n\\\"\\\"\\\"The stored answers that the reader now drops whole ('files nothing'): what do they say?\\\"\\\"\\\"\\nimport os, sys, json, re\\nfrom pathlib import Path\\nROOT = Path(__file__).resolve().parents[3]\\nos.environ.setdefault(\\\"CDSFL_SHADOW_LOG_DIR\\\", \\\"/tmp/fable_scratch",
+      "t_offset_s": 417.165
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/g_itc_vs_reader.py <<'EOF'\\n\\\"\\\"\\\"An honest 'nothing found' of the control's 1st round: what the reader makes of it, and what _itc_detect makes of it.\\\"\\\"\\\"\\nimport os, sys\\nfrom pathlib import Path\\nROOT = Path(__file__).resolve().parents[3]\\nos.environ.setdefault(\\\"CDSFL_SHADOW_LOG_DIR\\\", \\\"/tmp/fable_scr",
+      "t_offset_s": 440.686
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 418,434p bench/reference_runner_v3.py && grep -n \\\"found_nothing\\\" bench/reference_runner_v3.py | head\", \"description\": \"Show the runner's import of the orchestrator's readers\"}",
+      "t_offset_s": 449.0
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/reference_runner_v3.py /tmp/fable_scratch_shadow/reference_runner_v3.before.py && python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"bench/reference_runner_v3.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = \\\"    save_output, stalled_mid_stream, verdict_is_substantive,\\\\n    _log,\\\\n\\\"\\nb = \\\"    save_output, stalled_mid_stream, verdict_is_substantive, found_nothing,\\\\n ",
+      "t_offset_s": 456.871
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -ln \\\"_itc_detect\\\" bench/tests/*.py | head -8; grep -ln \\\"found_nothing\\\" bench/tests/*.py | head -8\", \"description\": \"Find the test files that cover the ITC detection and found_nothing\"}",
+      "t_offset_s": 462.6
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"found_nothing\\\\|^def test_\\\\|^class \\\\|^import\\\\|^from\\\" bench/tests/test_a_holding_note_is_not_a_verdict_2026-09-01.py | head -60 && grep -n \\\"_itc_detect\\\\|^def test_\\\\|^class \\\\|^import\\\\|^from\\\\|nothing\\\" bench/tests/test_itc_gamma_gate.py | head -50\", \"description\": \"Outline the 2 test files\"}",
+      "t_offset_s": 466.762
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests/test_itc_gamma_gate.py\", \"offset\": 160, \"limit\": 50}",
+      "t_offset_s": 470.598
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests/test_itc_gamma_gate.py\", \"old_string\": \"        \\\"I declare convergence.\\\", \\\"I have no novel findings this round.\\\",\\n    ])\\n    def test_nothing_new_is_an_answer(self, said):\\n        assert _itc_detect(\\\"Seat\\\", 3, 0, self.PROSE + said, set(), set()) is None\", \"ne",
+      "t_offset_s": 478.577
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/run_itc_tests.py <<'EOF'\\n\\\"\\\"\\\"Call the tests of TestAnAnswerIsNoFailure by hand (no pytest), with the repaired runner or the one before.\\\"\\\"\\\"\\nimport os, sys, importlib, inspect\\nfrom pathlib import Path\\nROOT = Path(__file__).resolve().parents[3]\\nos.environ.setdefault(\\\"CDSFL_SHADOW_LOG_DIR\\\", \\\"/tmp/f",
+      "t_offset_s": 487.457
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"bench/tests/test_itc_gamma_gate.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = ('        \\\"I declare convergence.\\\", \\\"I have no novel findings this round.\\\",\\\\n'\\n     '    ])\\\\n'\\n     '    def test_nothing_new_is_an_answer(self, said):\\\\n')\\nb = ('        \\\"I declare convergence.\\\", \\\"I have no novel findings this round.\\\",\\\\",
+      "t_offset_s": 498.175
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def _confine_seat_command\\\" -A 60 bench/experiment_11_orchestrator.py | head -110\", \"description\": \"Read the seat confinement function\"}",
+      "t_offset_s": 504.803
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\" bench/panel_sandbox.py | head -80\", \"description\": \"Outline panel_sandbox\"}",
+      "t_offset_s": 508.052
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/panel_sandbox.py\", \"offset\": 1099, \"limit\": 250}",
+      "t_offset_s": 511.187
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T; sandbox-exec -p '(version 1)(allow default)' /bin/echo nested-fence-works 2>&1 | head -3; echo \\\"rc=$?\\\"; ls -d ~/CDSFL_review_targets 2>&1 | head -2; ls ~ 2>&1 | head -5\", \"description\": \"Check whether a kernel fence can be put up from this sandbox\"}",
+      "t_offset_s": 519.196
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"no-session-persistence\\\\|--resume\\\\|--session-id\\\\|session_id\\\" bench/experiment_11_orchestrator.py | head -20; sed -n 1,60p experimental_notes/evidence/the_cells_2026-12-28/fence_round_an_exam.txt | cut -c1-260\", \"description\": \"Check session persistence flags and the fence evidence\"}",
+      "t_offset_s": 541.21
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\\|^    def \\\" bench/key_access_forensics.py | head -90\", \"description\": \"Outline the forensics scanner\"}",
+      "t_offset_s": 546.306
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\" bench/score_exam.py | head -60\", \"description\": \"Outline the scorer\"}",
+      "t_offset_s": 573.928
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/score_exam.py\", \"offset\": 335, \"limit\": 290}",
+      "t_offset_s": 577.343
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/score_exam.py\", \"offset\": 615, \"limit\": 230}",
+      "t_offset_s": 585.824
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/score_exam.py\", \"offset\": 160, \"limit\": 175}",
+      "t_offset_s": 596.908
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && sed -n 88,116p bench/score_exam.py && grep -n \\\"NO_ANSWER\\\" bench/immune_agents.py | head -8 && ls bench/tests | grep -i \\\"score_exam\\\\|scorer\\\\|pass_mark\\\" | head\", \"description\": \"Read load_run and find the scorer's tests\"}",
+      "t_offset_s": 604.511
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^    def \\\\|^@pytest.fixture\\\" bench/tests/test_score_exam.py | head -90\", \"description\": \"Outline the scorer's test file for fixture helpers\"}",
+      "t_offset_s": 611.877
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests/test_score_exam.py\", \"offset\": 28, \"limit\": 130}",
+      "t_offset_s": 615.026
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"credited\\\\|pass_mark\\\\|passed\\\\|attributed\\\\|non_distortion\\\\|decision_change\\\\|NOT KNOWN\\\\|met\\\" experimental_notes/evidence/the_cells_2026-12-28/rehearsal/what_it_showed.txt | cut -c1-330 | head -40\", \"description\": \"See what the rehearsal's scoring printed about the pass mark\"}",
+      "t_offset_s": 630.067
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json,re\\nd=json.load(open('bench/exp51_configs/51_biology_exam_live_redesigned_2026-09-10.json'))\\nfor k,v in d.items():\\n    s=json.dumps(v)\\n    for m in re.finditer(r'(?i)left.out|read in 2 ways|ambiguous|fingerprint|sha256', s):\\n        a=max(0,m.start()-250); print(k, '::', s[a:m.end()+350]); print('---')\\nEOF\\ngrep -rn \\\"left_out\\\\|left-out\\\" bench/arc",
+      "t_offset_s": 648.961
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"hashlib\\\\|sha256\\\\|left_out\\\\|settings\\\" bench/score_exam.py | head -30 && grep -n \\\"left_out\\\\|left-out\\\\|e7eed5477d0a\\\" -r bench/tests/test_score_exam.py bench/launch_exp42.py bench/launcher_core.py scripts/ready_for_a_run_2026-12-23.py 2>/dev/null | head -20 && sed -n 845,900p bench/score_exam.py\", \"description\": \"Check the scorer's handling of the left-out",
+      "t_offset_s": 659.879
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 505,545p bench/tests/test_score_exam.py && sed -n 25,62p bench/score_exam.py\", \"description\": \"Read the left-out tests and the scorer's imports\"}",
+      "t_offset_s": 686.395
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 345,360p bench/tests/test_score_exam.py && grep -n \\\"experiment_name\\\" bench/exp5[013]_configs/*.json | cut -c1-140 && cat experimental_notes/evidence/the_cells_2026-12-28/rehearsal/score.py | head -50\", \"description\": \"Check which settings share an experiment name and how the rehearsal scores\"}",
+      "t_offset_s": 714.773
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/score_exam.py /tmp/fable_scratch_shadow/score_exam.before.py && python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"bench/score_exam.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\n\\n# 1. the lookup of the fingerprint, and the check in left_out_of_the_score\\na = '''def left_out_of_the_score(path: Path, report: dict, claims) -> dict:\\n    \\\"\\\"\\\"What was decided before the run ",
+      "t_offset_s": 736.495
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"bench/score_exam.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\nblock = '''    if fixed and not left_out:\\n        # Scored over every claim, although the settings fix a list of claims left out: not the mark that was agreed.\\n        out[\\\"the_list_of_claims_left_out_was_not_given\\\"] = (\\n            f\\\"The settings of {report.get('",
+      "t_offset_s": 765.405
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"bench/tests/test_score_exam.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = '''    @pytest.mark.parametrize(\\\"wrong,says\\\", [({\\\"sha\\\": \\\"an older form\\\"}, \\\"another form\\\"), ({\\\"text\\\": \\\"other.md\\\"}, \\\"nothing about\\\"),\\n                                            ({\\\"claims\\\": (\\\"ZZ-09\\\",)}, \\\"the key does not hold\\\")])\\n    d",
+      "t_offset_s": 792.623
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/run_score_tests.py\\\")\\ns = p.read_text()\\na = \\\"                cases = [c if isinstance(c, tuple) else (c,) for c in mark.args[1]]\\\\n\\\"\\nb = \\\"                one = ',' not in mark.args[0] if isinstance(mark.args[0], str) else len(mark.args[0]) == 1\\\\n     ",
+      "t_offset_s": 806.357
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"severity[^\\\\n]\\\\{0,40\\\\}>= *0\\\\.[5-9]\\\\|>= *0\\\\.7\\\\b\\\\|> *0\\\\.69\\\\|>= *0\\\\.69\\\\|severity_calibration_floor\\\\|0\\\\.7)\\\" bench/reference_runner_v3.py bench/runner_core.py bench/immune_agents.py bench/evidence.py bench/hil_review_trigger.py bench/latent_tagger.py bench/routing.py bench/dm/*.py 2>/dev/null | grep -v \\\"^\\\\S*:\\\\s*[0-9]*:\\\\s*#\\\" | cut -c1-210 | head -",
+      "t_offset_s": 816.491
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\\|^async def \\\" bench/checked_calculation.py | head -70\", \"description\": \"Outline the calculating specialist\"}",
+      "t_offset_s": 832.61
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\\|^async def \\\" bench/checked_calculation.py | sed -n 70,140p && grep -n \\\"def verdicts\\\" -A 60 bench/checked_calculation.py | head -130\", \"description\": \"Read the specialist's verdicts function\"}",
+      "t_offset_s": 836.825
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/checked_calculation.py\", \"offset\": 935, \"limit\": 225}",
+      "t_offset_s": 839.951
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"final_verdicts\\\\|\\\\\\\"calculated\\\\\\\"\\\\|'calculated'\\\\|immune_rejected\\\\|run_immune_pipeline(\\\" bench/reference_runner_v3.py | head -40\", \"description\": \"Find how the cells' decisions are used by the runner\"}",
+      "t_offset_s": 858.294
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 22268, \"limit\": 75}",
+      "t_offset_s": 861.736
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 5995, \"limit\": 70}",
+      "t_offset_s": 863.468
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 15575,15660p bench/reference_runner_v3.py\", \"description\": \"Read what the brain does with the cells' final verdicts\"}",
+      "t_offset_s": 871.61
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"immune_result\\\\b\\\" bench/reference_runner_v3.py | cut -c1-170 | head -40\", \"description\": \"List every use of the cells' result in the runner\"}",
+      "t_offset_s": 877.974
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/a_verdicts.py <<'EOF'\\n\\\"\\\"\\\"A(a): comparisons a careless or too helpful model would write, played through verdicts() with an ask of my own.\\nEvery sentence of TEXT is TRUE, so each CONFIRMED below is a wrong verdict; and each finding in RIGHT is right, so a REJECTED there is wrong.\\\"\\\"\\\"\\nimport os, sys, j",
+      "t_offset_s": 903.494
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 23668,23706p bench/reference_runner_v3.py && grep -n \\\"def signal_complete\\\" -A 40 bench/reference_runner_v3.py | grep -n \\\"status\\\\|reason\\\\|INCOMPLETE\\\\|CONVERGED\\\\|ROUNDS_USED_UP\\\\|WALL_CLOCK\\\\|stop_reason\\\" | head -30\", \"description\": \"Read where the completion signal is written and what it says\"}",
+      "t_offset_s": 929.459
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"^def _log\\\" -A 22 bench/experiment_11_orchestrator.py | head -50\", \"description\": \"Read the log function changed in this batch\"}",
+      "t_offset_s": 938.835
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_save_checkpoint()\\\\|_write_report_json(\\\\|signal_complete()\\\\|ROUNDS_USED_UP\\\" bench/reference_runner_v3.py | sed -n 1,60p\", \"description\": \"Order of checkpoint saves, completion signal and report writes\"}",
+      "t_offset_s": 950.206
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 23722, \"limit\": 125}",
+      "t_offset_s": 953.457
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && sed -n 24686,24740p bench/reference_runner_v3.py | cut -c1-200 && grep -n \\\"checkpoint.json\\\" bench/reference_runner_v3.py bench/experiment_11_orchestrator.py bench/runner_core.py bench/launcher_core.py bench/insect_brain.py 2>/dev/null | cut -c1-160 | head -20\", \"description\": \"Check what is written after the final report and who writes checkpoint.json\"}",
+      "t_offset_s": 982.068
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/reference_runner_v3.py\", \"offset\": 262, \"limit\": 70}",
+      "t_offset_s": 989.729
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/e_how_it_stands.py <<'EOF'\\n\\\"\\\"\\\"E(a): how_it_stands with stand-in run folders, and what bench/arc_sequencer.sh does with each word.\\\"\\\"\\\"\\nimport os, sys, json, time, tempfile\\nfrom pathlib import Path\\nROOT = Path(__file__).resolve().parents[3]\\nsys.path[:0] = [str(ROOT), str(ROOT / \\\"bench\\\")]\\nfrom ben",
+      "t_offset_s": 1009.946
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^    def \\\\|^@pytest\\\" bench/tests/test_arc_containment_gates_2026-09-08.py | head -60\", \"description\": \"Outline the chain's test file\"}",
+      "t_offset_s": 1025.59
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests/test_arc_containment_gates_2026-09-08.py\", \"offset\": 268, \"limit\": 110}",
+      "t_offset_s": 1028.757
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests/test_arc_containment_gates_2026-09-08.py\", \"offset\": 226, \"limit\": 44}",
+      "t_offset_s": 1035.133
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/arc_sequencer.sh /tmp/fable_scratch_shadow/arc_sequencer.before.sh && cp bench/tests/test_arc_containment_gates_2026-09-08.py /tmp/fable_scratch_shadow/test_arc.before.py && python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"bench/arc_sequencer.sh\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = '''  case \\\"$STANDS\\\" in\\n    CONVERGED|ENDED|STOPPED) key_search ;;\\n    *) hal",
+      "t_offset_s": 1060.305
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/arc_sequencer.sh /tmp/fable_scratch_shadow/arc_sequencer.repaired.sh && cp /tmp/fable_scratch_shadow/arc_sequencer.before.sh bench/arc_sequencer.sh && echo \\\"=== chain as dispatched (repair taken out)\\\" && python3 experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/run_chain_tests.py test_a_pause_for_a_person_is_said_as_one_and_carried_on 2>&1 | tail -6 |",
+      "t_offset_s": 1072.225
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"SystemExit\\\\|BaseException\\\\|except Exception\\\\|def dispatch_experiment\\\\|with prepared\\\\|paid_start\\\\|sys.exit\\\" bench/launcher_core.py | head -20 && sed -n 355,400p bench/launcher_core.py\", \"description\": \"Read how the launcher passes on a pause exit\"}",
+      "t_offset_s": 1079.028
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/h_what_reviewers_are_told.py <<'EOF'\\n\\\"\\\"\\\"H(a): what the instruction text of a reviewer says about exams, planted faults and their number.\\\"\\\"\\\"\\nimport os, sys, re\\nfrom pathlib import Path\\nROOT = Path(__file__).resolve().parents[3]\\nos.environ.setdefault(\\\"CDSFL_SHADOW_LOG_DIR\\\", \\\"/tmp/",
+      "t_offset_s": 1107.965
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"head -12 experimental_notes/evidence/the_cells_2026-12-28/compose_sizes_before.txt | cut -c1-330; grep -c \\\"CUT\\\" experimental_notes/evidence/the_cells_2026-12-28/compose_sizes_before.txt; python3 - <<'EOF'\\nimport os, sys, re\\nfrom pathlib import Path\\nROOT = Path('.').resolve()\\nos.environ.setdefault(\\\"CDSFL_SHADOW_LOG_DIR\\\", \\\"/tmp/fable_scratch_shadow\\\")\\nsys.path[:0] = [str(ROOT)",
+      "t_offset_s": 1121.748
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -rl \\\"6/6 detection\\\" --include=*.py --include=*.md --include=*.txt --include=*.json --include=*.toml bench/directives bench/cdsfl_registry bench/tests scripts resources docs 2>/dev/null | head -12; grep -rn \\\"6/6\\\" bench/directives/universal/cdsfl_core.txt 2>/dev/null | cut -c1-200 | head -3; grep -rn \\\"cdsfl_core_formal\\\" bench/tests/*.py scripts/*.py 2>/dev/null",
+      "t_offset_s": 1141.265
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"6/6 detection\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench\", \"glob\": \"{directives,cdsfl_registry,tests,dm}/**\", \"output_mode\": \"files_with_matches\", \"head_limit\": 20}",
+      "t_offset_s": 1146.03
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"6/6 detection|Exp 48's 6/6\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo\", \"glob\": \"*.{py,sh}\", \"output_mode\": \"files_with_matches\", \"head_limit\": 20}",
+      "t_offset_s": 1148.253
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"cannot be reported as a blind measurement|detection figure|Do Not Reach for the Answer|Falsifier Integrity\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests\", \"output_mode\": \"content\", \"head_limit\": 20}",
+      "t_offset_s": 1153.428
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"6/6\\\" bench/directives/universal/cdsfl_core_formal.md | cut -c1-420; grep -n \\\"6/6\\\\|six seeded\\\\|exactly six\\\\|no seventh\\\" bench/directives/universal/*.md bench/directives/universal/*.txt 2>/dev/null | cut -c1-200 | head; ls bench/directives/universal | head -30\", \"description\": \"Show the passage in the universal directive and its siblings\"}",
+      "t_offset_s": 1155.77
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1275,1335p bench/tests/test_sim_naming_and_integrity_directive.py | cut -c1-190\", \"description\": \"Read the test that guards the integrity section of the directive\"}",
+      "t_offset_s": 1160.045
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"cdsfl_core_formal\\\\.md.{0,80}(sha256|digest|[0-9a-f]{16})|(sha256|digest).{0,80}cdsfl_core_formal\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo\", \"glob\": \"{bench/tests/*.py,scripts/*.py,bench/*.py,bench/cdsfl_registry/*.py,bench/directives/universal/*.json}\", \"output_mode\": \"content\", \"head_limit\": 12}",
+      "t_offset_s": 1183.292
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && cp bench/directives/universal/cdsfl_core_formal.md /tmp/fable_scratch_shadow/cdsfl_core_formal.before.md && cp bench/tests/test_sim_naming_and_integrity_directive.py /tmp/fable_scratch_shadow/test_sim_naming.before.py && python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"bench/directives/universal/cdsfl_core_formal.md\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = \\\"",
+      "t_offset_s": 1193.516
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/run_directive_test.py <<'EOF'\\n\\\"\\\"\\\"Call the guard of the integrity section by hand (no pytest run).\\\"\\\"\\\"\\nimport os, sys, importlib, inspect\\nfrom pathlib import Path\\nROOT = Path(__file__).resolve().parents[3]\\nos.environ.setdefault(\\\"CDSFL_SHADOW_LOG_DIR\\\", \\\"/tmp/fable_scratch_shadow\\\")\\nsys.path[:0] ",
+      "t_offset_s": 1203.273
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def notice_of_a_filter\\\\|def explained_once\\\\|^WHAT_CDSFL_IS\\\\|_TORSO\\\\b\\\\|def as_written\\\\|def _whole_or_torso\\\\|def _asked_in_full\\\\|finish_reason\\\\|MODEL_REFUSED\\\" bench/experiment_11_orchestrator.py | head -50\", \"description\": \"Locate the paid call's stream, torso and filter handling\"}",
+      "t_offset_s": 1211.159
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/experiment_11_orchestrator.py\", \"offset\": 384, \"limit\": 200}",
+      "t_offset_s": 1214.868
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && cp bench/experiment_11_orchestrator.py /tmp/fable_scratch_shadow/orch.before.py && python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"bench/experiment_11_orchestrator.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = '''    `whole` asks it of an answer in which no finding was read and which would be filed as 1 block. There\\n    `no further findings` closes a list, an",
+      "t_offset_s": 1283.371
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && sed -n 1,30p experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.py | cut -c1-200\", \"description\": \"Read how the quiet-answers evidence program is run\"}",
+      "t_offset_s": 1308.152
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && (time python3 experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.py > /tmp/fable_scratch_shadow/quiet_answers.after.txt 2> /tmp/fable_scratch_shadow/quiet_answers.err) 2>&1 | tail -3; wc -l /tmp/fable_scratch_shadow/quiet_answers.after.txt experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.txt; diff <(cut",
+      "t_offset_s": 1314.121
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && python3 - <<'EOF'\\nimport sys, re, glob, os, json\\nsys.path.insert(0, \\\"bench\\\")\\nimport experiment_11_orchestrator as o\\nhits = glob.glob(\\\"bench/logs/**/falsifier_matrix_2026-06-06_run2/**/r0_geminidecomposedr2*\\\", recursive=True) + glob.glob(\\\"**/falsifier_matrix_2026-06-06_run2/**/r0_geminidecomposedr2*\\\", recursive=True)\\nh",
+      "t_offset_s": 1549.49
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"found_nothing|_NOTHING_TO_FILE|_NOT_DONE_YET\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests\", \"output_mode\": \"content\", \"head_limit\": 60}",
+      "t_offset_s": 1555.524
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/run_itc_tests.py | head -60; date -u +%T\", \"description\": \"Show my hand-rolled test caller so it can be reused for the reader's tests\"}",
+      "t_offset_s": 1557.145
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests/test_a_holding_note_is_not_a_verdict_2026-09-01.py\", \"offset\": 1, \"limit\": 150}",
+      "t_offset_s": 1560.304
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"nothing to file|files nothing|UNSTRUCTURED\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests\", \"output_mode\": \"content\", \"head_limit\": 40}",
+      "t_offset_s": 1564.527
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\", \"offset\": 742, \"limit\": 70}",
+      "t_offset_s": 1570.153
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp -n \\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" /tmp/fable_scratch_shadow/test_vendor_prefix.before.py; python3 - <<'EOF'\\np = \\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\na = '''    (\\\"- F002 (severity 0.7): Open circuit voltage in TP-09 is 12 V by its own formula, not 10 V",
+      "t_offset_s": 1612.492
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && D=experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29 && python3 $D/run_itc_tests.py 2>&1 | tail -4; echo \\\"---- g_itc_vs_reader\\\"; python3 $D/g_itc_vs_reader.py 2>&1 | tail -8; echo \\\"exit $?\\\"; date -u +%T\", \"description\": \"Re-run the detector's tests and the detector-versus-reader falsifier after the read",
+      "t_offset_s": 1619.596
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && grep -n \\\"found no errors\\\" experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/g_itc_vs_reader.py | cut -c1-600; python3 - <<'EOF'\\nimport sys, re\\nsys.path.insert(0, \\\"bench\\\")\\nimport experiment_11_orchestrator as o\\nsrc = open(\\\"experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/g_i",
+      "t_offset_s": 1629.763
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && sed -n 8,26p experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/g_itc_vs_reader.py | cut -c1-420; grep -n \\\"_NOTHING_TO_FILE = \\\\|_NOT_DONE_YET = \\\\|_NO_TEXT = \\\\|_ACCUSES = \\\" bench/experiment_11_orchestrator.py; date -u +%T\", \"description\": \"Show the falsifier's case texts and locate the reader's patterns",
+      "t_offset_s": 1633.949
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/experiment_11_orchestrator.py\", \"offset\": 1516, \"limit\": 62}",
+      "t_offset_s": 1660.197
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && python3 - <<'EOF'\\np = \\\"bench/experiment_11_orchestrator.py\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\na = '''    rest = _NOTHING_TO_FILE.sub(\\\" \\\", text)\\n    return not (_NOT_DONE_YET.search(text) or _NO_TEXT.search(text) or _ACCUSES.search(rest))\\n'''\\nb = '''    rest = _NOTHING_TO_FILE.sub(\\\" \\\", text)\\n    # \\\"no sentence ",
+      "t_offset_s": 1682.167
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && python3 experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.py > /tmp/fable_scratch_shadow/quiet_answers.after2.txt 2> /tmp/fable_scratch_shadow/quiet_answers.err2; diff <(cut -c1-170 experimental_notes/evidence/the_cells_2026-12-28/quiet_answers.txt) <(cut -c1-170 /tmp/fable_scratch_shadow/quiet_answers.after2.txt) |",
+      "t_offset_s": 1695.041
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"_TAKES_BACK|_NAMES_NO_FAULT|def _as_filed\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/runner_core.py\", \"output_mode\": \"content\", \"-n\": true}",
+      "t_offset_s": 1787.587
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/runner_core.py\", \"offset\": 2676, \"limit\": 50}",
+      "t_offset_s": 1791.187
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && D=experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29 && python3 $D/g_quiet.py 2>&1 | cut -c1-230 | tail -32; date -u +%T\", \"description\": \"Final run of the reader falsifier on the repaired tree\", \"timeout\": 120000}",
+      "t_offset_s": 1808.766
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport re\\ndef where(path, *needles):\\n    L = open(path, encoding=\\\"utf-8\\\").read().split(\\\"\\\\n\\\")\\n    for n in needles:\\n        hits = [i+1 for i, l in enumerate(L) if n in l]\\n        print(f\\\"{path}: {n[:60]!r} -> {hits[:4]}\\\")\\nwhere(\\\"bench/reference_runner_v3.py\\\", \\\"found_nothing(response_text, whole=True)\\\", \\\"def _itc_detect\\\", \\\"def _itc_flag_underperfo",
+      "t_offset_s": 1819.67
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && D=experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29 && python3 -m py_compile bench/reference_runner_v3.py bench/score_exam.py bench/experiment_11_orchestrator.py bench/tests/test_itc_gamma_gate.py bench/tests/test_score_exam.py bench/tests/test_arc_containment_gates_2026-09-08.py bench/tests/test_sim_namin",
+      "t_offset_s": 1832.028
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && D=experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29 && grep -n \\\"sys.argv\\\" $D/run_score_tests.py $D/run_chain_tests.py | cut -c1-200; echo \\\"---- run_score_tests\\\"; python3 $D/run_score_tests.py TestAClaimThatWasLeftOutBeforeTheRun TestThePassMark TestRefusals TestWhatAFindingAndItsTestAreAbout TestTheMar",
+      "t_offset_s": 1844.27
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"def notice_of_a_filter|def explained_once|_FILTER_WORDS|_FILTER = \", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/experiment_11_orchestrator.py\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 12}",
+      "t_offset_s": 1859.437
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/experiment_11_orchestrator.py\", \"offset\": 372, \"limit\": 90}",
+      "t_offset_s": 1862.434
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && cat > experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/d_notice_of_a_filter.py <<'EOF'\\n\\\"\\\"\\\"Question D: what `notice_of_a_filter` takes for the Claude program's own notice. Nothing is started.\\\"\\\"\\\"\\nimport os, sys\\nfrom pathlib import Path\\nROOT = Path(__file__).resolve().parents[3]\\nos.environ.setdefa",
+      "t_offset_s": 1883.675
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"key_search\\\\|key_access_forensics\\\\|CONFIRMED ACCESS\\\\|SUSPICION\\\" bench/arc_sequencer.sh | cut -c1-220 | head -24; echo ----; grep -n \\\"^def \\\\|argparse\\\\|add_argument\\\\|sys.exit\\\\|CONFIRMED ACCESS\\\\|_SELF\\\\|own instruction\\\\|directive\\\" bench/key_access_forensics.py | cut -c1-190 | head -60; date -u +%T\", \"description\": \"See how the chain calls the key search and what the ",
+      "t_offset_s": 1904.628
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"6/6 detection|6 of 6 planted|six seeded|6/6\\\\b\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench\", \"output_mode\": \"content\", \"-n\": true, \"glob\": \"*.{md,txt,py,sh,json}\", \"head_limit\": 30}",
+      "t_offset_s": 2037.422
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"run it anew|move that folder out\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo/bench/arc_sequencer.sh\", \"output_mode\": \"content\", \"-n\": true, \"-B\": 3}",
+      "t_offset_s": 2039.26
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"D=experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29 && wc -l $D/h_what_reviewers_are_told.py $D/c_left_out.py && cat $D/h_what_reviewers_are_told.py | cut -c1-240; date -u +%T\", \"description\": \"Show the falsifier script for the reviewers' instruction\"}",
+      "t_offset_s": 2062.033
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"D=experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29 && cat $D/c_left_out.py | cut -c1-260; date -u +%T\", \"description\": \"Show the falsifier script for the scorer\"}",
+      "t_offset_s": 2066.708
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && D=experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29 && cat > $D/falsifier_1_instruction.py <<'EOF'\\n# FALSIFIER: the instruction of a reviewer names the size of an earlier exam's planted set. Run from the root of the project.\\nimport os, re, sys\\nos.environ.setdefault(\\\"CDSFL_SHADOW_LOG_DIR\\\", \\\"/tmp/fable",
+      "t_offset_s": 2112.312
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_scratch_shadow && python3 - <<'EOF' 2>&1 | tail -4 | cut -c1-220\\nimport os, sys\\nsys.path[:0] = [os.getcwd(), os.path.join(os.getcwd(), \\\"bench\\\")]\\nimport bench.reference_runner_v3 as rr\\nimport experiment_11_orchestrator as O\\nnote = (\\\"I read the whole document and computed the first 9 of its 28 numbered claims again, with a script for each. ",
+      "t_offset_s": 2157.326
+    }
+  ],
+  "n_tool_calls": 145,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 2240.6,
+  "response": "## Verdict\n\nAll commands run from the root of the project; `D=experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29`.\n\n- **A** BROKEN, not repaired (bounded reach): `python3 $D/a_verdicts.py` raises `AssertionError: FALSIFIED`, 5 of 6 wrong findings CONFIRMED.\n- **B** SOUND for (a), (b), (d); (c) is a judgement I dispute below: `python3 $D/g_reader.py`.\n- **C** REPAIRED BY ME: `python3 $D/falsifier_2_scorer.py`.\n- **D** SOUND as far as reached (read, plus 8 executed cases of `notice_of_a_filter`): `python3 $D/d_notice_of_a_filter.py`.\n- **E** REPAIRED BY ME: `python3 $D/run_chain_tests.py test_a_pause_for_a_person_is_said_as_one_and_carried_on test_the_chain_goes_on_where_it_stopped_and_pays_for_nothing_twice test_the_chain_stops_at_the_first_leg test_a_missing_text_costs_nothing`.\n- **F** NOT REACHED, so none of the 3 words is earned: `sandbox-exec -p '(version 1)(allow default)' /bin/echo x` gives `sandbox_apply: Operation not permitted` inside this seat's own fence.\n- **G** REPAIRED BY ME for `found_nothing(whole=True)`; BROKEN and not repaired for `_TAKES_BACK`: `python3 $D/run_reader_tests.py`.\n- **H** REPAIRED BY ME for (a); (b) SOUND; (c) not reached: `python3 $D/falsifier_1_instruction.py`.\n\nChanged files that I did not create, each at its real path:\n- Source: `bench/directives/universal/cdsfl_core_formal.md`, `bench/score_exam.py`, `bench/arc_sequencer.sh`, `bench/reference_runner_v3.py`, `bench/experiment_11_orchestrator.py`.\n- Tests: `bench/tests/test_sim_naming_and_integrity_directive.py`, `test_score_exam.py`, `test_arc_containment_gates_2026-09-08.py`, `test_itc_gamma_gate.py`, `test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py`.\n\nNo test file was added. The dispatched state of each changed file is in `/tmp/fable_scratch_shadow/*.before.*`. All 8 changed Python files compile and `bash -n bench/arc_sequencer.sh` is clean. No pytest was run: tests were imported and called by hand.\n\n## Findings\n\n### 1. The instruction of every reviewer names the size of the previous exam's planted set\n- **Tag:** SEES-TOO-MUCH\n- **Where:** `bench/directives/universal/cdsfl_core_formal.md:614`\n- **FIND:** The sentence read \"Exp 48's 6/6 detection figure cannot be reported as a blind measurement\". The composer carries it into all 18 composed instruction texts (6 reviewers \u00d7 `cs_software`, `physics`, `biology`, pattern `four_layer`).\n- **FOLLOW:** The chain's own comment calls the count prior across targets \"the mechanism the whole redesign exists to remove\". The pre-registration of control 53 cites a model that inferred \"exactly six seeded defects and no seventh\". The section is dated 2026-08-08, after exams 48 and 49, so 53, 50 and 51 would be the first to run with it. An exam text is used once, so a run under this sentence cannot be repeated.\n- **ANALYSE:** CONFIRMED.\n- **FIX:** 4 characters removed (`6/6 `). No rule changes, and every anchor of the guard test is kept.\n- **P-PASS:** `cdsfl_core.txt` holds no such figure (grep: 0 matches). The texts of middle and late rounds were not composed (see Not reached).\n- **Test:** an assertion added inside `TestLiveArtefacts.test_integrity_directive_section_is_present` (`test_sim_naming_and_integrity_directive.py:1319`). On the dispatched directive it fails with `names the size of an exam's planted set: ['6/6 detection']`; on the repaired one it passes.\n\nFALSIFIER:\n```python\nimport os, re, sys\nos.environ.setdefault(\"CDSFL_SHADOW_LOG_DIR\", \"/tmp/fable_scratch_shadow\")\nsys.path[:0] = [os.getcwd(), os.path.join(os.getcwd(), \"bench\")]\nimport bench.reference_runner_v3 as rr\nrr.wire_module_mirrors(rr.RunnerConfig.from_json(\"bench/exp50_configs/50_physics_exam_live_redesigned_2026-09-10.json\"))\ntold = {(who, domain): re.findall(r\"[^.\\n]{0,40}\\d+\\s*/\\s*\\d+ detection\", rr._compose_for_model(who, \"four_layer\", domain).rendered_text)\n        for who in (\"CC2\", \"Fable\", \"Codex\", \"Gemini\", \"DeepSeek\", \"ChatGPT\") for domain in (\"cs_software\", \"physics\", \"biology\")}\nn = sum(map(bool, told.values()))\nprint(f\"{n} of {len(told)} instruction texts name it:\", next((v[0] for v in told.values() if v), \"none\"))\nassert n == 0, \"FALSIFIED\"\n```\nOutput on the dispatched directive: `AssertionError: FALSIFIED` (the longer script `h_what_reviewers_are_told.py` printed `instruction texts that name the number of planted faults of an earlier exam: 18 of 18`). Output on the repaired file: `0 of 18 instruction texts name it: none`, exit 0.\n\n### 2. The scorer takes any list of claims left out, or none, and says nothing\n- **Tag:** WRONG-RESULT\n- **Where:** `bench/score_exam.py:620` (`left_out_of_the_score`) and `score`\n- **FIND:** The settings of exam 51 hold the SHA-256 of the list fixed before the run (`_changes_2026_12_28`, \"1 claim left out of the score\"). Nothing held a given list against it.\n- **FOLLOW:** A list written after the run that leaves out a claim the panel missed turns a failed exam into `passed=True`. A score without `--left-out` counts every claim and reports nothing of it. The hash in the settings was an addition that nothing reached.\n- **ANALYSE:** CONFIRMED.\n- **FIX:**\n  - `fixed_before_the_run(experiment)` at line 602 reads the hashes from the settings.\n  - `left_out_of_the_score` refuses a list whose SHA-256 the settings do not name.\n  - With a fixed list not given, `score` writes `the_list_of_claims_left_out_was_not_given` and sets `pass_mark.passed = None`.\n  - Settings that name no list (50 and 53) score as before.\n- **P-PASS:**\n  - A rewording of the settings key would switch the check off without notice. The new test `test_the_settings_of_the_biology_exam_name_1_list_and_the_others_none` (`test_score_exam.py:565`) pins it.\n  - Side effect: exam 51 scored without the list now shows `passed: None` plus the note. The rehearsal's made-up leg 51 would show that too if scored without the list (UNTESTED, the rehearsal was not started).\n- **Tests:** 2 added in `TestAClaimThatWasLeftOutBeforeTheRun` (`test_score_exam.py:544`, `:565`). By hand on the repaired scorer: `passed 60, failed 0, not called (need capsys) 2`. On the dispatched scorer the 2 new tests fail with AttributeError.\n\nFALSIFIER: `experimental_notes/seat_evidence/blind_before_the_3_paid_runs_2026-12-29/falsifier_2_scorer.py`. It imports the real `score_exam`, builds a made-up exam `ZZ-01..ZZ-06` in a temporary folder, and opens no real key. Its core:\n```python\nimport score_exam                      # the real scorer; `exam()` writes a made-up run and key into a temp folder\nif hasattr(score_exam, \"_SETTINGS\"):\n    score_exam._SETTINGS = t / \"s\"     # made-up settings that name the SHA-256 of fixed_before.json\nfaults = []\ntry:      # the panel missed ZZ-01, and a list written after the run leaves ZZ-01 out\n    out = score_exam.score(*exam(t / \"b\", \"ZZ-02\"), after)\n    faults.append(f\"a list that the settings do not name gave passed={out['pass_mark']['passed']}\")\nexcept SystemExit as e:\n    print(str(e)[:92])\nout = score_exam.score(*exam(t / \"c\", \"ZZ-01\"))      # no list given, though the settings fix 1\nif not out.get(\"the_list_of_claims_left_out_was_not_given\"):\n    faults.append(f\"no list given and nothing said of it, passed={out['pass_mark']['passed']}\")\nprint(faults or \"held\")\nassert not faults, \"FALSIFIED\"\n```\nOutput on the dispatched scorer: `AssertionError: FALSIFIED`. The longer `c_left_out.py` printed: `a list that is not the one fixed before the run turned a failed exam into passed=True; scored without the list that the settings fix, and the result says nothing of it (passed=False)`. Output on the repaired scorer: `REFUSED: written_after.json is not the list that was fixed before the run. Its SHA-256 begin\u2026` then `held`, exit 0.\n\n### 3. A leg paused for a person reads like a killed leg, and a restart passes its 1 question unread\n- **Tag:** NOT-SHOWN-TO-HIM\n- **Where:** `bench/arc_sequencer.sh:184`, `:193\u2013199` (`run_leg`)\n- **FIND:** Exit code 42 gives `how_it_stands` = BROKEN_OFF. The chain printed \"has not come to its end (BROKEN_OFF) \u2026 Started again, the chain goes on with it.\"\n- **FOLLOW:** Started again, the run resumes and `_hil_asked_before` never asks a 2nd time. The run then pays rounds up to the cap on a state the harness itself called unable to converge.\n- **ANALYSE:** CONFIRMED.\n- **FIX:** `RC` is cleared per leg. At `RC = 42` the halt says \"PAUSED FOR A PERSON (exit code 42)\", names the end of `$LOG` and `*_hil_*.json`, and says that a restart carries it on and the same reason pauses it no 2nd time.\n- **Falsifier:** `test_a_pause_for_a_person_is_said_as_one_and_carried_on` (`test_arc_containment_gates_2026-09-08.py:358`). It runs the real script in a temporary project with every program a stand-in.\n  - Dispatched chain: FAILS, printing `STOP: exp53 has not come to its end (BROKEN_OFF)`.\n  - Repaired chain: `passed 6, failed 0` over the 4 chain tests named under E.\n\n### 4. `_itc_detect` calls an honest \"No defects found.\" a failure and flags the reviewer for a person\n- **Tag:** REDDENS-THE-BOARD\n- **Where:** `bench/reference_runner_v3.py:13158\u201313161`\n- **FIND:** For answers over 200 characters, `_itc_detect` knew only `_NOTHING_NEW_RE` (new, novel, further, additional).\n- **FOLLOW:** \"No defects found.\", \"I found no errors.\", \"No findings.\" and \"There is nothing to report.\" became TRANSIENT_FAILURE, then CAPABILITY_MISMATCH. After 3 rounds the log said `*** HIL FLAG: Gemini has 3 consecutive ITC interventions`. This is the central case of control 53. In star topology the adaptation changes no prompt (read), so the consequence is the false flag.\n- **ANALYSE:** CONFIRMED.\n- **FIX:** `_itc_detect` also asks the reader's own rule, `found_nothing(response_text, whole=True)`.\n- **Falsifier:** `g_itc_vs_reader.py`.\n  - Dispatched: `AssertionError: FALSIFIED: 3 honest answers that the reader takes for 'nothing to file' are a failure of the seat to _itc_detect`.\n  - Repaired: 4 lines of `None, None, None | flags for a person: []`, exit 0.\n- **Test:** 4 cases added to `TestAnAnswerIsNoFailure.test_nothing_new_is_an_answer` (`test_itc_gamma_gate.py:182`). Repaired: `passed 23, failed 0`. Dispatched: `passed 19, failed 4`.\n- **P-PASS with finding 5:** a 262-character holding note and a 231-character answer saying the text was missing are still TRANSIENT_FAILURE (executed).\n\n### 5. `found_nothing(whole=True)` counts 3 kinds of answer as \"nothing to file\" that are not\n- **Tag:** WRONG-RESULT\n- **Where:** `bench/experiment_11_orchestrator.py:1538\u20131580`, reached from `bench/runner_core.py:1740`\n- **FIND:** Each of these was dropped without an entry and its reviewer counted as quiet:\n  - an answer saying the text never arrived (\"No code was provided \u2026 no findings\");\n  - an answer that announces a later answer;\n  - an answer with a fault behind a statement about a part (\"I found no errors in TP-01 to TP-15. TP-16, however, is wrong\").\n- **FOLLOW:** A reviewer that got no text, for instance through a fence that closes too much, would be read as a clean reviewer. That can make a round quiet and end a run early.\n- **ANALYSE:** CONFIRMED. Of the 12 stored whole answers the dispatched rule drops, 3 say the artefact was empty (complete list: `falsifier_matrix_2026-06-06_run1/r0_geminidecomposedr3`, `run2/r0_geminidecomposedr1`, `run2/r0_geminidecomposedr2`).\n- **FIX:** With `whole=True` the rule is false where `_NOT_DONE_YET` matches, where the new `_NO_TEXT` matches, or where the new `_ACCUSES` matches in a clause that does not deny it. Such answers are filed as 1 block at 0.3, as before 2026-12-29. Behaviour without `whole` is unchanged.\n- **Falsifier:** `run_reader_tests.py` with 3 cases added to `test_an_answer_that_holds_more_than_nothing_is_filed` (`test_the_vendor_prefix\u2026py:791`) and 1 to `test_a_reviewer_with_nothing_to_file_files_nothing` (`:749`).\n  - Repaired: `passed 53, failed 0`.\n  - With the dispatched `found_nothing` (`--before`): `passed 50, failed 3`.\n- **Measurement:** the project's own `quiet_answers.py` over 3796 stored answers: whole answers dropped go from 12 to 7, and `entries added or changed: 0`. Printout: `$D/quiet_answers_after_the_repair.txt`.\n- **Residual:**\n  - \"No findings of the earlier rounds need to be changed. One thing was overlooked: TP-09's result is twice what its own formula gives.\" is still dropped.\n  - An honest clean answer with an undenied word of `_ACCUSES` is filed at 0.3, as it was before 2026-12-29.\n\n### 6. `_TAKES_BACK` drops a finding at 0.7 whose words begin \"Retracted:\" or \"Withdrawn,\"\n- **Tag:** WRONG-RESULT\n- **Where:** `bench/runner_core.py:2690\u20132692`, `:2711\u20132712`\n- **Falsifier:** `g_quiet.py` printed `files nothing [Gemini]: 1 entries take a finding back or name no fault: Gemini_F008 'Retracted: the 2019 study that BI-07 cites for its rate cons'`, and the same for `'Withdrawn, as the text itself says in BI-03, the compound ca'`. A finding at 0.1 quoting the text's own \"no errors were found\" is dropped as well.\n- **Reach:** the log names each drop; the register does not hold them.\n- **No repair.** I found no discriminator I could measure against the 76 archived withdrawals in the time. A severity test fails because archived withdrawals carry no severity.\n\n### 7. The checked calculation says CONFIRMED on a comparison that shows nothing\n- **Tag:** WRONG-RESULT\n- **Where:** `bench/checked_calculation.py:953` (`_made_up`), `:970` (`judge`), `:1161` (`verdicts`)\n- **Falsifier:** `a_verdicts.py`. Every sentence of my text is true. Of 6 wrong findings, 5 came back CONFIRMED (Wilson 95% [0.436, 0.970]; the 6 are my own cases, not a sample). The 5 forms:\n  - a made-up addend of 2 digits;\n  - the finding's own wrong formula on both sides;\n  - a `should_say` that is `X == X`;\n  - a swapped unit;\n  - the number of the neighbouring sentence.\n- **Reach, by reading:** the verdict feeds statistics, the specialist record and memory. In the scorer it credits a specialist only beside a finding that its own test proved. So recall is not inflated; attribution of a proven finding to the specialist can be earned without a real check (UNTESTED end to end).\n- **No repair.** I considered having `judge` refuse a comparison whose 2 sides are the same expression; it was not implemented or measured.\n\n### 8. For a STOPPED leg the chain's only advice is a 2nd use of the text\n- **Tag:** COSTS-MONEY\n- **Where:** `bench/arc_sequencer.sh:201\u2013202`\n- **What happens:** a leg ended by an alarm, a stall or UNRECORDED_STOP halts the chain at every restart with \"To run it anew, move that folder out of bench/logs first.\" For an exam leg that is a 2nd use of a text that can be used once, paid again. Nothing lets him accept the leg and go on. The existing chain test encodes this path.\n- **No repair.** What a STOPPED exam leg should count as is his to say. The smallest step is the wording of that halt for an exam leg.\n\n## Statements I could not break\n\n1. **Settings.** All 3 load through `RunnerConfig.from_json` with no typed difference beyond `domain`, `experiment_name`, `test_article`, `hil_interaction`. The mirrors give scale `engineering`, cut 0.7 (`h_settings.py`).\n2. **Severity forms.** No written form is read lower than it says. About 30 forms were tried: `7`, `0.7`, `high`, `8/10`, `CVSS 7.5` give 0.7; unknown forms are unstated and count as 0.7 (`g_reader.py`).\n3. **`worked_out` never lowers.** `differs` takes `max` (read).\n4. **No 2nd cut.** Apart from the ticketed `severity_calibration_floor = 0.69`, grep over RR, CORE, `immune_agents`, `evidence`, `hil_review_trigger`, `routing`, `dm` finds none.\n5. **`how_it_stands`.** 12 made-up states of a run folder each give the word the chain's `case` expects. A `completion_signal.json` cut off mid-write raises, and the chain then halts, which is the safe direction (`e_how_it_stands.py`).\n6. **Resume.** It pays for nothing twice, and a missing text costs nothing (real script, stand-in programs). A round cut off between answers and judging is asked again by the design of 2026-12-23.\n7. **A wrong REJECTED hides no finding.** The rehearsal's TP-13 stays CLOSED and CONFIRMED and is named by `findings_for_a_person`.\n8. **The reader on answers the rules ask for.** All 14 forms file nothing, and the 7 genuine stored answers still file nothing after finding 5's repair.\n9. **`notice_of_a_filter`.** 7 of 8 cases came out as expected. The 8th, a notice of 2 paragraphs at exit 0, is not recognised; whether the Claude program prints such a notice I cannot know without starting it.\n10. **Exit code 42.** It reaches the chain's `RC` through the real `launch_leg` (executed with a stand-in run) and survives `launcher_core.dispatch_experiment` (read, not imported).\n\n## Disagreement\n\n### WHERE I DISAGREE\n\n1. **With the brief's framing \u2014 my strongest disagreement.** It asks whether \"1 of these changes\" does harm. The gravest thing I found is no change of this batch. It is a sentence of 2026-08-08 in the instruction of every reviewer, and a review bounded by the batch would not see it.\n   - My repair removes only the count. The section still tells the reviewers of a control without planted faults that exams with planted faults, a `planted_false` list and \"CH-13\" exist.\n   - The directive itself says enforcement is \"never by assent\", so in an exam those words buy nothing and cost blindness.\n   - Removing them is his decision and needs a committed measurement; I did not do it.\n2. **With point (7), \"1 rule for its 3 readers\".** `_itc_detect` was a 4th reader with its own rule (finding 4).\n3. **With point (8).** Where no program can tell what a test is about, the pass mark does not say NOT KNOWN. The finding counts for or against every claim it accuses and is listed under `proven_findings_of_which_no_program_can_tell_what_their_test_is_about` (read, and the tests of `TestWhatAFindingAndItsTestAreAbout`).\n4. **With B(c).** Counting an unproven severity as stated lets a severity that a model merely asserts as low release the gate. The docstring of `_run_test` says \"an unproven severity never loosens the gate\". No falsifier was run; this is a judgement.\n5. **With the rehearsal as evidence.** `what_it_showed.txt` says its output predates the repair of its 3 faults, so the reader path and the log path were not rehearsed in their final form.\n\n## What would refute me\n\n1. **Finding 1.** A stored round-0 prompt of the paid configuration that lacks the sentence. That would mean a cut I did not see sits between `_compose_for_model` and dispatch.\n2. **Finding 2.** A caller that already holds the list against the hash in the settings before `score` runs. I found none; with it the scorer's check would be a duplicate.\n3. **Finding 5.** In the log of control 53, lines filing `_UNSTRUCTURED 0.3` for answers that say there is nothing. Then `_ACCUSES` should leave `found_nothing` and only `_NOT_DONE_YET` and `_NO_TEXT` stay. I did not isolate which pattern caught which of the 5 stored answers.\n\n## Not reached\n\n- **D:** no service on 127.0.0.1 was played. `as_written`, `_answer_in_full`, `explained_once` and `cost_ledger.py` were read, not executed. Paying twice in the ledger was not attacked.\n- **F(a):** not executable from inside this seat's fence.\n- **F(b), F(c):** not run. `key_access_forensics.py` loads planted sets from key folders, so starting it would have opened keys.\n- **H(a):** the texts of middle and late rounds and the calls beside the review were not composed.\n- **H(c):** my copy has no git history, so I could not diff tests for weakening. The only checks are mutation runs of my own 5 repairs.\n- **G(a), G(b):** heads and `_with_those_headed_by_name` were not attacked.\n- **A(b), A(d):** by reading only.\n- **Instruments:** z3, gamma and Wolfram were not used, and no Wolfram call was made. Wilson was used once.\n\nTRIAGE | Reviewer instruction names the previous exam's planted count | severity=CRITICAL | escalate=NONE | why=all 18 composed instruction texts carried \"6/6 detection\"; an exam text is used once; repaired by removing 4 characters; hesitation: the directive is his ratified text\nTRIAGE | Scorer takes any list of claims left out, or none | severity=CRITICAL | escalate=NONE | why=a list written after the run turned a failed exam into passed=True and a missing list was silent; repaired with a refusal and passed=None\nTRIAGE | A pause for a person reads like a kill in the chain | severity=NON_CRITICAL | escalate=NONE | why=a restart resumes the run and its 1 question is never asked again; the log held it, the chain's message did not; repaired\nTRIAGE | _itc_detect flags an honest clean reviewer for a person | severity=NON_CRITICAL | escalate=NONE | why=3 rounds of \"No defects found.\" gave a false HIL FLAG in the control's central case; no prompt or result changes; repaired\nTRIAGE | found_nothing(whole) counts a reviewer without the text as quiet | severity=NON_CRITICAL | escalate=NONE | why=3 of 12 stored drops said the artefact was empty; needs such an answer to occur; repaired, 0 stored entries changed\nTRIAGE | _TAKES_BACK drops a 0.7 finding that begins Retracted or Withdrawn | severity=NON_CRITICAL | escalate=NONE | why=a narrow wording loses a real finding from the register; the log names it; no repair delivered\nTRIAGE | Checked calculation confirms a comparison that shows nothing | severity=NON_CRITICAL | escalate=NONE | why=5 of 6 wrong findings CONFIRMED; reach is telemetry and specialist attribution beside a proven test; no repair delivered\nTRIAGE | STOPPED leg advice is a 2nd use of an exam text | severity=NON_CRITICAL | escalate=NONE | why=the only printed way on is to run the leg anew, paid again on a text usable once; wording not changed by me",
+  "t_start_epoch": 1798524836.920089,
+  "t_end_epoch": 1798527077.542668,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1s5ymt5t/repo",
+      "built": false
+    }
+  ]
+}

@@ -104,6 +104,18 @@ def test_every_manifest_domain_composes_without_raising(comp):
         assert isinstance(txt, str)
 
 
+def test_every_reviewer_is_given_its_instructions_whole():
+    """18 of 30 of these texts were cut at a length that was meant for the work under review, for 4 of the reviewers.
+    His words of 2026-10-14: "Why should we need to cut it at all?" """
+    import importlib
+    rr = importlib.import_module("bench.reference_runner_v3")
+    for domain in ("cs_software", "physics", "biology", "engineering", "chemistry"):
+        texts = {seat: rr._compose_for_model(seat, "four_layer", domain).rendered_text
+                 for seat in ("CC2", "Fable", "Codex", "ChatGPT", "Gemini", "DeepSeek")}
+        assert len(set(texts.values())) == 1, {seat: len(text) for seat, text in texts.items()}
+        assert "truncated" not in texts["ChatGPT"][-400:] and len(texts["ChatGPT"]) > 35_000
+
+
 def test_the_promise_in_the_directive_still_exists(comp):
     """★ NON-VACUITY. If that sentence is ever removed from the universal
     directive, this whole file is guarding a contract nobody makes, and the

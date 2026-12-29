@@ -1,0 +1,37 @@
+QUIET
+  exp44_evidence_locationkey_live_20260727T002705Z: 30 names in the text or code
+     by place              [4, 2, 3, 1, 0, 2, 1, 1, 0, 0, 0, 0, 0]  3 quiet rounds after round 10
+     by place and content  [8, 3, 3, 2, 0, 3, 2, 1, 0, 0, 0, 0, 0]  3 quiet rounds after round 10
+  exp45_memory_statistics_live_20260727T225640Z: 18 names in the text or code
+     by place              [4, 0, 0, 0]  3 quiet rounds after round 3
+     by place and content  [4, 1, 0, 1]  3 quiet rounds after round None
+  exp46_stage6_locationkey_live_20260728T103151Z: 19 names in the text or code
+     by place              [3, 1, 2, 0, 0, 0]  3 quiet rounds after round 5
+     by place and content  [4, 1, 2, 0, 1, 0]  3 quiet rounds after round None
+  exp47_divergence_locationkey_live_20260728T230026Z: 15 names in the text or code
+     by place              [6, 3, 1, 1, 1, 1, 0, 1, 2, 0, 1, 0, 0, 0]  3 quiet rounds after round 13
+     by place and content  [8, 3, 2, 1, 1, 4, 3, 2, 2, 0, 1, 1, 0, 1]  3 quiet rounds after round None
+  exp48_chemistry_exam_live_20260729T044134Z: 50 names in the text or code
+     by place              [12, 0, 1, 0, 1, 0]  3 quiet rounds after round None
+     by place and content  [12, 0, 1, 0, 1, 0]  3 quiet rounds after round None
+  exp49_engineering_exam_live_20260729T062320Z: 54 names in the text or code
+     by place              [13, 3, 2, 1, 0, 0, 0]  3 quiet rounds after round 6
+     by place and content  [13, 3, 2, 1, 1, 0, 0]  3 quiet rounds after round None
+     only the 2nd count calls C0037 new, on ['EN-16']. Before it, there: C0035
+  orchestrator_sim_20261225T234012Z: 18 names in the text or code
+     by place              [2, 0, 0, 0, 0, 0]  3 quiet rounds after round 3
+     by place and content  [2, 0, 0, 0, 0, 0]  3 quiet rounds after round 3
+  by place: 3 quiet rounds in 6 of 7 = 0.8571 [0.4213, 0.9964] runs
+  by place and content: 3 quiet rounds in 2 of 7 = 0.2857 [0.0367, 0.7096] runs
+RARE
+  on text, severity 0.7 or more: marked 0 of 209 = 0.0000 [0.0000, 0.0175]
+  on text, severity below 0.7: marked 7 of 186 = 0.0376 [0.0153, 0.0760]
+  on code, severity 0.7 or more: marked 3 of 1025 = 0.0029 [0.0006, 0.0085]
+  on code, severity below 0.7: marked 19 of 1458 = 0.0130 [0.0079, 0.0203]
+CONTROL
+  answers: {'DISCRIMINATES': 160, 'INDETERMINATE_ERROR': 24, 'NO_DISCRIMINATION': 35, 'INDETERMINATE_BASELINE': 13, 'INDETERMINATE_NOT_INTERCEPTED': 77, 'INDETERMINATE_NONDETERMINISTIC': 5}
+  of the decided ones the test fired on the corrected text as well: 35 of 195 = 0.1795 [0.1283, 0.2407]
+  largest shares of a run's findings that ended with a mechanical fault:
+     2 of 13 = 0.1538  commissioning_arm2_single_20260930T031047Z
+     1 of 9 = 0.1111  commissioning_arm2_single_20260922T020120Z
+     1 of 25 = 0.0400  sim45_memory_20260830T235237Z

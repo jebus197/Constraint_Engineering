@@ -695,6 +695,19 @@ class TestTheGateAppliesTheControl:
             measured_in.append(entry["discrimination"]["round"])
         assert measured_in == [3, 3, 5]
 
+    def test_every_file_that_decides_a_control_belongs_to_its_code(self, tmp_path, monkeypatch):
+        """The fence decides what a test may read, so a repair to it is a repair to the control (2026-12-28)."""
+        import bench.reference_runner_v3 as runner
+        files = ("reference_runner_v3.py", "falsifier_verify.py", "panel_sandbox.py")
+        for name in files:
+            (tmp_path / name).write_text("before", encoding="utf-8")
+        monkeypatch.setattr(runner, "__file__", str(tmp_path / files[0]))
+        seen = {runner._disc_code_sha()}
+        for name in files:
+            (tmp_path / name).write_text(f"{name}, repaired", encoding="utf-8")
+            seen.add(runner._disc_code_sha())
+        assert len(seen) == 4
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # THE RULE IS SAFE TO PROMOTE — measured, not asserted

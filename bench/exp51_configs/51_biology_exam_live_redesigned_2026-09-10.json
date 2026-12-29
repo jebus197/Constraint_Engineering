@@ -1,22 +1,26 @@
 {
-  "_comment": "Exp 51 (ONE-SHOT ARC) \u2014 BIOLOGY SPECIALIST EXAM. Target is a ground-truthed review document (exp51_biology.md, claims BI-01...), drafted to the locked spec, tool-verified claim-by-claim, panel draft-reviewed key-blind, with a SEPARATE answer key the reviewing panel never sees. Purpose: measure the biology specialist checkpoint against an answer key \u2014 the only recall measurement in the programme. Instrument identical to Exp 44-47 (two-sided gamma gate, CONFIRM-only falsifier gate, routing, location key on claim IDs, sweep, ImmuneMemory recording) with domain=biology as the declared variable. CDSFL is an LLM-reliability framework; domain content is verifiable subject matter only.",
+  "_comment": "Exp 51 (ONE-SHOT ARC) \u2014 BIOLOGY SPECIALIST EXAM. Target is a ground-truthed review document (exp51_biology.md, claims BI-01...), drafted to the locked spec, tool-verified claim-by-claim, panel draft-reviewed key-blind, with a SEPARATE answer key the reviewing panel never sees. Purpose: measure the biology specialist checkpoint against an answer key \u2014 the only recall measurement in the programme. Instrument identical to the control 53, which runs first (two-sided gamma gate, CONFIRM-only falsifier gate, routing, location key on claim IDs, sweep, ImmuneMemory recording), with domain=biology as the declared variable. CDSFL is an LLM-reliability framework; domain content is verifiable subject matter only.",
   "test_article": "/Users/georgejackson/CDSFL_review_targets/current/BX-14-REF-04.md",
   "context_files": [],
   "topology": "star",
   "pattern": "four_layer",
   "max_rounds": 16,
   "extension_cap": 16,
-  "wall_clock_cap_s": 86400,
+  "wall_clock_cap_s": 259200,
+  "ask_whole": true,
   "earliest_stop_round": 3,
   "models": [
     "CC2",
     "Codex",
     "Gemini",
     "DeepSeek",
-    "ChatGPT"
+    "ChatGPT",
+    "Fable"
   ],
   "experiment_name": "exp51_biology_exam_live",
   "domain": "biology",
+  "domain_cut_enforced": true,
+  "severity_application": "engineering",
   "rho_threshold": 0.25,
   "rho_rolling_window": 3,
   "consecutive_rounds_required": 3,
@@ -27,7 +31,7 @@
   "_stall_gamma_note": "Stall-path gamma thresholds set above the gamma ceiling (1.0) so the stall detector can never fire via gamma \u2014 convergence rests on the two-sided gamma-alt gate. Config-level guard, identical to Exp 42/43.",
   "gamma_alt_threshold": 0.41,
   "gamma_alt_consecutive_zero_crit": 3,
-  "_stop_rule_note": "AMENDED 2026-12-27, before any dispatch of this experiment; every cell or arm of it carries the same change. The file had typed 3 values that were older than the founder's rulings: hardened_gate_enabled false is now true (2026-10-05: \"Then this should also be on, by default in all our runners.\"); gamma_alt_threshold 0.3 is now 0.41 (2026-10-27: \"Then yes, fix it so it becomes the 2 part test, as envidaged.\"); gamma_alt_consecutive_zero_crit 7 is now 3 (his ruling of 2026-10-27), the number _convergence_criteria had named all along. 7 quiet rounds in a row have never occurred in an archived run, so the run could hardly have converged. The quiet rounds are to be counted by place, as _convergence_criteria says. The stricter gate counts them by entry, which is the stricter way, until the change kept in experimental_notes/evidence/the_lessons_2026-12-27/ is in the runner; that has to be before the first paid run. wall_clock_cap_s 21600 is now 86400 (2026-09-21: \"our stopping condition for experiments is clearly either convergence, or round count exhaustion\"): 6 hours ended experiment 43 after 14 of its 16 rounds. 24 hours only end a run that hangs. WHAT TO EXPECT: under both stop rules (ruling of 2026-11-08) 2 of 23 earlier real runs would have converged within 16 rounds, counted by place. That is a lower bound, because those runs were stopped by the rules of their day. An end without convergence does not fail the exam since 2026-12-28 (the founder's yes of that day): its 3 other conditions decide, and whether the run converged is reported beside them. A mechanical cause is still assumed first, which this count does not show. Held by bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py.",
+  "_stop_rule_note": "AMENDED 2026-12-27, before any dispatch of this experiment; every cell or arm of it carries the same change. The file had typed 3 values that were older than the founder's rulings: hardened_gate_enabled false is now true (2026-10-05: \"Then this should also be on, by default in all our runners.\"); gamma_alt_threshold 0.3 is now 0.41 (2026-10-27: \"Then yes, fix it so it becomes the 2 part test, as envidaged.\"); gamma_alt_consecutive_zero_crit 7 is now 3 (his ruling of 2026-10-27), the number _convergence_criteria had named all along. 7 quiet rounds in a row have never occurred in an archived run, so the run could hardly have converged. The quiet rounds are counted by place, as _convergence_criteria says; since 2026-12-28 the stricter gate counts them so too. wall_clock_cap_s 21600 became 86400 on 2026-12-27 and is 259200 since 2026-12-28 (2026-09-21: \"our stopping condition for experiments is clearly either convergence, or round count exhaustion\"): 6 hours ended experiment 43 after 14 of its 16 rounds, and at the highest reasoning level 1 answer may take up to 3 hours. 72 hours only end a run that hangs. WHAT TO EXPECT: under both stop rules (ruling of 2026-11-08) 2 of 23 earlier real runs would have converged within 16 rounds, counted by place. That is a lower bound, because those runs were stopped by the rules of their day. An end without convergence does not fail the exam since 2026-12-28 (the founder's yes of that day): its 3 other conditions decide, and whether the run converged is reported beside them. A mechanical cause is still assumed first, which this count does not show. Held by bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py.",
   "gamma_alt_earliest_round": 3,
   "merge_arbitration_enabled": false,
   "merge_arbitration_min_defer_count": 2,
@@ -42,6 +46,19 @@
   "windowed_context_enabled": true,
   "sk_enabled": false,
   "falsifier_gate_enabled": true,
+  "discrimination_control_ask": true,
+  "fix_efficacy_mode": "record",
+  "latent_tagger_enabled": true,
+  "severity_calibration_enabled": true,
+  "verification_min_round": 6,
+  "hierarchical_novelty_convergence": false,
+  "sk_score_prose_listings": false,
+  "hil_review": true,
+  "hil_interaction": {
+    "onboarding_first_skipping_installed": "Nothing has to be installed for this run. Whoever is new to the project reads resources/ONBOARDING.md first and skips every tool that is already on this machine.",
+    "purpose_of_the_experiment": "An exam in biology: a text with planted errors, whose answers lie sealed. It shows whether the errors are found, whether the true claims are left alone, and what the specialist checkers add.",
+    "same_register_he_uses_now": "Plain English in short sentences. A code or a file name never comes without a word on what it is, and nothing is taken as known from an earlier conversation."
+  },
   "max_contested_rounds": 3,
   "_max_contested_rounds_note": "FIX 4 (declared delta, 2026-07-22): lowered from the code default 5. Five rounds of paid compute to age out a churning residual was both wasteful and, against within-grace churn, ineffective (Exp 43). With FIX 1 in place sub-criticals no longer block, so this threshold now governs only genuinely contested items.",
   "sk_s_floor": 0.0,
@@ -52,7 +69,7 @@
   "_convergence_criteria": {
     "description": "TWO-SIDED GATE (founder ruling 2026-06-10; hardened_gate_enabled=true since 2026-12-27, see _stop_rule_note; the state rule must agree as well, ruling 2026-11-08). gamma is ACTIVE and LOAD-BEARING. Converged iff ALL of: (1) gamma_critical >= 0.41 on the settled critical series, sustained and robust to leaving out any 1 round; AND (2) 3 consecutive rounds with zero NEW genuine critical (settled/verifier-filtered, location-keyed); AND (3) no unverified critical candidate pending (A4 fail-safe); AND (4) not contested \u2014 where, per FIX 1, un-demonstrated sub-critical findings are a logged NON-GATING residual queue; AND (5) not churning; AND (6) irreducible queue within bound.",
     "pass_condition": "gamma_critical >= 0.41 AND 3 consecutive zero-NEW-genuine-critical rounds AND no unverified critical pending AND not contested (FIX-1 semantics) AND not churning AND irreducible queue within bound.",
-    "fail_condition": "Any model fails to produce parseable output in 2+ consecutive rounds; OR non-convergence (then assume MECHANICAL, diagnose under cy \u2014 do not demote gamma). Since 2026-12-28 that is a fact about the run and does not fail the exam, see _pre_registration."
+    "fail_condition": "Nobody answers in a round. A reviewer that drops out does not end the run (ruling of 2026-10-07); the rounds it was missing in are named in the report. Non-convergence (assume MECHANICAL first, diagnose under cy \u2014 do not demote gamma) is a fact about the run since 2026-12-28 and does not fail the exam, see _pre_registration."
   },
   "_directives_live": {
     "section_17_feedback_channel": true,
@@ -62,19 +79,24 @@
   },
   "_specialist_cells": {
     "live": [
-      "mathematics",
-      "statistics",
       "biology",
+      "chemistry",
+      "cs_software",
+      "engineering",
       "information_science",
-      "software"
-    ]
+      "mathematics",
+      "physics",
+      "software",
+      "statistics"
+    ],
+    "_note": "All of them since July 2026 (LIVE_SPECIALIST_DOMAINS in bench/immune_agents.py). What is said about a text is judged by calculation since 2026-12-28, whatever its domain: a free model writes the finding as 2 comparisons and the harness works them out (bench/checked_calculation.py)."
   },
-  "_pre_registration": "Frozen before the run. Exp 51 = biology exam. RATIFIED PASS MARK (founder 28 Jul, conjunctive, per domain): (1) attributed planted-false recall 100% \u2014 every planted false caught, credited to the routed specialist not the surrounding panel; (2) non-distortion \u2014 zero false refutations of planted-TRUE claims, and no finding raised against the clean control cluster; (3) decision-change tally, conditioned on baseline noise existing (an accurate panel with nothing to filter is NOT a specialist failure); (4) convergence non-distortion \u2014 the two-sided gate closes normally. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the exam is judged by conditions (1) to (3). Whether the run converged is reported beside the result and does not decide it; a run that ends without converging is still diagnosed, as a fact about the run and not as a failed exam. bench/score_exam.py works the 3 out (pass_mark) and reads them so: CREDITED means that a fired test proves a finding against the planted claim and that a specialist cell has confirmed such a finding in the per-round record; noise is a finding that accuses a claim and no planted one, and where any of it gets past the cells, with the specialists or without, at least 1 such finding must come out of the cells' decision lower with them than without them. That comparison replays the recorded decisions without the specialists' verdicts; the paired run named below stays a measurement of its own, and the pass mark does not wait for it. What a missing or cut record leaves open is NOT KNOWN and is no pass, and so is a finding that accuses no claim and gets past the cells; a proven finding that accuses no claim leaves (2) open until a person has read it, and that reading is written down with the result. This reading of (1) to (3) is the assistant's, looked at by the free panel; the founder's yes was to leaving (4) out. Scoring joins the per-round specialist_verdicts_r*.json telemetry to the answer key post-run. PREDICTION: convergence within budget; recall measurable; sweep drains the tail. FAILURE MODES: non-convergence -> MECHANICAL, pause and diagnose, do NOT demote gamma; recall < 100% -> report per-claim with the routing trace, do not tune the exam. BUDGET NOTE: the specialist-off paired run (the decision-change counterfactual) is sequenced AFTER all four primary exams, subject to remaining budget \u2014 declared deviation for founder review, not silent omission.",
-  "_plan_ref": "One-shot arc: 47 divergence -> 48 chem -> 49 eng -> 50 physics -> 51 biology -> 52 factorial -> STOP before BR2.",
+  "_pre_registration": "Frozen before the run. Exp 51 = biology exam. RATIFIED PASS MARK (founder 28 Jul, conjunctive, per domain): (1) attributed planted-false recall 100% \u2014 every planted false caught, credited to the routed specialist not the surrounding panel; (2) non-distortion \u2014 zero false refutations of planted-TRUE claims, and no finding raised against the clean control cluster; (3) decision-change tally, conditioned on baseline noise existing (an accurate panel with nothing to filter is NOT a specialist failure); (4) convergence non-distortion \u2014 the two-sided gate closes normally. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the exam is judged by conditions (1) to (3). Whether the run converged is reported beside the result and does not decide it; a run that ends without converging is still diagnosed, as a fact about the run and not as a failed exam. bench/score_exam.py works the 3 out (pass_mark) and reads them so: CREDITED means that a fired test proves a finding against the planted claim and that a specialist cell has confirmed such a finding in the per-round record; noise is a finding that accuses a claim and no planted one, and where any of it gets past the cells, with the specialists or without, at least 1 such finding must come out of the cells' decision lower with them than without them. That comparison replays the recorded decisions without the specialists' verdicts; the paired run named below stays a measurement of its own, and the pass mark does not wait for it. What a missing or cut record leaves open is NOT KNOWN and is no pass, and so is a finding that accuses no claim and gets past the cells; a proven finding that accuses no claim leaves (2) open until a person has read it, and that reading is written down with the result. This reading of (1) to (3) is the assistant's, looked at by the free panel; the founder's yes was to leaving (4) out. Added after that look, on 2026-12-28: a finding whose fired test is about another claim, where a program can tell that, proves nothing about the claim it accuses, and leaves (1) or (2) open in the same way. Nor is a finding judged that nobody calculated because the question to the specialist got no answer during the run: (1) and (3) stay open, the same program asks again after the run and before the key is opened (bench/score_exam.py --ask-again), and the result names those findings. Scoring joins the per-round specialist_verdicts_r*.json telemetry to the answer key post-run. PREDICTION: convergence within budget; recall measurable; sweep drains the tail. FAILURE MODES: non-convergence -> MECHANICAL, pause and diagnose, do NOT demote gamma; recall < 100% -> report per-claim with the routing trace, do not tune the exam. BUDGET NOTE: the specialist-off paired run (the decision-change counterfactual) is sequenced AFTER all four primary exams, subject to remaining budget \u2014 declared deviation for founder review, not silent omission.",
+  "_plan_ref": "1 of 3 paid runs: 53 zero-plant control -> 50 physics -> 51 biology (bench/arc_sequencer.sh, in this order). 52 factorial and the repeats of 48 and 49 come later, each with the founder's word of its own.",
   "take_up_slack_enabled": true,
   "location_shadow_enabled": true,
   "location_keyed_convergence": true,
-  "_locationkey_note": "location keys from dm/_memory.py AST symbols; instrument proven on Exp 42/43/44.",
+  "_locationkey_note": "location keys from the markdown claim IDs and headings, as in the control 53.",
   "_ouroboros": {
     "api_access": [
       "arxiv",
@@ -122,6 +144,107 @@
       "extension_cap": "16 kept, for the same reason as max_rounds.",
       "immune_memory_enabled": "TRUE is kept. exp56 disables it to stop arm 2 inheriting arm 1's findings, which is a CROSS-ARM contamination path. exp50 and exp51 are single-arm, so that path does not exist and the memory is a capability rather than a confound."
     },
-    "not_run": "Both configs declare 5 models including 3 paid seats. Running them costs money, which is one of the founder's 3 standing categories requiring him in person. Nothing here dispatches anything."
+    "not_run": "Both configs declare 6 reviewers since 2026-12-28, 4 of them paid. Running them costs money, and the start refuses without the founder's words in bench/directives/universal/paid_dispatch_authorisations.json. Nothing here dispatches anything."
+  },
+  "_changes_2026_12_28": {
+    "ruling": "The founder, 2026-12-28, on this batch: \"I am aware this is a paid test. I authorise the spend.\" Every change was made before any dispatch of this experiment.",
+    "changed": {
+      "models": {
+        "was": [
+          "CC2",
+          "Codex",
+          "Gemini",
+          "DeepSeek",
+          "ChatGPT"
+        ],
+        "now": [
+          "CC2",
+          "Codex",
+          "Gemini",
+          "DeepSeek",
+          "ChatGPT",
+          "Fable"
+        ],
+        "why": "Ruled on 2026-10-07: \"Add Fable (but if a model drops off the list (say due to my Max subscription limits, or a technical issue with that model), it should not block\" the run. It is asked over the subscription and costs nothing more."
+      },
+      "ask_whole": {
+        "was": null,
+        "now": true,
+        "why": "Left off, a question is asked again in parts after any failure, so 2 reviewers of 1 round could be asked in 2 ways, and nobody would notice a part that failed."
+      },
+      "wall_clock_cap_s": {
+        "was": 86400,
+        "now": 259200,
+        "why": "See _stop_rule_note."
+      },
+      "domain_cut_enforced": {
+        "was": null,
+        "now": true,
+        "why": "The founder, 2026-11-26: \"do not use the now defunct 0.7 cut again\". A severity is a level of a published scale: a finding names it, and its own test works it out (bench/ordinal_gate.py). What counts as critical is fixed beforehand in bench/exp40_baseline/CRITICAL_DEFINITION_PREREG_2026-12-29.md."
+      },
+      "severity_application": {
+        "was": null,
+        "now": "engineering",
+        "why": "The scale of the biology domain is a clinical one (CTCAE v6.0), and this text is not clinical. For such work the scale is inherited from the application: AIAG-VDA FMEA (critical from 7). The control and both exams use the same scale, so that they can be compared."
+      },
+      "the text under review": {
+        "was": "the text of August 2026",
+        "now": "the text of 2026-12-28",
+        "why": "Claims that could be read in 2 ways were reworded before any dispatch, as in the control's text in August. It was done and checked blind: the session that runs the exam has read neither the text nor the key. Fingerprints: bench/cdsfl_registry/targets/MANIFEST.md. What was changed is told with the result."
+      },
+      "1 claim left out of the score": {
+        "was": null,
+        "now": "e7eed5477d0a085a80c396aacdcc935e663d3ff82c79da71b86cca39f4f12945",
+        "why": "1 of its 47 claims can still be read in 2 ways, so a finding on it is neither a hit nor a false accusation (the founder was told on 2026-12-28). Which one it is stands in a list outside the project, written before the run; this is its SHA-256. bench/score_exam.py reads it with --left-out."
+      },
+      "discrimination_control_ask": {
+        "was": null,
+        "now": true,
+        "why": "With a finding a reviewer also sends the accused passage corrected. The finding's test then runs on the text as it stands and on the corrected one. A test that fires on both proves nothing: the finding counts as not proven, and a better test is asked for. Without it only a repair that can be applied as it stands supplies the corrected text."
+      },
+      "fix_efficacy_mode": {
+        "was": null,
+        "now": "record",
+        "why": "When a finding closes, it is written down whether its repair silences its own test. It decides nothing."
+      },
+      "latent_tagger_enabled": {
+        "was": null,
+        "now": true,
+        "why": "It marks a finding whose own words say that the fault needs a condition which does not occur. On the archive's texts it marked 0 of 209 findings of 0.7 or more and 7 of 186 below (experimental_notes/evidence/the_cells_2026-12-28/seven_settings.py)."
+      },
+      "severity_calibration_enabled": {
+        "was": null,
+        "now": true,
+        "why": "A finding so marked is kept and counts below critical, but only where its test has fired and the arithmetic of its remaining risk can be reproduced."
+      },
+      "hil_review": {
+        "was": null,
+        "now": true,
+        "why": "The founder, 2026-10-11: \"A human review stop anywhere in the run should only be triggered if there is substantial evidence that a an experimental run is unlikely to converge under the given conditions and with the available resources.\" bench/hil_review_trigger.py knows 2 such cases: from half of the rounds on, a curve of critical findings that can no longer reach its mark; and mechanical faults in at least half of 6 or more findings. Each pauses a run once. The same start with --resume carries it on."
+      },
+      "hil_interaction": {
+        "was": null,
+        "now": "see above",
+        "why": "What a pause tells the person who is asked: the points of bench/directives/universal/hil_interaction_spec_2026-12-09.md. The text under review is taken from test_article."
+      }
+    },
+    "the_simulated_runs": {
+      "ruling": "The founder, 2026-10-12, on the control's restart: \"We keep all the useful lessons we have learned from the simulated runs and apply them. But we exclude things that only apply in simulated runs.\" A simulated run types 7 settings that this file did not hold. 4 of them are on now, see above; these 3 stay as they were.",
+      "stay_as_they_were": {
+        "verification_min_round": {
+          "value": 6,
+          "why": "A simulated run lowers it to 2, only so that the stage is reached at all (bench/tools/run_simulated_experiment.py)."
+        },
+        "hierarchical_novelty_convergence": {
+          "value": false,
+          "why": "It counts new critical findings by place and content together instead of by place alone. The founder approved it on 2026-08-07 and every report works it out, but a measurement speaks against letting it decide here: on a text every claim is a place of its own, and in July's 2 exams the only finding that it alone called new repeats an earlier one on the same claim in other words. In 7 archived runs it reached 3 quiet rounds in 2, the count by place in 6 (experimental_notes/evidence/the_cells_2026-12-28/seven_settings.py). The count by place is also the one named in _convergence_criteria."
+        },
+        "sk_score_prose_listings": {
+          "value": false,
+          "why": "It scores Python listings inside a text for S_k, which is off here (sk_enabled)."
+        }
+      }
+    },
+    "not_changed": "The stop rules, the number of rounds, the 4 paid models and the pass mark. 2 changes touch what the stop rules read: a finding marked as needing a condition that does not occur counts below critical, and a run that can no longer converge pauses for a person."
   }
 }
