@@ -1,4 +1,12 @@
-## ★ RESUME POINTER — 2026-12-28T12:22:00+00:00. SUPERSEDES EVERY POINTER BELOW.
+## ★ RESUME POINTER — 2026-12-29 15:17 GMT. SUPERSEDES EVERY POINTER BELOW.
+
+**WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
+
+**THE PAUSE UNTIL 4 JANUARY IS OVER, ON HIS WORD OF 2026-12-28 15:52 GMT, AND THE ORDER THAT IS LEFT IS:** the 3 paid runs of the B-cell stage, whose spend he authorised in that message: experiment 53 (the control without planted faults), exam 50 (physics), exam 51 (biology), 1 after the other by `bench/arc_sequencer.sh`, each watched by his `cy`; the study of each result, also of an end without convergence; then the interface, which he named on 2026-12-29 as the 2nd half of this task; then, each only as a batch that he agrees to, the free replay of the experiments 44 to 49, experiment 52, the repeats of the exams 48 and 49, Bench Run 2, and experiment 56 last.
+
+**COMPLETED SINCE THE POINTER BELOW, 2026-12-29:** everything that had to change before a paid run, in 1 batch (commit `5b324c67`): the runner's patch that waited (`wr:4bf955e22f94`, the runner's part of the lessons), the 1st half of STAGE 0, a severity scale that each run names (`fr:a3882e39c6b1`, the severity protocols of the other domains), the specialists that calculate, the paid call with its record and its meter, the start and the chain, the fences, the reader of answers, the scorer and the settings of the 3 runs. The account is `experimental_notes/Before_The_3_Paid_Runs_2026-12-29.md`.
+
+## ★ RESUME POINTER — 2026-12-28T12:22:00+00:00. [SUPERSEDED by the pointer above].
 
 **WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
 
