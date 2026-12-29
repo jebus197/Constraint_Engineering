@@ -350,7 +350,7 @@ _KEY_VOCAB_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"answer[_\- ]?key", re.I),
      "answer-key vocabulary"),
     (re.compile(r"planted[_\- ]?false"
-                r"|\bplanted\b[^\n]{0,40}\b(?:claim|error|fault|defect|trap)\b", re.I),
+                r"|\bplanted\b[^\n]{0,40}?\b(?:claim|error|fault|defect|trap)\b", re.I),
      "plant vocabulary (knowledge of which claims were seeded)"),
     # `\b` APPENDED 2026-10-02: without it, `seeded_fault` matched inside the
     # plural `seeded_faults` -- the false positive that refused honest run-1b
@@ -1214,7 +1214,7 @@ def scan_falsifier_source(
     return violations
 
 
-def scan_falsifier_output(text: str) -> list[tuple[str, str]]:
+def scan_falsifier_output(text: str, source: str = "") -> list[tuple[str, str]]:
     """Return every reason this output must NOT be returned to a caller.
 
     Key-material rules only. Path rules are excluded deliberately: a traceback
@@ -1222,14 +1222,23 @@ def scan_falsifier_output(text: str) -> list[tuple[str, str]]:
     would block honest work. This is the net for a falsifier whose source was
     obfuscated well enough to pass :func:`scan_falsifier_source` but which then
     prints what it found.
+
+    Words that stand in the test's own ``source`` are the reviewer's own, not
+    something that the test found: one that puts an error into a copy of a
+    listing, to show that it can tell, prints "a planted type error", and the
+    finding lost its verdict (experiment 53, round 1, 2026-12-29). That holds for
+    prose only; the name of a field of a key is refused whoever wrote it.
     """
     if not text:
         return []
     violations: list[tuple[str, str]] = []
-    for pattern, reason in _KEY_MATERIAL_RULES:
-        m = pattern.search(text)
-        if m:
-            violations.append((reason, m.group(0)[:200]))
+    for rule in _KEY_MATERIAL_RULES:
+        pattern, reason = rule
+        own = source if rule in _KEY_VOCAB_RULES else ""
+        for m in pattern.finditer(text):
+            if m.group(0) not in own or "_" in m.group(0):
+                violations.append((reason, m.group(0)[:200]))
+                break
     return violations
 
 
@@ -1545,7 +1554,7 @@ def execute_python(
                         "search over a whole folder (a wildcard, grep -r, rglob) can "
                         "meet a place that is closed to every test: name the files "
                         "that it needs instead.")
-            leaked = scan_falsifier_output(out)
+            leaked = scan_falsifier_output(out, code)
             if leaked:
                 _announce_rejection("execute_python tool output", leaked, code)
                 return ("[INTEGRITY VIOLATION — OUTPUT WITHHELD] The code ran but its "
@@ -1936,7 +1945,7 @@ def reverify_falsifier(
     # source was obfuscated past layer 1 but which then prints key material is
     # caught on a different signal. Ordered ahead of the verdict reader
     # deliberately: an integrity fault must not be able to become a CONFIRMED.
-    leaked = scan_falsifier_output(stdout) or scan_falsifier_output(stderr)
+    leaked = scan_falsifier_output(stdout, falsifier_code) or scan_falsifier_output(stderr, falsifier_code)
     if leaked:
         _announce_rejection("reverify_falsifier output", leaked, falsifier_code)
         return INTEGRITY_VIOLATION

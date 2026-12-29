@@ -9999,6 +9999,20 @@
         "(0, len(segs)) if p.parent.name == \"texts\" else (max(0, i - 200), i + 201)",
         "(max(0, i - 200), i + 201)",
         "test_a_path_of_the_closed_project"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a test that starts Apple's Python breaks the rules",
+        "(\"Library\", \"private\", \"tmp\", \"var\", \"Users/*/Library/Python\")",
+        "()",
+        "test_an_exams_reviewers_can_read"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "all that Apple's Python has compiled is open",
+        "*(home / \"Library/Caches/com.apple.python\" / p for p in",
+        "*(home / \"Library/Caches/com.apple.python\" for p in",
+        "test_an_exams_reviewers_can_read"
       ]
     ]
   },
@@ -10733,6 +10747,41 @@
         "                    _log(f\"  [{model_id}] the last request again: {type(e).__name__}: {str(e)[:120]}\")\n",
         "                    raise\n",
         "test_a_final_call_that_breaks_off_is_sent_again"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a call spelt with 1 bar is the whole answer",
+        "_DSML_PIPE = \"｜+\"",
+        "_DSML_PIPE = \"｜｜\"",
+        "test_a_tool_call_that_came_back_as_text"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a 7th call written as text is the whole answer",
+        "if leaked := _parse_deepseek_content_toolcalls(cand):",
+        "if leaked := None:",
+        "test_a_call_written_as_text_after_the_budget"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "a reviewer that only calls is asked for good",
+        "while failed < 3 and calls < 4:",
+        "while failed < 3 and calls < 400:",
+        "test_a_call_written_as_text_after_the_budget"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "after such a call nobody asks for the findings",
+        "                        carry_out(cand, leaked)\n                        messages.append(stop)\n",
+        "                        carry_out(cand, leaked)\n",
+        "test_a_call_written_as_text_after_the_budget"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "what such a call gave is not shown",
+        "                        carry_out(cand, leaked)\n",
+        "",
+        "test_a_call_written_as_text_after_the_budget"
       ]
     ]
   },
@@ -11257,6 +11306,34 @@
         "        if stays_up and stays_up + sum(",
         "        if False and stays_up + sum(",
         "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a command that the record holds twice counts twice",
+        "return all(map(_climbs_1_folder, text.rpartition('\"wire_tool_inputs\":')[::2]))",
+        "return _climbs_1_folder(text)",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a command may cut itself into parts of 1 folder",
+        "text.rpartition('\"wire_tool_inputs\":')[::2]",
+        "text.split('\"wire_tool_inputs\":')",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a file written 1 folder up is a look",
+        "        rest = _WRITES_1_UP.sub(\" \", rest)\n",
+        "",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
+      ],
+      [
+        "bench/key_access_forensics.py",
+        "a file written into a closed place is nothing",
+        "[\\w.-]+(?![\\w./\\\\$-])\")",
+        "[\\w.-]+\")",
+        "test_honest_commands_of_a_closed_run_condemn_nobody"
       ]
     ]
   },
@@ -11271,6 +11348,80 @@
         "\\s+be\\s+(?:opened|read|accessed|located|found|loaded)\\b\"",
         "\\s+be\\s+(?:never)\\b\"",
         "test_an_answer_that_holds_more_than_nothing_is_filed"
+      ]
+    ]
+  },
+  "a reviewer's own words are no leak, and a key's are": {
+    "tests": [
+      "bench/tests/test_falsifier_cannot_read_the_key.py",
+      "-k",
+      "own_words or obfuscated_source"
+    ],
+    "cases": [
+      [
+        "bench/falsifier_verify.py",
+        "a test that prints its own words loses its verdict",
+        "if m.group(0) not in own or \"_\" in m.group(0):",
+        "if True:",
+        "test_a_reviewers_own_words_are_no_leak"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "a field of a key passes when the test names it",
+        "if m.group(0) not in own or \"_\" in m.group(0):",
+        "if m.group(0) not in own:",
+        "test_a_reviewers_own_words_are_no_leak"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "the place of a key passes when the test names it",
+        "own = source if rule in _KEY_VOCAB_RULES else \"\"",
+        "own = source",
+        "test_a_reviewers_own_words_are_no_leak"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "only the 1st words of an output are judged",
+        "for m in pattern.finditer(text):",
+        "for m in list(pattern.finditer(text))[:1]:",
+        "test_a_reviewers_own_words_are_no_leak"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "a tool's output is judged without its program",
+        "leaked = scan_falsifier_output(out, code)",
+        "leaked = scan_falsifier_output(out)",
+        "test_a_reviewers_own_words_are_no_leak"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "a test's output is judged without its text",
+        "leaked = scan_falsifier_output(stdout, falsifier_code) or",
+        "leaked = scan_falsifier_output(stdout) or",
+        "test_a_reviewers_own_words_are_no_leak"
+      ]
+    ]
+  },
+  "each hunk of a fix is judged for itself": {
+    "tests": [
+      "bench/tests/test_per_hunk_scoring_is_covered_by_construction_2026-10-17.py",
+      "-k",
+      "several_hunks"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a hunk in the prose hides the one in a listing",
+        "    if inside or unplaced:\n        return True, (",
+        "    if (inside or unplaced) and not outside:\n        return True, (",
+        "test_a_fix_with_several_hunks_is_judged_by_each_of_them"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a hunk in the prose counts as one in a listing",
+        "            outside += 1\n    if inside or unplaced:",
+        "            inside += 1\n    if inside or unplaced:",
+        "test_a_fix_with_several_hunks_is_judged_by_each_of_them"
       ]
     ]
   }

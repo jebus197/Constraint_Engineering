@@ -7,7 +7,9 @@ rule is "don't let models crap out".
 """
 from __future__ import annotations
 
-from bench.experiment_11_orchestrator import _run_openai_tool_loop
+import pytest
+
+from bench.experiment_11_orchestrator import _run_openai_tool_loop, _strip_dsml_markup
 
 
 class _Fn:
@@ -118,3 +120,59 @@ def test_a_final_call_that_breaks_off_is_sent_again(monkeypatch):
         tool_executor=lambda name, args: "tool output", max_iters=3,
     )
     assert out == "SYNTHESIS after exhaustion" and asked == [True] * 3 + [False] * 2
+
+
+@pytest.mark.parametrize("bar", ["｜", "｜｜"])
+@pytest.mark.parametrize("wrapper", ["tool_calls", "function_calls"])
+def test_a_tool_call_that_came_back_as_text_is_carried_out(bar, wrapper):
+    """Experiment 53, round 0, 2026-12-29: DeepSeek's last request came back as its own tool call, spelt with 1 bar.
+    The loop knew 2, so the unfinished call was the whole answer, and 2 findings of that reviewer were lost."""
+    b = f"{bar}DSML{bar}"
+    leaked = (f'<{b}{wrapper}>\n<{b}invoke name="execute_python">\n<{b}parameter name="code" string="true">\n'
+              f"# F001 FALSIFIER\nprint(6 * 7)\n</{b}parameter>\n</{b}invoke>\n</{b}{wrapper}>")
+    ran, said = [], iter([leaked, "FINDING_ID: F001\nthe review"])
+
+    class _Completions:
+        def create(self, **kwargs):
+            return _Resp(_Msg(next(said), None))
+
+    class _Client:
+        class chat:
+            completions = _Completions()
+
+    messages = [{"role": "user", "content": "go"}]
+    out = _run_openai_tool_loop(_Client(), "m", messages, tools=[{"type": "function"}],
+                                tool_executor=lambda name, args: ran.append((name, args)) or "42", max_iters=3)
+    assert ran == [("execute_python", {"code": "# F001 FALSIFIER\nprint(6 * 7)"})]
+    assert out == "FINDING_ID: F001\nthe review"
+    assert "42" in messages[-1]["content"], "the reviewer never saw what its call gave"
+    assert _strip_dsml_markup(leaked).strip() == "# F001 FALSIFIER\nprint(6 * 7)"
+
+
+@pytest.mark.parametrize("more_calls", [1, 3, 99])
+def test_a_call_written_as_text_after_the_budget_is_run_and_the_findings_asked_for_again(more_calls):
+    """The same run, rounds 0 and 1: 6 calls, "write your COMPLETE findings", and DeepSeek wrote a 7th call instead. That
+    was taken for its answer. A model that never stops ends after 4 more, and its text comes back without the marks."""
+    leaked = ('<｜DSML｜tool_calls>\n<｜DSML｜invoke name="execute_python">\n<｜DSML｜parameter name="code" string="true">'
+              "print(6 * 7)</｜DSML｜parameter>\n</｜DSML｜invoke>\n</｜DSML｜tool_calls>")
+    asked, ran = [], []
+
+    class _Completions:
+        def create(self, **kwargs):
+            asked.append([dict(m) for m in kwargs["messages"]])
+            if "tools" in kwargs:
+                return _Resp(_Msg("", [_TC()]))
+            return _Resp(_Msg(leaked if len(asked) - 3 <= more_calls else "FINDING_ID: F001\nthe review", None))
+
+    class _Client:
+        class chat:
+            completions = _Completions()
+
+    out = _run_openai_tool_loop(_Client(), "m", [{"role": "user", "content": "go"}], tools=[{"type": "function"}],
+                                tool_executor=lambda name, args: ran.append(args["code"]) or "42", max_iters=3)
+    if more_calls == 99:
+        assert out == "print(6 * 7)" and len(asked) == 3 + 4
+        return
+    assert out == "FINDING_ID: F001\nthe review"
+    assert ran == ["print(1)"] * 3 + ["print(6 * 7)"] * more_calls
+    assert "42" in asked[-1][-2]["content"] and "COMPLETE findings" in asked[-1][-1]["content"]

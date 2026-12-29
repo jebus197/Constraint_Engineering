@@ -37,6 +37,10 @@ which the parser correctly refuses. That is the named outcome
 REJECTED_NO_PATCH -- a proposal that is not an applicable patch is a different
 thing from a patch that fails to apply, and this project's rule is that those 2
 must never render identically.
+
+IT APPEARED ON 2026-12-29: 2 fixes of experiment 53 (C0014 and C0018) carry 2
+hunks each, both in the prose. So the count that stood here became the test it
+asked for: each hunk of a fix is judged for itself, shown by running the scoring.
 """
 from __future__ import annotations
 
@@ -71,13 +75,38 @@ def counts():
     return c
 
 
-def test_no_fix_in_the_archive_carries_more_than_one_hunk(counts):
-    """THE RATCHET. This failing is the signal to build per-hunk scoring."""
-    assert counts["many"] == 0, (
-        f"{counts['many']} of {counts['total']} fixes now carry more than 1 "
-        f"hunk, so per-fix and per-hunk classification can disagree and A19's "
-        f"remaining sub-part is now exercisable. Build it: classify each "
-        f"SEARCH/REPLACE block separately in `_fix_touches_reducible`.")
+def test_a_fix_with_several_hunks_is_judged_by_each_of_them():
+    """EXECUTED. A hunk in the prose changes nothing: a fix that edits a listing
+    as well gets the verdict of its listing hunk alone, in either order, and 1
+    bad listing hunk is enough to turn the fix down."""
+    from bench.reference_runner_v3 import compute_sk
+    fence = "`" * 3
+    source = (f"# T\n\nThe function adds 2 numbers.\n\n{fence}python\n"
+              f"def add(a, b):\n    total = a + b\n    return total\n{fence}\n\n"
+              f"The sum of 2 and 3 is 5.\n")
+
+    def hunk(old, new):
+        return f"<<<< SEARCH notes/x.md\n{old}\n====\n{new}\n>>>> REPLACE\n"
+
+    def verdict(*hunks):
+        got = compute_sk("\n".join(hunks), source, "notes/x.md",
+                         score_prose_listings=True)
+        return got.tristate, got.sk, got.A, got.E
+
+    prose = hunk("The sum of 2 and 3 is 5.", "The sum of 2 and 3 is exactly 5.")
+    more_prose = hunk("The function adds 2 numbers.", "It adds 2 numbers.")
+    good = hunk("    total = a + b", "    total = b + a")
+    cases = {good: "ESCALATE",
+             hunk("    total = a + b", "    total = (a + b"): "REJECTED",
+             hunk("    total = a - b", "    total = a + b"): "REJECTED"}
+    assert verdict(prose, more_prose) == verdict(prose)
+    assert verdict(prose)[0] == "NO_SCORE"
+    for listing, expected in cases.items():
+        alone = verdict(listing)
+        assert alone[0] == expected, (listing, alone)
+        assert verdict(listing, prose) == verdict(prose, listing) == alone
+    bad = hunk("    return total", "    return (total")
+    assert verdict(good, bad)[0] == verdict(bad, good)[0] == "REJECTED"
 
 
 def test_the_parser_is_not_matching_nothing(counts):

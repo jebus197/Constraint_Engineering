@@ -1,0 +1,31 @@
+{
+  "archived_utc": "20261229T173506Z",
+  "reason": "his ruling of 2026-10-16: reset immune memory for the upcoming live experiments, since simulation can only tell us so much about how this facility will function in real live/paid experiments",
+  "state_when_archived": {
+    "exists": true,
+    "sha256": "5b305f52d1938d9301442a95166ef7edc1f885b433feada7f8c715ab261afc0d",
+    "experiment_count": 3,
+    "experiment_ids": [
+      "free_run3_no_spec_20261028T235529Z",
+      "severity_bounds_validation_20261102T004713Z",
+      "study_run1b_rerun_20261102T033919Z"
+    ],
+    "named": 3,
+    "unnamed": 0,
+    "provenance_complete": true,
+    "simulated_named": [
+      "free_run3_no_spec_20261028T235529Z"
+    ],
+    "flaw_classes": [
+      "1",
+      "2",
+      "4",
+      "5",
+      "6",
+      "8"
+    ],
+    "total_confirmed": 63.462308,
+    "total_rejected": 1.0
+  },
+  "restore_with": "python3 reset_experiment_scoped_state_2026-10-16.py --restore immune_memory_20261229T173506Z.json"
+}

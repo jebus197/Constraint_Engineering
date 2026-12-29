@@ -653,6 +653,27 @@ def test_obfuscated_source_is_caught_on_its_output():
     assert "INTEGRITY VIOLATION" in buf.getvalue()
 
 
+def test_a_reviewers_own_words_are_no_leak():
+    """Experiment 53, round 1 (29 December 2026): a test put an error into a copy of a listing, to show that it can tell,
+    and printed "a planted type error". The net took these words for the key's, and the finding lost its verdict."""
+    said = "FALSIFIED: the check that the claim cites passes a planted type error"
+    mutant = ("listing = 'return lo'\n"
+              "broken = listing.replace('lo', \"lo + 'x'\")\n"
+              "if 'x' in broken and 'x' not in listing:\n"
+              f"    print('{said}')\n"
+              "else:\n"
+              "    print('NOT FALSIFIED')\n")
+    assert reverify_falsifier(mutant) == "CONFIRMED"
+    assert execute_python(mutant) == said
+    assert scan_falsifier_output(said, mutant) == []
+    for output, source in (
+            (said, ""), (said, "print(''.join(map(chr, codes)))"),                          # words that it did not write
+            ("planted_false: CH-13", "print('planted_false:', found)"),                     # a field of a key
+            ("a planted type error; the planted claim CH-13", "print('a planted type error;', found)"),
+            ("/x/answer-key.json", "print('/x/answer-key.json')")):                         # the place of a key
+        assert scan_falsifier_output(output, source), output
+
+
 def test_output_scan_does_not_reject_an_ordinary_traceback():
     """Path rules must never run against output: a traceback legitimately
     carries interpreter and repository paths."""

@@ -1088,16 +1088,18 @@ def default_tool_executor(name: str, args: dict) -> str:
 # safe and the recovery only fires inside the gated tool loop.
 import re as _re  # noqa: E402
 
-_DSML_PIPE = "｜"  # U+FF5C FULLWIDTH VERTICAL LINE — DeepSeek special-token delimiter
-_DSML_SENTINEL = f"<{_DSML_PIPE * 2}DSML{_DSML_PIPE * 2}tool_calls>"
+# U+FF5C FULLWIDTH VERTICAL LINE, DeepSeek's special-token delimiter: 2 on each side in June, 1 from a host behind
+# OpenRouter on 2026-12-29 (experiment 53, round 0), where the unread call came back as the reviewer's whole answer.
+_DSML_PIPE = "｜+"
+_DSML_SENTINEL = "DSML｜"           # stands in every tag of either spelling, `tool_calls` and `function_calls` alike
 _DSML_INVOKE_RE = _re.compile(
-    rf"<{_DSML_PIPE}{_DSML_PIPE}DSML{_DSML_PIPE}{_DSML_PIPE}invoke name=\"(?P<name>[^\"]+)\">"
-    rf"(?P<body>.*?)</{_DSML_PIPE}{_DSML_PIPE}DSML{_DSML_PIPE}{_DSML_PIPE}invoke>",
+    rf"<{_DSML_PIPE}DSML{_DSML_PIPE}invoke name=\"(?P<name>[^\"]+)\">"
+    rf"(?P<body>.*?)</{_DSML_PIPE}DSML{_DSML_PIPE}invoke>",
     _re.DOTALL,
 )
 _DSML_PARAM_RE = _re.compile(
-    rf"<{_DSML_PIPE}{_DSML_PIPE}DSML{_DSML_PIPE}{_DSML_PIPE}parameter name=\"(?P<pname>[^\"]+)\""
-    rf"(?: string=\"[^\"]*\")?>(?P<pval>.*?)</{_DSML_PIPE}{_DSML_PIPE}DSML{_DSML_PIPE}{_DSML_PIPE}parameter>",
+    rf"<{_DSML_PIPE}DSML{_DSML_PIPE}parameter name=\"(?P<pname>[^\"]+)\""
+    rf"(?: string=\"[^\"]*\")?>(?P<pval>.*?)</{_DSML_PIPE}DSML{_DSML_PIPE}parameter>",
     _re.DOTALL,
 )
 
@@ -1186,7 +1188,7 @@ def _parse_deepseek_content_toolcalls(content: str):
 # when the model emitted markup on a turn the loop treats as terminal (the
 # structured parser handles the in-loop tool-execution case; this only cleans
 # residual delimiters out of a final string).
-_DSML_TAG_RE = _re.compile(rf"</?{_DSML_PIPE}{_DSML_PIPE}DSML{_DSML_PIPE}{_DSML_PIPE}[^>]*>")
+_DSML_TAG_RE = _re.compile(rf"</?{_DSML_PIPE}DSML{_DSML_PIPE}[^>]*>")
 
 
 def _strip_dsml_markup(text: str) -> str:
@@ -1225,6 +1227,16 @@ def _run_openai_tool_loop(
     sandboxed default is :func:`default_tool_executor`.
     """
     final = ""
+
+    def carry_out(content, calls):
+        """Run the calls that a model wrote as text, and show it what came of them: as a user's turn, because a
+        role:tool message needs an id, and the service never gave one."""
+        messages.append({"role": "assistant", "content": content})
+        for name, args in calls:
+            result = tool_executor(name, args)
+            note("tool", name=name, asked=args, said=(result or "")[:2000])
+            messages.append({"role": "user", "content": f"[tool:{name} result]\n{(result or '')[:4000]}"})
+
     for _ in range(max_iters):
         create_kwargs = dict(
             model=model_id,
@@ -1271,17 +1283,8 @@ def _run_openai_tool_loop(
                 # DeepSeek leaked its tool call into content as DSML markup
                 # (no structured tool_calls). Run it through the same executor
                 # and continue the loop so the model gets results and can
-                # synthesise a real final answer. The result is fed as a user
-                # turn rather than a role:tool message because there is no valid
-                # tool_call_id to reference (the API never produced one).
-                messages.append({"role": "assistant", "content": content})
-                for name, args in parsed:
-                    result = tool_executor(name, args)
-                    note("tool", name=name, asked=args, said=(result or "")[:2000])
-                    messages.append({
-                        "role": "user",
-                        "content": f"[tool:{name} result]\n{(result or '')[:4000]}",
-                    })
+                # synthesise a real final answer.
+                carry_out(content, parsed)
                 continue
             final = _answer_in_full(client, create_kwargs, resp)
             if not final:
@@ -1352,7 +1355,7 @@ def _run_openai_tool_loop(
         # FALSIFIER at 6 tool exchanges. The accumulated tool results remain in
         # `messages`, so the model answers with full context.
         try:
-            messages.append({
+            stop = {
                 "role": "user",
                 "content": (
                     "Tool-use budget reached. Stop calling tools now and write "
@@ -1360,7 +1363,8 @@ def _run_openai_tool_loop(
                     "format — each critical finding with its runnable FALSIFIER "
                     "python block."
                 ),
-            })
+            }
+            messages.append(stop)
             # TEMPERATURE IS THE CALLER'S, NOT A HARDCODED 0.0 (fixed 2026-09-20).
             # This read `temperature=0.0` from the day the loop was written, which
             # was correct while every seat ran at 0.0. When `temperature` became a
@@ -1387,7 +1391,10 @@ def _run_openai_tool_loop(
             # out the round (2026-06-06).
             # And 1 that breaks off or is turned away (seat `cc2`, 2026-12-29): this request again, as in the loop
             # above. 1 such break threw away the answer with the 6 paid requests before it.
-            for _retry in range(3):
+            # And DeepSeek, told to stop, wrote 1 more call as text in both rounds of the 1st paid run: that call was its
+            # whole answer, and what it had found was lost. It is run, and the reviewer asked for its findings again.
+            failed = calls = 0
+            while failed < 3 and calls < 4:
                 try:
                     resp = client.chat.completions.create(**final_kwargs)
                 except CircuitBreakerTripped:
@@ -1397,9 +1404,15 @@ def _run_openai_tool_loop(
                     resp = None
                 if resp and resp.choices:
                     cand = _answer_in_full(client, final_kwargs, resp)
+                    if leaked := _parse_deepseek_content_toolcalls(cand):
+                        final, calls = cand, calls + 1
+                        carry_out(cand, leaked)
+                        messages.append(stop)
+                        continue
                     if cand:
                         final = cand
                         break
+                failed += 1
                 time.sleep(2.0)
         except CircuitBreakerTripped:
             raise

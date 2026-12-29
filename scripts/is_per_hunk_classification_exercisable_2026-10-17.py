@@ -153,8 +153,9 @@ def main(argv=None) -> int:
         print("  guard beside this script fails and says to build it.")
     else:
         print(f"  PER-HUNK CLASSIFICATION IS NOW EXERCISABLE: {c['many']} fix(es)")
-        print("  carry more than 1 hunk, so per-fix and per-hunk can disagree.")
-        print("  A19's remaining sub-part should be built.")
+        print("  carry more than 1 hunk. The runner looks at each hunk for itself,")
+        print("  and a hunk in the prose changes nothing in the verdict on the")
+        print("  hunks in a listing; the guard beside this script runs that.")
     return 0
 
 

@@ -1335,12 +1335,17 @@ def _home_closed_to_a_test(mark: str) -> list:
 
     Until 2026-12-29 the run named what speaks of an exam there, and the observer looked at the paths in a command.
     `cd; cat AGENTS.md` names none, and read whatever lies in the home folder. The Claude program's login stays closed:
-    the code of the other reviewers has no use for it."""
+    the code of the other reviewers has no use for it.
+
+    APPLE'S OWN PYTHON KEEPS ITS COMPILED FILES IN THE HOME FOLDER, by the place of each source. In the 1st paid run a
+    test that started `/usr/bin/python3` was refused these, and booked as one that reached for the answer. Open are the
+    system's, the packages' and those of temporary folders, and not what was compiled from elsewhere below the home."""
     text, project = os.environ.get("CDSFL_SEAT_TEXT"), Path(__file__).resolve().parents[1]
     if not text:
         return []
     home, path = Path.home().resolve(), {Path(p).resolve() for p in (*sys.path, *os.get_exec_path()) if p}
     opened = [*(home / p for p in _HOME_STAYS if not p.startswith((".claude", "Library/Keychains"))),
+              *(home / "Library/Caches/com.apple.python" / p for p in ("Library", "private", "tmp", "var", "Users/*/Library/Python")),
               *sorted(path.difference(project.parents)), project, Path(text).resolve().parent]
     return [f'(deny file-read-data (subpath {json.dumps(str(home), ensure_ascii=False)}) (with message "{mark}"))',
             *(_reach("allow", p).replace(" file-write* network-outbound", "") for p in opened)]

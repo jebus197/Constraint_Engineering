@@ -8,22 +8,22 @@ what was filtered and the criterion that filtered it, so the public
 record is honest about the shape of what is withheld, not only what is
 shown.
 
-## Accounting (counted 2026-12-29 13:43 GMT)
+## Accounting (counted 2026-12-29 21:27 GMT)
 
 The source index lives privately at
 `~/.claude/projects/-Users-georgejackson-Developer-Projects/memory/MEMORY.md`.
 Every figure below was counted from that directory on the date in this
 heading, not carried forward from a previous version of this file.
-The directory holds **466 files**, of which one is `MEMORY.md` itself
-(the index), leaving **465 individual memory files**. They partition as:
+The directory holds **467 files**, of which one is `MEMORY.md` itself
+(the index), leaving **466 individual memory files**. They partition as:
 
 | bucket | count |
 |---|---|
-| Mirrored (in summarised form) in `MEMORY.md` | 408 |
+| Mirrored (in summarised form) in `MEMORY.md` | 409 |
 | Named as excluded, with a reason, below | 15 |
 | Session handoffs, declared in `MEMORY.md` as retained privately and deliberately not mirrored | 3 |
 | **Unclassified — neither mirrored nor previously declared** | **39** |
-| total | 465 |
+| total | 466 |
 
 > **[Correction 2026-12-27.]** The first row is a REMAINDER: it counts every file that stands in none of the 3 rows below it. Its label says mirrored, and for most of them that was not true: `MEMORY.md` holds 39 entries. Since 27 December 2026, 269 of the 286 working lessons, the files whose names begin with `feedback_`, have 1 line each in [WORKING_LESSONS.md](WORKING_LESSONS.md), which says why 17 are left out. The dated session records, project notes and notes about the tools have none; most of what they say about the project stands in `experimental_notes/` and `resources/RECOVERY.md`.
 >

@@ -741,13 +741,19 @@ def test_an_exams_reviewers_can_read_its_text_and_not_the_project(paid_start, mo
     program.write_text("#!/bin/sh\necho $((6*7))\n", encoding="utf-8")
     program.chmod(0o755)
     login.write_text("a login", encoding="utf-8")
+    # What Apple's Python has compiled: a test that starts it was booked as a break of the rules in the 1st paid run.
+    compiled = [tmp_path / "home/Library/Caches/com.apple.python" / f
+                for f in ("Library/io.pyc", "Users/me/Library/Python/six.pyc", "Users/me/project/key.pyc")]
+    for file in compiled:
+        file.parent.mkdir(parents=True)
+        file.write_text(file.name, encoding="utf-8")
     with monkeypatch.context() as an_exam:
         an_exam.setenv("CDSFL_SEAT_TEXT", str(tmp_path / "beside/text.md"))
         an_exam.setenv("PATH", f"{program.parent}{os.pathsep}{os.environ['PATH']}")
         rules = "\n".join(["(version 1)", "(allow default)", *panel_sandbox._home_closed_to_a_test("closed")])
     said = [subprocess.run(["sandbox-exec", "-p", rules, *line], capture_output=True, text=True).stdout
-            for line in ([str(program)], ["/bin/cat", str(login)])]
-    assert said == ["42\n", ""]
+            for line in ([str(program)], ["/bin/cat", str(login)], *(["/bin/cat", str(f)] for f in compiled))]
+    assert said == ["42\n", "", "io.pyc", "six.pyc", ""]
     by_a_shell = pathlib.Path(subprocess.run(["mktemp"], capture_output=True, text=True, check=True).stdout.strip())
     by_a_test = pathlib.Path(tempfile.mkstemp(dir=by_a_shell.parent)[1])
     # Where this copy of the project itself lies in the user's temporary folder, that stays open to its own tests.

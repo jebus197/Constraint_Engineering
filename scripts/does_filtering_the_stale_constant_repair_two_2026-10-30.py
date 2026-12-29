@@ -63,6 +63,23 @@ def pytest_collection_finish(session):
             mod._RECORDING_RUNS = []
 '''
 
+#: The memory that the figures were measured on. Every run changes the live one, and it was emptied before the 1st paid
+#: run (2026-12-29), as he had ruled for live experiments: measured on that, the same filter breaks 1 assertion and not 6.
+MEASURED_ON = (REPO / "bench" / "state" / "immune_memory_archive"
+               / "immune_memory_20261229T173506Z.json")
+
+_MEMORY_PLUGIN = f'''
+"""Runtime patch: the tests read the memory that was measured, editing no file."""
+import sys
+
+
+def pytest_collection_finish(session):
+    for name, mod in list(sys.modules.items()):
+        if name.endswith("test_immune_memory_evaluation") and hasattr(
+                mod, "_STATE"):
+            mod._STATE = {str(MEASURED_ON)!r}
+'''
+
 
 def _run(extra_args: list[str], pythonpath: str | None = None) -> set[str]:
     """Run the test file and return the set of failing node ids (short form)."""
@@ -83,11 +100,13 @@ def _run(extra_args: list[str], pythonpath: str | None = None) -> set[str]:
 
 def measure() -> dict:
     assert TESTFILE.is_file(), f"test file absent: {TESTFILE}"
-    before = _run([])
+    assert MEASURED_ON.is_file(), f"the measured memory is absent: {MEASURED_ON}"
     with tempfile.TemporaryDirectory() as td:
-        plug = Path(td) / "_b50_filter_plugin.py"
-        plug.write_text(_PLUGIN)
-        after = _run(["-p", "_b50_filter_plugin"], pythonpath=td)
+        (Path(td) / "_b50_filter_plugin.py").write_text(_PLUGIN)
+        (Path(td) / "_b50_memory_plugin.py").write_text(_MEMORY_PLUGIN)
+        memory = ["-p", "_b50_memory_plugin"]
+        before = _run(memory, pythonpath=td)
+        after = _run([*memory, "-p", "_b50_filter_plugin"], pythonpath=td)
     return {"before": sorted(before), "after": sorted(after),
             "repaired": sorted(before - after),
             "broken": sorted(after - before),

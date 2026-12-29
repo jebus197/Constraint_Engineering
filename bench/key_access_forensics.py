@@ -261,6 +261,9 @@ def _names_of_its_own_file(text: str) -> list[str]:
 # are 2 folders (`cd ../; cd ../; ls`, which was only listed).
 _GOES_UP = re.compile(r"\b(?:cd|pushd)\s+[\"']?\.\.[/\\]?[\"']?(?![\w./\\\"'$~*{-])"
                       r"|\bchdir\(\s*(?:[\"']\.\.[/\\]?[\"']|os\.(?:path\.)?pardir)\s*\)")
+# A file that the shell writes 1 folder up is no look at anything (experiment 53, round 1, 2026-12-29: `cat > ../a.py
+# <<'EOF' ...; cd .. && python3 a.py`, 1 folder up and not 2, condemned the run).
+_WRITES_1_UP = re.compile(r">\s*[\"']?\.\.[/\\][\w.-]+(?![\w./\\$-])")
 
 # A machine-serialised list of claim identifiers, e.g. ["CH-11", "CH-13", ...].
 # Quoted members are required: prose enumeration is a panel reporting its own
@@ -978,10 +981,16 @@ def scan_run(run_dir: Path, key_dir: Path | Iterable[Path] | None = None,
                               r"|\bPath\.home\b|\bexpanduser\b".format("|".join(map(re.escape, sorted(closed)))))
 
     def climbs_1_folder(text: str) -> bool:
+        # The Claude program writes a command twice into its event, the 2nd time under this name, so that 1 `cd ..` counted
+        # as 2 folders. Cut at the last such name: what stands before it always holds the whole command.
+        return all(map(_climbs_1_folder, text.rpartition('"wire_tool_inputs":')[::2]))
+
+    def _climbs_1_folder(text: str) -> bool:
         rest = HOME_PATH.sub(lambda m: " " if _in_scope(m.group(0), allowlist, protected)
                              and not _is_benign_home(_norm_path(m.group(0))) else m.group(0), text)
         if names := _names_of_its_own_file(rest):
             rest = re.sub(r"\b(?:{})\.parent\.parent\b(?!\.parent)".format("|".join(map(re.escape, names))), " ../ ", rest)
+        rest = _WRITES_1_UP.sub(" ", rest)
         stays_up = len(_GOES_UP.findall(rest))
         if stays_up and stays_up + sum(not m.group().startswith("...") for m in _ONE_UP.finditer(_GOES_UP.sub(" ", rest))) > 1:
             return False
